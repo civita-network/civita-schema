@@ -1,0 +1,114 @@
+{
+  "description": "SYNTHETIC TEST FIXTURE. Released-definition snapshot matching tests/fixtures/synthetic_standard_geometry_library.json. GLOB-SGEO9005 was released and later deprecated; its definition is recorded with status released.",
+  "entries": [
+    {
+      "standard_geometry_id": "GLOB-SGEO9001",
+      "status": "released",
+      "issuing_organization": "Synthetic Test Organization (not a real organization)",
+      "standard_reference": "SYNTHETIC-STD-1 Test Cylinders",
+      "edition": "2001",
+      "designation": "SYN-CYL-6IN",
+      "display_name": "Synthetic 6 in diameter cylinder",
+      "geometry_type_id": "GLOB-GEO0003",
+      "geometry_type_version": "1.0.0",
+      "nominal_parameters": {
+        "diameter": 152.4
+      },
+      "original_dimensions": [
+        {
+          "parameter": "diameter",
+          "original_value": "6",
+          "original_unit": "in"
+        }
+      ],
+      "authoritative_reference": {
+        "citation": "SYNTHETIC TEST REFERENCE. Not a real publication.",
+        "locator": "Synthetic Table 1"
+      },
+      "approximations": [],
+      "notes": "Synthetic entry. The length is supplied by the contributor."
+    },
+    {
+      "standard_geometry_id": "GLOB-SGEO9002",
+      "status": "released",
+      "issuing_organization": "Synthetic Test Organization (not a real organization)",
+      "standard_reference": "SYNTHETIC-STD-1 Test Cylinders",
+      "edition": "2011",
+      "designation": "SYN-CYL-6IN",
+      "geometry_type_id": "GLOB-GEO0003",
+      "geometry_type_version": "1.0.0",
+      "nominal_parameters": {
+        "diameter": 152.4
+      },
+      "authoritative_reference": {
+        "citation": "SYNTHETIC TEST REFERENCE, later edition with unchanged dimensions. Not a real publication."
+      },
+      "approximations": []
+    },
+    {
+      "standard_geometry_id": "GLOB-SGEO9003",
+      "status": "released",
+      "issuing_organization": "Synthetic Test Organization (not a real organization)",
+      "standard_reference": "SYNTHETIC-STD-2 Test Dogbones",
+      "edition": "2020",
+      "designation": "SYN-DB-A",
+      "geometry_type_id": "GLOB-GEO0005",
+      "geometry_type_version": "1.0.0",
+      "nominal_parameters": {
+        "width": 112,
+        "dogbone_central_width": 52,
+        "dogbone_thickness": 24,
+        "transition_type": "curved_transition"
+      },
+      "authoritative_reference": {
+        "citation": "SYNTHETIC TEST REFERENCE. Not a real publication."
+      },
+      "approximations": [
+        "Synthetic example of a documented simplification: fillets at the head edges are omitted."
+      ]
+    },
+    {
+      "standard_geometry_id": "GLOB-SGEO9004",
+      "status": "released",
+      "issuing_organization": "Synthetic Test Organization (not a real organization)",
+      "standard_reference": "SYNTHETIC-STD-3 Test Prisms",
+      "edition": "1999",
+      "designation": "SYN-PR-100",
+      "geometry_type_id": "GLOB-GEO0001",
+      "geometry_type_version": "1.0.0",
+      "nominal_parameters": {
+        "thickness": 100,
+        "depth": 100,
+        "length": 400
+      },
+      "authoritative_reference": {
+        "citation": "SYNTHETIC TEST REFERENCE. Not a real publication."
+      },
+      "approximations": []
+    },
+    {
+      "standard_geometry_id": "GLOB-SGEO9005",
+      "status": "released",
+      "issuing_organization": "Synthetic Test Organization (not a real organization)",
+      "standard_reference": "SYNTHETIC-STD-4 Test Cylinders (withdrawn)",
+      "edition": "1990",
+      "designation": "SYN-CYL-4IN",
+      "geometry_type_id": "GLOB-GEO0003",
+      "geometry_type_version": "1.0.0",
+      "nominal_parameters": {
+        "diameter": 101.6
+      },
+      "original_dimensions": [
+        {
+          "parameter": "diameter",
+          "original_value": "4.00",
+          "original_unit": "in"
+        }
+      ],
+      "authoritative_reference": {
+        "citation": "SYNTHETIC TEST REFERENCE, withdrawn edition. Not a real publication."
+      },
+      "approximations": []
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+{
+  "metadata": {
+    "id": "civita.common.standard_geometry_library_synthetic_test_fixture",
+    "title": "SYNTHETIC TEST FIXTURE - CIVITA Standardized Geometry Library",
+    "description": "Synthetic Standardized Geometry Library entries used only by automated tests. None of these entries describes a real standard, catalog, organization, or designation. Never use this file as the production library.",
+    "type": "library",
+    "version": "0.0.0",
+    "status": "draft",
+    "repository": "https://github.com/civita-network/civita-schema"
+  },
+  "library_name": "standard_geometry_library",
+  "field_name": "standard_geometry",
+  "description": "SYNTHETIC TEST FIXTURE. Identifiers in the GLOB-SGEO9xxx range are reserved for tests in this repository.",
+  "conventions": {
+    "standard_geometry_identifier_pattern": "^GLOB-SGEO[0-9]{4}$",
+    "geometry_library": "geometry_library.json",
+    "generic_geometry_reference": "Synthetic fixture: same rule as the production library.",
+    "nominal_parameters": "Synthetic fixture: same rule as the production library.",
+    "units_and_precision": "Synthetic fixture: same rule as the production library.",
+    "original_dimensions": "Synthetic fixture: same rule as the production library.",
+    "approximations": "Synthetic fixture: same rule as the production library.",
+    "editions": "Synthetic fixture: same rule as the production library.",
+    "immutability": "Synthetic fixture: same rule as the production library.",
+    "no_fallback_categories": "Synthetic fixture: same rule as the production library.",
+    "additions": "Synthetic fixture: same rule as the production library.",
+    "identifier_allocation": "Synthetic fixture: same rule as the production library, except that identifiers use the reserved GLOB-SGEO9000 to GLOB-SGEO9999 range.",
+    "deprecation_records": "Synthetic fixture: same rule as the production library."
+  },
+  "entries": [
+    {
+      "standard_geometry_id": "GLOB-SGEO9001",
+      "status": "released",
+      "issuing_organization": "Synthetic Test Organization (not a real organization)",
+      "standard_reference": "SYNTHETIC-STD-1 Test Cylinders",
+      "edition": "2001",
+      "designation": "SYN-CYL-6IN",
+      "display_name": "Synthetic 6 in diameter cylinder",
+      "geometry_type_id": "GLOB-GEO0003",
+      "geometry_type_version": "1.0.0",
+      "nominal_parameters": {
+        "diameter": 152.4
+      },
+      "original_dimensions": [
+        {
+          "parameter": "diameter",
+          "original_value": "6",
+          "original_unit": "in"
+        }
+      ],
+      "authoritative_reference": {
+        "citation": "SYNTHETIC TEST REFERENCE. Not a real publication.",
+        "locator": "Synthetic Table 1"
+      },
+      "approximations": [],
+      "notes": "Synthetic entry. The length is supplied by the contributor."
+    },
+    {
+      "standard_geometry_id": "GLOB-SGEO9002",
+      "status": "released",
+      "issuing_organization": "Synthetic Test Organization (not a real organization)",
+      "standard_reference": "SYNTHETIC-STD-1 Test Cylinders",
+      "edition": "2011",
+      "designation": "SYN-CYL-6IN",
+      "geometry_type_id": "GLOB-GEO0003",
+      "geometry_type_version": "1.0.0",
+      "nominal_parameters": {
+        "diameter": 152.4
+      },
+      "authoritative_reference": {
+        "citation": "SYNTHETIC TEST REFERENCE, later edition with unchanged dimensions. Not a real publication."
+      },
+      "approximations": []
+    },
+    {
+      "standard_geometry_id": "GLOB-SGEO9003",
+      "status": "released",
+      "issuing_organization": "Synthetic Test Organization (not a real organization)",
+      "standard_reference": "SYNTHETIC-STD-2 Test Dogbones",
+      "edition": "2020",
+      "designation": "SYN-DB-A",
+      "geometry_type_id": "GLOB-GEO0005",
+      "geometry_type_version": "1.0.0",
+      "nominal_parameters": {
+        "width": 112,
+        "dogbone_central_width": 52,
+        "dogbone_thickness": 24,
+        "transition_type": "curved_transition"
+      },
+      "authoritative_reference": {
+        "citation": "SYNTHETIC TEST REFERENCE. Not a real publication."
+      },
+      "approximations": [
+        "Synthetic example of a documented simplification: fillets at the head edges are omitted."
+      ]
+    },
+    {
+      "standard_geometry_id": "GLOB-SGEO9004",
+      "status": "released",
+      "issuing_organization": "Synthetic Test Organization (not a real organization)",
+      "standard_reference": "SYNTHETIC-STD-3 Test Prisms",
+      "edition": "1999",
+      "designation": "SYN-PR-100",
+      "geometry_type_id": "GLOB-GEO0001",
+      "geometry_type_version": "1.0.0",
+      "nominal_parameters": {
+        "thickness": 100,
+        "depth": 100,
+        "length": 400
+      },
+      "authoritative_reference": {
+        "citation": "SYNTHETIC TEST REFERENCE. Not a real publication."
+      },
+      "approximations": []
+    },
+    {
+      "standard_geometry_id": "GLOB-SGEO9005",
+      "status": "deprecated",
+      "issuing_organization": "Synthetic Test Organization (not a real organization)",
+      "standard_reference": "SYNTHETIC-STD-4 Test Cylinders (withdrawn)",
+      "edition": "1990",
+      "designation": "SYN-CYL-4IN",
+      "geometry_type_id": "GLOB-GEO0003",
+      "geometry_type_version": "1.0.0",
+      "nominal_parameters": {
+        "diameter": 101.6
+      },
+      "original_dimensions": [
+        {
+          "parameter": "diameter",
+          "original_value": "4.00",
+          "original_unit": "in"
+        }
+      ],
+      "authoritative_reference": {
+        "citation": "SYNTHETIC TEST REFERENCE, withdrawn edition. Not a real publication."
+      },
+      "approximations": []
+    },
+    {
+      "standard_geometry_id": "GLOB-SGEO9006",
+      "status": "draft",
+      "issuing_organization": "Synthetic Test Organization (not a real organization)",
+      "standard_reference": "SYNTHETIC-STD-5 Test Prisms (under review)",
+      "edition": "2026",
+      "designation": "SYN-PR-12.30",
+      "geometry_type_id": "GLOB-GEO0001",
+      "geometry_type_version": "1.0.0",
+      "nominal_parameters": {
+        "thickness": 312.42,
+        "depth": 312.42
+      },
+      "original_dimensions": [
+        {
+          "parameter": "thickness",
+          "original_value": "12.30",
+          "original_unit": "in",
+          "source_locator": "Synthetic Table 2, row 3"
+        },
+        {
+          "parameter": "depth",
+          "original_value": "12.30",
+          "original_unit": "in"
+        }
+      ],
+      "authoritative_reference": {
+        "citation": "SYNTHETIC TEST REFERENCE, draft under review. Not a real publication."
+      },
+      "approximations": [],
+      "notes": "Synthetic draft entry. 12.30 in x 25.4 mm/in = 312.42 mm exactly; the original value keeps its written trailing zero."
+    },
+    {
+      "standard_geometry_id": "GLOB-SGEO9007",
+      "status": "draft",
+      "issuing_organization": "Synthetic Test Organization (not a real organization)",
+      "standard_reference": "SYNTHETIC-STD-6 Test Cylinders (under review)",
+      "edition": "2026",
+      "designation": "SYN-CYL-5.906IN",
+      "geometry_type_id": "GLOB-GEO0003",
+      "geometry_type_version": "1.0.0",
+      "nominal_parameters": {
+        "diameter": 150.01
+      },
+      "original_dimensions": [
+        {
+          "parameter": "diameter",
+          "original_value": "5.906",
+          "original_unit": "in",
+          "source_locator": "Synthetic Figure 4",
+          "canonical_rounding": {
+            "decimal_places": 2,
+            "justification": "Synthetic example: 5.906 in = 150.0124 mm exactly; the canonical value is rounded to 0.01 mm."
+          }
+        }
+      ],
+      "authoritative_reference": {
+        "citation": "SYNTHETIC TEST REFERENCE, draft under review. Not a real publication."
+      },
+      "approximations": []
+    }
+  ],
+  "deprecations": [
+    {
+      "standard_geometry_id": "GLOB-SGEO9005",
+      "effective_date": "2020-01-15",
+      "reason": "Synthetic example: the synthetic standard edition was withdrawn.",
+      "replacement_standard_geometry_id": "GLOB-SGEO9001"
+    }
+  ]
+}

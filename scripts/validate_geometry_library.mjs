@@ -1,17 +1,37 @@
 #!/usr/bin/env node
-// Validate the authoritative CIVITA Geometry Library.
+// Validate the authoritative CIVITA Generic and Standardized Geometry Libraries.
 //
 // Usage (from the civita-schema root):
-//   node scripts/validate_geometry_library.mjs [--strict] [library.json]
+//   node scripts/validate_geometry_library.mjs [--strict]
+//     [--standard-geometry-library=standard_geometry_library.json]
+//     [--synthetic-test-fixture] [--release-baseline=<git revision>] [library.json]
 //
 // Stages:
 //   1. structural  JSON Schema Draft 2020-12 validation against
 //                  geometry_library.schema.json (requires Ajv and ajv-formats)
 //   2. semantic    internal consistency checks and expression parsing
 //   3. figures     SVG, PDF, TikZ source, and shared style files
+//   4. standard-library structural
+//                  JSON Schema validation of standard_geometry_library.json
+//                  against standard_geometry_library.schema.json
+//   5. standard-library semantic
+//                  identifiers, designations, lifecycle status, and nominal parameters checked
+//                  against the validated Generic Geometry Library
+//   6. standard-library immutability
+//                  released definitions compared with the release baseline:
+//                  the same library file at a Git revision given by
+//                  --release-baseline, CIVITA_STANDARD_GEOMETRY_BASELINE_REF,
+//                  or origin/main. The baseline comes from Git history, so it
+//                  cannot be edited together with the working library.
+//
+// --synthetic-test-fixture validates a synthetic test library, whose
+// identifiers must lie in GLOB-SGEO9000 to GLOB-SGEO9999. Without it the
+// production range GLOB-SGEO0001 to GLOB-SGEO8999 applies. The immutability
+// stage does not apply to synthetic fixtures and is reported as NOT APPLICABLE.
 //
 // Dependencies are located through normal module resolution or CIVITA_AJV_DIR.
-// If either is unavailable, the structural stage is reported as SKIPPED.
+// If either is unavailable, the structural stage is reported as SKIPPED. If
+// the release baseline cannot be resolved, the immutability stage is SKIPPED.
 // With --strict a skipped stage makes the command fail.
 // Exit status: 0 if no executed stage failed, 1 otherwise.
 
@@ -24,12 +44,22 @@ import {
   validateLibraryStructure,
   validateLibrarySemantics,
   checkFigureReferences,
+  compileStandardGeometryLibrarySchema,
+  validateStandardGeometryLibraryStructure,
+  validateStandardGeometryLibrarySemantics,
+  readReleaseBaseline,
+  compareWithReleaseBaseline,
 } from "./geometry_library_validation.mjs";
 
 const args = process.argv.slice(2);
 const strict = args.includes("--strict");
 const fileArgument = args.find((a) => !a.startsWith("--"));
 const libraryPath = path.resolve(REPOSITORY_ROOT, fileArgument ?? "geometry_library.json");
+const standardLibraryOption = args.find((a) => a.startsWith("--standard-geometry-library="));
+const syntheticTestFixture = args.includes("--synthetic-test-fixture");
+const baselineOption = args.find((a) => a.startsWith("--release-baseline="));
+const baselineRef = baselineOption?.slice("--release-baseline=".length) || process.env.CIVITA_STANDARD_GEOMETRY_BASELINE_REF || "origin/main";
+const standardLibraryPath = path.resolve(REPOSITORY_ROOT, standardLibraryOption?.slice("--standard-geometry-library=".length) || "standard_geometry_library.json");
 
 const results = [];
 const report = (stage, status, detail, errors = []) => {
@@ -69,6 +99,48 @@ try {
   report("figures", figures.valid ? "PASSED" : "FAILED", `${figures.checked.length} files checked`, figures.errors);
 } catch (error) {
   report("figures", "FAILED", error.message);
+}
+
+let standardLibrary;
+try {
+  standardLibrary = JSON.parse(readFileSync(standardLibraryPath, "utf8"));
+  report("standard-library parse", "PASSED", path.relative(REPOSITORY_ROOT, standardLibraryPath) || standardLibraryPath);
+} catch (error) {
+  report("standard-library parse", "FAILED", `${standardLibraryPath}: ${error.message}`);
+}
+if (standardLibrary !== undefined) {
+  if (ajv.unavailable) {
+    report("standard-library structural", "SKIPPED", ajv.unavailable);
+  } else {
+    try {
+      const compiled = compileStandardGeometryLibrarySchema(ajv);
+      const { valid, errors } = validateStandardGeometryLibraryStructure(compiled, standardLibrary);
+      report("standard-library structural", valid ? "PASSED" : "FAILED", `standard_geometry_library.schema.json via ${ajv.source}`, errors);
+    } catch (error) {
+      report("standard-library structural", "FAILED", `schema compilation failed: ${error.message}`);
+    }
+  }
+  const standardLibrarySemantic = validateStandardGeometryLibrarySemantics(standardLibrary, library, { identifierRange: syntheticTestFixture ? "synthetic_test" : "production" });
+  const entryCount = Array.isArray(standardLibrary?.entries) ? standardLibrary.entries.length : 0;
+  report("standard-library semantic", standardLibrarySemantic.valid ? "PASSED" : "FAILED", `${entryCount} standardized geometry entries${syntheticTestFixture ? " (synthetic test fixture)" : ""}`, standardLibrarySemantic.errors);
+
+  const baseline = syntheticTestFixture ? null : readReleaseBaseline({ ref: baselineRef, file: path.relative(REPOSITORY_ROOT, standardLibraryPath) });
+  if (syntheticTestFixture) {
+    // Synthetic fixtures are never released; their immutability rules are exercised by the automated tests.
+    report("standard-library immutability", "NOT APPLICABLE", "synthetic test fixture");
+  } else if (baseline.status === "unavailable") {
+    report("standard-library immutability", "SKIPPED", `release baseline unavailable: ${baseline.reason}`);
+  } else {
+    const comparison = compareWithReleaseBaseline(standardLibrary, baseline.status === "found" ? baseline.library : null);
+    const where = `${baselineRef} (${baseline.commit.slice(0, 12)})`;
+    const notes = [
+      baseline.status === "absent" ? "library absent at baseline" : null,
+      `${comparison.baseline_released} released definitions protected`,
+      comparison.newly_released.length ? `newly released: ${comparison.newly_released.join(", ")}` : null,
+      comparison.newly_deprecated.length ? `newly deprecated: ${comparison.newly_deprecated.join(", ")}` : null,
+    ].filter(Boolean).join("; ");
+    report("standard-library immutability", comparison.valid ? "PASSED" : "FAILED", `against ${where}: ${notes}`, comparison.errors);
+  }
 }
 
 const failed = results.some((r) => r.status === "FAILED") || (strict && results.some((r) => r.status === "SKIPPED"));

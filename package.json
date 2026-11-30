@@ -6,7 +6,7 @@
   },
   "scripts": {
     "validate:geometry": "node scripts/validate_geometry_library.mjs --strict",
-    "test:geometry": "node --test tests/geometry_library_validation.test.mjs"
+    "test:geometry": "node --test tests/geometry_library_validation.test.mjs tests/standard_geometry_library.test.mjs tests/standard_geometry_library_refinements.test.mjs"
   },
   "devDependencies": {
     "ajv": "8.20.0",

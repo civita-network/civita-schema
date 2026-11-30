@@ -1,0 +1,357 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://civita.network/schemas/standard_geometry_library.schema.json",
+  "title": "CIVITA Standardized Geometry Library Schema",
+  "description": "Defines the structure of the CIVITA Standardized Geometry Library. Each entry identifies one designation in one edition of an external standard or catalog and maps it to exactly one generic geometry type and version in geometry_library.json, with the nominal parameter values fixed by the standard and a lifecycle status. Relationships that JSON Schema cannot express, such as identifier uniqueness, resolution of the generic geometry, parameter names, types, bounds, and constraints of the nominal values, are checked by scripts/geometry_library_validation.mjs.",
+  "metadata": {
+    "id": "civita.common.standard_geometry_library_schema",
+    "title": "CIVITA Standardized Geometry Library Schema",
+    "description": "Structural validation schema for the CIVITA Standardized Geometry Library.",
+    "type": "validation_schema",
+    "version": "1.0.0",
+    "status": "draft",
+    "repository": "https://github.com/civita-network/civita-schema"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "metadata",
+    "library_name",
+    "field_name",
+    "description",
+    "conventions",
+    "entries",
+    "deprecations"
+  ],
+  "properties": {
+    "metadata": {
+      "description": "Specification metadata following metadata.schema.json. The Standardized Geometry Library is a specification of type library.",
+      "allOf": [
+        {
+          "$ref": "metadata.schema.json"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "library"
+            }
+          }
+        }
+      ]
+    },
+    "library_name": {
+      "const": "standard_geometry_library"
+    },
+    "field_name": {
+      "description": "Name of the geometry record property that references entries of this library.",
+      "const": "standard_geometry"
+    },
+    "description": {
+      "$ref": "#/$defs/nonempty_string"
+    },
+    "conventions": {
+      "$ref": "#/$defs/conventions"
+    },
+    "entries": {
+      "type": "array",
+      "description": "Standardized geometry entries. The array may be empty.",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "deprecations": {
+      "type": "array",
+      "description": "Administrative deprecation records, kept separate from the immutable scientific definitions in entries. One record per deprecated entry.",
+      "items": {
+        "$ref": "#/$defs/deprecation"
+      }
+    }
+  },
+  "$defs": {
+    "nonempty_string": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+    },
+    "semantic_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "standard_geometry_id": {
+      "type": "string",
+      "description": "Unique CIVITA standardized geometry identifier. GLOB-SGEO0000 is prohibited; GLOB-SGEO0001 to GLOB-SGEO8999 is the production range and GLOB-SGEO9000 to GLOB-SGEO9999 is reserved for synthetic test fixtures (checked semantically).",
+      "pattern": "^GLOB-SGEO(?!0000)[0-9]{4}$"
+    },
+    "conventions": {
+      "type": "object",
+      "description": "Prose conventions governing the library. standard_geometry_identifier_pattern is the machine-readable identifier pattern, and geometry_library names the generic library file relative to this library. Additional conventions must have names ending in _convention.",
+      "required": [
+        "standard_geometry_identifier_pattern",
+        "geometry_library",
+        "generic_geometry_reference",
+        "nominal_parameters",
+        "units_and_precision",
+        "original_dimensions",
+        "approximations",
+        "editions",
+        "immutability",
+        "no_fallback_categories",
+        "additions",
+        "identifier_allocation",
+        "deprecation_records"
+      ],
+      "properties": {
+        "standard_geometry_identifier_pattern": {
+          "const": "^GLOB-SGEO[0-9]{4}$"
+        },
+        "geometry_library": {
+          "const": "geometry_library.json"
+        },
+        "generic_geometry_reference": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "nominal_parameters": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "units_and_precision": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "original_dimensions": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "approximations": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "editions": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "immutability": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "no_fallback_categories": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "additions": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "identifier_allocation": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "deprecation_records": {
+          "$ref": "#/$defs/nonempty_string"
+        }
+      },
+      "patternProperties": {
+        "_convention$": {
+          "$ref": "#/$defs/nonempty_string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "original_dimension": {
+      "type": "object",
+      "description": "A dimension as reported by the external source, before conversion to canonical units. It is traceable to the authoritative_reference of its entry.",
+      "additionalProperties": false,
+      "required": [
+        "parameter",
+        "original_value",
+        "original_unit"
+      ],
+      "properties": {
+        "parameter": {
+          "$ref": "#/$defs/identifier",
+          "description": "Name of the nominal parameter that this original dimension defines."
+        },
+        "original_value": {
+          "type": "string",
+          "description": "Original value as a decimal string that retains the written precision of the source, for example \"12.30\".",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+        },
+        "original_unit": {
+          "$ref": "#/$defs/nonempty_string",
+          "description": "Unit of the original value as printed in the source, for example in or ft."
+        },
+        "source_locator": {
+          "$ref": "#/$defs/nonempty_string",
+          "description": "Optional table, figure, page, or section of the authoritative reference that contains this dimension."
+        },
+        "canonical_rounding": {
+          "$ref": "#/$defs/canonical_rounding"
+        }
+      }
+    },
+    "authoritative_reference": {
+      "type": "object",
+      "description": "Verifiable reference to the external document that defines the designation.",
+      "additionalProperties": false,
+      "required": [
+        "citation"
+      ],
+      "properties": {
+        "citation": {
+          "$ref": "#/$defs/nonempty_string",
+          "description": "Full bibliographic citation of the authoritative edition."
+        },
+        "locator": {
+          "$ref": "#/$defs/nonempty_string",
+          "description": "Table, figure, section, or page that defines the designation."
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Stable URL or DOI link of the authoritative document."
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "standard_geometry_id",
+        "status",
+        "issuing_organization",
+        "standard_reference",
+        "edition",
+        "designation",
+        "geometry_type_id",
+        "geometry_type_version",
+        "nominal_parameters",
+        "authoritative_reference",
+        "approximations"
+      ],
+      "properties": {
+        "standard_geometry_id": {
+          "$ref": "#/$defs/standard_geometry_id"
+        },
+        "status": {
+          "type": "string",
+          "description": "Lifecycle status. draft: under development or scientific review, not eligible for published datasets. released: scientifically approved and immutable, available for new and existing datasets. deprecated: previously released, retained unchanged for historical reproducibility, not selectable for new submissions.",
+          "enum": [
+            "draft",
+            "released",
+            "deprecated"
+          ]
+        },
+        "issuing_organization": {
+          "$ref": "#/$defs/nonempty_string",
+          "description": "Organization that issues the external standard or catalog."
+        },
+        "standard_reference": {
+          "$ref": "#/$defs/nonempty_string",
+          "description": "Number or title of the external standard or catalog."
+        },
+        "edition": {
+          "$ref": "#/$defs/nonempty_string",
+          "description": "Edition, year, or revision of the external standard or catalog."
+        },
+        "designation": {
+          "$ref": "#/$defs/nonempty_string",
+          "description": "Official designation of the configuration in the external standard or catalog."
+        },
+        "display_name": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "geometry_type_id": {
+          "type": "string",
+          "description": "Identifier of the compatible generic geometry type in geometry_library.json.",
+          "pattern": "^GLOB-GEO[0-9]{4}$"
+        },
+        "geometry_type_version": {
+          "$ref": "#/$defs/semantic_version",
+          "description": "Version of the compatible generic geometry type."
+        },
+        "nominal_parameters": {
+          "type": "object",
+          "description": "Independent parameters of the generic geometry fixed by the standard, in canonical units.",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/identifier"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "original_dimensions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/original_dimension"
+          }
+        },
+        "authoritative_reference": {
+          "$ref": "#/$defs/authoritative_reference"
+        },
+        "approximations": {
+          "type": "array",
+          "description": "Geometric features omitted or simplified by the generic representation. An empty array asserts an exact representation.",
+          "items": {
+            "$ref": "#/$defs/nonempty_string"
+          }
+        },
+        "notes": {
+          "$ref": "#/$defs/nonempty_string"
+        }
+      }
+    },
+    "canonical_rounding": {
+      "type": "object",
+      "description": "Documents that the canonical nominal value is the exact converted original value rounded to the nearest multiple of 10^-decimal_places.",
+      "additionalProperties": false,
+      "required": [
+        "decimal_places",
+        "justification"
+      ],
+      "properties": {
+        "decimal_places": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "justification": {
+          "$ref": "#/$defs/nonempty_string",
+          "description": "Why the canonical value was rounded."
+        }
+      }
+    },
+    "deprecation": {
+      "type": "object",
+      "description": "Administrative deprecation record. It contains no scientific definition properties.",
+      "additionalProperties": false,
+      "required": [
+        "standard_geometry_id",
+        "effective_date",
+        "reason"
+      ],
+      "properties": {
+        "standard_geometry_id": {
+          "$ref": "#/$defs/standard_geometry_id",
+          "description": "The deprecated entry."
+        },
+        "effective_date": {
+          "type": "string",
+          "format": "date",
+          "description": "Effective deprecation date, YYYY-MM-DD."
+        },
+        "reason": {
+          "$ref": "#/$defs/nonempty_string",
+          "description": "Reason for deprecation."
+        },
+        "replacement_standard_geometry_id": {
+          "$ref": "#/$defs/standard_geometry_id",
+          "description": "Optional released entry that replaces the deprecated one."
+        }
+      }
+    }
+  }
+}
