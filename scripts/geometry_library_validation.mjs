@@ -9,14 +9,23 @@
 //      profile conventions) plus checkFigureReferences for figure files.
 //   3. validateGeometryInstance  - validation of one geometry instance against
 //      the resolved library definition.
+//   4. Standardized Geometry Library (standard_geometry_library.json):
+//      validateStandardGeometryLibraryStructure and ...Semantics check the
+//      library, compareWithReleaseBaseline and readReleaseBaseline enforce
+//      released definitions against a Git release baseline,
+//      checkReleasedEntryImmutability checks a released-definition snapshot,
+//      and validateGeometryRecordSemantics validates a geometry record with an
+//      optional standard_geometry reference in an explicit validation context.
 //
-// Only Node.js standard modules are used. Expressions are parsed by a small
+// Only Node.js standard modules (and the git executable, for the release
+// baseline) are used. Expressions are parsed by a small
 // recursive-descent parser; nothing is evaluated with eval() or Function().
 
 import { readFileSync, statSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { spawnSync } from "node:child_process";
 
 export const REPOSITORY_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -592,15 +601,7 @@ export function validateGeometryInstance(library, geometryTypeId, geometryTypeVe
       continue;
     }
     const value = parameters[name];
-    if (parameter.type === "number") {
-      if (typeof value !== "number") { add("type_mismatch", `${label}: "${name}" must be a number, got ${JSON.stringify(value)}`, { parameter: name }); continue; }
-      if (!Number.isFinite(value)) { add("nonfinite_number", `${label}: "${name}" must be finite, got ${value}`, { parameter: name }); continue; }
-      for (const message of boundViolations(value, parameter)) add("bound_violation", `${label}: "${name}" = ${value} ${message}${parameter.unit ? ` ${parameter.unit}` : ""}`, { parameter: name });
-    } else if (parameter.type === "string") {
-      if (typeof value !== "string") { add("type_mismatch", `${label}: "${name}" must be a string, got ${JSON.stringify(value)}`, { parameter: name }); continue; }
-      if (Array.isArray(parameter.enum) && !parameter.enum.includes(value)) add("enum_violation", `${label}: "${name}" = "${value}" is not one of ${JSON.stringify(parameter.enum)}`, { parameter: name });
-    }
-    resolved[name] = value;
+    if (checkParameterValue(parameter, value, label, add)) resolved[name] = value;
   }
   if (errors.length > 0) return result(); // constraints need complete, well-typed numerical inputs
 
@@ -627,6 +628,754 @@ export function validateGeometryInstance(library, geometryTypeId, geometryTypeVe
     }
   }
   return result();
+}
+
+/**
+ * Check one supplied value against its independent parameter definition:
+ * declared type, finiteness, numerical bounds, and categorical enum.
+ * Reports through add(code, message, extra). Returns false when the value has
+ * the wrong type or is nonfinite, so that it must not be used further.
+ */
+function checkParameterValue(parameter, value, label, add) {
+  const { name } = parameter;
+  if (parameter.type === "number") {
+    if (typeof value !== "number") { add("type_mismatch", `${label}: "${name}" must be a number, got ${JSON.stringify(value)}`, { parameter: name }); return false; }
+    if (!Number.isFinite(value)) { add("nonfinite_number", `${label}: "${name}" must be finite, got ${value}`, { parameter: name }); return false; }
+    for (const message of boundViolations(value, parameter)) add("bound_violation", `${label}: "${name}" = ${value} ${message}${parameter.unit ? ` ${parameter.unit}` : ""}`, { parameter: name });
+  } else if (parameter.type === "string") {
+    if (typeof value !== "string") { add("type_mismatch", `${label}: "${name}" must be a string, got ${JSON.stringify(value)}`, { parameter: name }); return false; }
+    if (Array.isArray(parameter.enum) && !parameter.enum.includes(value)) add("enum_violation", `${label}: "${name}" = "${value}" is not one of ${JSON.stringify(parameter.enum)}`, { parameter: name });
+  }
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// Layer 4: Standardized Geometry Library (standard_geometry_library.json)
+//
+// CIVITA maintains two complementary libraries. The Generic Geometry Library
+// (geometry_library.json) defines geometry types, independent parameters,
+// coordinate systems, and constraints. The Standardized Geometry Library
+// contains curated representations of externally standardized geometries.
+// Each standardized entry references exactly one generic geometry type and
+// version and fixes the nominal values of some of its independent parameters.
+// The generic library remains authoritative for parameter names, types,
+// bounds, and constraints. No value is modified by any function here.
+//
+// Entry lifecycle: draft (not eligible for published datasets), released
+// (immutable, usable by new and existing datasets), deprecated (previously
+// released, retained unchanged; usable by existing datasets only). Deprecation
+// metadata is kept in the separate top-level deprecations array.
+// ---------------------------------------------------------------------------
+
+const STANDARD_GEOMETRY_ID_PATTERN = /^GLOB-SGEO([0-9]{4})$/;
+const DECIMAL_STRING_PATTERN = /^-?[0-9]+(\.[0-9]+)?$/;
+const ISO_DATE_PATTERN = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
+const LIFECYCLE_STATES = new Set(["draft", "released", "deprecated"]);
+
+/**
+ * Identifier allocation. GLOB-SGEO0000 is prohibited. GLOB-SGEO0001 to
+ * GLOB-SGEO8999 is the production range. GLOB-SGEO9000 to GLOB-SGEO9999 is
+ * reserved exclusively for synthetic test fixtures.
+ */
+export const IDENTIFIER_RANGES = Object.freeze({
+  production: Object.freeze({ first: 1, last: 8999 }),
+  synthetic_test: Object.freeze({ first: 9000, last: 9999 }),
+});
+
+// Placeholder or unidentified designations, compared after normalization.
+const PLACEHOLDER_DESIGNATIONS = new Set([
+  "other", "others", "unknown", "unidentified", "unspecified", "not_specified",
+  "not_applicable", "n_a", "na", "none", "generic",
+]);
+
+/**
+ * Normalization used only to recognize placeholder designations. It folds
+ * case and Unicode compatibility forms and collapses spaces, hyphens,
+ * underscores, slashes, and periods to one underscore. The stored designation
+ * is never changed.
+ */
+export function normalizeDesignation(designation) {
+  return String(designation).normalize("NFKC").trim().toLowerCase().replace(/[\s\-_/.]+/gu, "_").replace(/^_+|_+$/gu, "");
+}
+
+/**
+ * Original units with exact conversion factors to canonical millimetres.
+ * The SI prefixes are exact by definition. The inch (25.4 mm) and the foot
+ * (304.8 mm) are exact by the 1959 international yard and pound agreement
+ * (NIST Special Publication 811, Appendix B). Factors are decimal strings so
+ * that conversions are computed exactly.
+ */
+export const ORIGINAL_UNIT_CONVERSIONS = Object.freeze({
+  mm: Object.freeze({ canonical_unit: "mm", factor: "1" }),
+  cm: Object.freeze({ canonical_unit: "mm", factor: "10" }),
+  m: Object.freeze({ canonical_unit: "mm", factor: "1000" }),
+  in: Object.freeze({ canonical_unit: "mm", factor: "25.4" }),
+  ft: Object.freeze({ canonical_unit: "mm", factor: "304.8" }),
+});
+
+/**
+ * Validation contexts for geometry records. A context must always be given
+ * explicitly.
+ *   new_submission      a dataset being submitted: released entries only
+ *   historical_dataset  an existing dataset: released, and deprecated with a warning
+ *   draft_preview       review of draft entries, never a formal submission or
+ *                       publication: draft and released, and deprecated with a warning
+ */
+export const VALIDATION_CONTEXTS = Object.freeze({
+  NEW_SUBMISSION: "new_submission",
+  HISTORICAL_DATASET: "historical_dataset",
+  DRAFT_PREVIEW: "draft_preview",
+});
+const CONTEXT_VALUES = new Set(Object.values(VALIDATION_CONTEXTS));
+// status -> context -> "accept" | "warn" | "reject"
+const LIFECYCLE_POLICY = Object.freeze({
+  draft: { new_submission: "reject", historical_dataset: "reject", draft_preview: "accept" },
+  released: { new_submission: "accept", historical_dataset: "accept", draft_preview: "accept" },
+  deprecated: { new_submission: "reject", historical_dataset: "warn", draft_preview: "warn" },
+});
+
+// --- Exact decimal arithmetic for unit conversion ----------------------------
+
+/** Parse a decimal string into { int: BigInt, scale } meaning int / 10^scale. */
+function parseDecimal(text) {
+  const match = /^(-?)([0-9]+)(?:\.([0-9]+))?$/.exec(text);
+  if (!match) return null;
+  const fraction = match[3] ?? "";
+  const int = BigInt(`${match[1]}${match[2]}${fraction}`);
+  return { int, scale: fraction.length };
+}
+
+/** Exact decimal value of a finite JavaScript number (its shortest round-trip form). */
+function numberToDecimal(value) {
+  const text = String(value);
+  const match = /^(-?)([0-9]+)(?:\.([0-9]+))?(?:e([+-]?[0-9]+))?$/.exec(text);
+  if (!match) return null;
+  const fraction = match[3] ?? "";
+  let int = BigInt(`${match[1]}${match[2]}${fraction}`);
+  let scale = fraction.length - Number(match[4] ?? 0);
+  if (scale < 0) { int *= 10n ** BigInt(-scale); scale = 0; }
+  return { int, scale };
+}
+
+const multiplyDecimal = (a, b) => ({ int: a.int * b.int, scale: a.scale + b.scale });
+const alignDecimal = (d, scale) => d.int * 10n ** BigInt(scale - d.scale);
+const absBig = (x) => (x < 0n ? -x : x);
+
+function decimalToString({ int, scale }) {
+  const negative = int < 0n;
+  let digits = absBig(int).toString().padStart(scale + 1, "0");
+  let text = scale ? `${digits.slice(0, -scale)}.${digits.slice(-scale)}` : digits;
+  if (scale) text = text.replace(/0+$/u, "").replace(/\.$/u, "");
+  return `${negative ? "-" : ""}${text}`;
+}
+
+/** Number of decimal places needed to write a decimal exactly. */
+function decimalPlaces({ int, scale }) {
+  let s = scale;
+  let i = int;
+  while (s > 0 && i % 10n === 0n) { i /= 10n; s -= 1; }
+  return s;
+}
+
+/**
+ * Check one original dimension against its canonical nominal value.
+ * Exact case: the exactly converted original value, parsed as a JSON number,
+ * must equal the canonical number. This accounts for binary floating-point
+ * representation without any numerical tolerance.
+ * Documented rounding (canonical_rounding.decimal_places = k): the canonical
+ * value must be written with at most k decimal places and lie within half a
+ * unit in the k-th decimal place of the exact converted value, computed in
+ * exact decimal arithmetic; that is, it must be the exact value rounded to the
+ * nearest multiple of 10^-k.
+ * Returns an array of { code, message, field }.
+ */
+export function checkOriginalDimensionConversion(dimension, canonicalValue, canonicalUnit) {
+  const problems = [];
+  const conversion = ORIGINAL_UNIT_CONVERSIONS[dimension.original_unit];
+  if (!conversion) {
+    problems.push({ code: "unsupported_original_unit", field: "original_unit", message: `original unit ${JSON.stringify(dimension.original_unit)} has no documented exact conversion factor (supported: ${Object.keys(ORIGINAL_UNIT_CONVERSIONS).join(", ")})` });
+    return problems;
+  }
+  if (conversion.canonical_unit !== canonicalUnit) {
+    problems.push({ code: "unsupported_conversion", field: "original_unit", message: `original unit ${dimension.original_unit} converts to ${conversion.canonical_unit}, but the generic parameter uses ${JSON.stringify(canonicalUnit)}` });
+    return problems;
+  }
+  const original = parseDecimal(dimension.original_value);
+  const canonical = typeof canonicalValue === "number" && Number.isFinite(canonicalValue) ? numberToDecimal(canonicalValue) : null;
+  if (!original || !canonical) return problems; // reported by the format and type checks
+  const exact = multiplyDecimal(original, parseDecimal(conversion.factor));
+  const exactText = decimalToString(exact);
+  const rounding = dimension.canonical_rounding;
+
+  if (rounding === undefined) {
+    if (Number(exactText) !== canonicalValue) {
+      problems.push({ code: "conversion_mismatch", field: "original_value", message: `${dimension.original_value} ${dimension.original_unit} x ${conversion.factor} = ${exactText} ${canonicalUnit} exactly, but the canonical value is ${canonicalValue}; document deliberate rounding in canonical_rounding or correct the value` });
+    }
+    return problems;
+  }
+  const k = rounding?.decimal_places;
+  if (!Number.isInteger(k) || k < 0) return problems; // reported by the structural check
+  if (Number(exactText) === canonicalValue) {
+    problems.push({ code: "rounding_not_applied", field: "canonical_rounding", message: `canonical value ${canonicalValue} equals the exact conversion ${exactText}; remove canonical_rounding` });
+    return problems;
+  }
+  if (decimalPlaces(canonical) > k) {
+    problems.push({ code: "rounding_inconsistent", field: "canonical_rounding", message: `canonical value ${canonicalValue} has more than the documented ${k} decimal places` });
+    return problems;
+  }
+  const scale = Math.max(exact.scale, canonical.scale, k + 1);
+  const difference = absBig(alignDecimal(exact, scale) - alignDecimal(canonical, scale));
+  const halfUnit = 5n * 10n ** BigInt(scale - k - 1);
+  if (difference > halfUnit) {
+    problems.push({ code: "rounding_inconsistent", field: "canonical_rounding", message: `canonical value ${canonicalValue} is not ${exactText} rounded to ${k} decimal places` });
+  }
+  return problems;
+}
+
+// --- Library schema and semantics ---------------------------------------------
+
+/** Compile the Standardized Geometry Library schema with Ajv (Draft 2020-12). */
+export function compileStandardGeometryLibrarySchema(ajvBundle, root = REPOSITORY_ROOT) {
+  const { Ajv2020, addFormats } = ajvBundle;
+  if (typeof addFormats !== "function") throw new Error("ajv-formats is required for structural validation");
+  const ajv = new Ajv2020({ allErrors: true, strict: true, validateFormats: true });
+  addFormats(ajv);
+  ajv.addKeyword({ keyword: "metadata", schemaType: "object" }); // CIVITA annotation on schema documents
+  ajv.addSchema(JSON.parse(readFileSync(path.join(root, "metadata.schema.json"), "utf8")));
+  const schema = JSON.parse(readFileSync(path.join(root, "standard_geometry_library.schema.json"), "utf8"));
+  return { validate: ajv.compile(schema), formatsValidated: true };
+}
+
+/** Structural validation of a parsed Standardized Geometry Library with a compiled schema. */
+export function validateStandardGeometryLibraryStructure(compiled, standardLibrary) {
+  return validateLibraryStructure(compiled, standardLibrary);
+}
+
+/** Find the entry with exactly this standardized geometry identifier. */
+export function resolveStandardGeometry(standardLibrary, standardGeometryId) {
+  if (!Array.isArray(standardLibrary?.entries)) return null;
+  return standardLibrary.entries.find((entry) => entry?.standard_geometry_id === standardGeometryId) ?? null;
+}
+
+/** Find the deprecation record of a standardized geometry identifier. */
+export function resolveDeprecation(standardLibrary, standardGeometryId) {
+  if (!Array.isArray(standardLibrary?.deprecations)) return null;
+  return standardLibrary.deprecations.find((d) => d?.standard_geometry_id === standardGeometryId) ?? null;
+}
+
+function isValidIsoDate(text) {
+  const match = ISO_DATE_PATTERN.exec(text ?? "");
+  if (!match) return false;
+  const [year, month, day] = match.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+/**
+ * Check the Standardized Geometry Library against the Generic Geometry
+ * Library. Does not require the JSON Schema to have passed; malformed parts
+ * are reported and skipped.
+ * options.identifierRange: "production" (default) or "synthetic_test".
+ * Returns { valid, errors: [{ code, path, message }] }.
+ */
+export function validateStandardGeometryLibrarySemantics(standardLibrary, library, options = {}) {
+  const errors = [];
+  const add = (code, where, message) => errors.push({ code, path: where, message: `${where}: ${message}` });
+  const rangeName = options?.identifierRange ?? "production";
+  const range = IDENTIFIER_RANGES[rangeName];
+  if (!range) throw new TypeError(`identifierRange must be one of ${Object.keys(IDENTIFIER_RANGES).join(", ")}; got ${JSON.stringify(rangeName)}`);
+
+  if (!isPlainObject(standardLibrary)) {
+    add("standard_library_type", "/", "the Standardized Geometry Library must be a JSON object");
+    return { valid: false, errors };
+  }
+  let declaredPattern = null;
+  const patternText = standardLibrary.conventions?.standard_geometry_identifier_pattern;
+  if (typeof patternText === "string") {
+    try { declaredPattern = new RegExp(patternText, "u"); }
+    catch { add("id_pattern", "/conventions/standard_geometry_identifier_pattern", "is not a valid regular expression"); }
+  }
+  if (!Array.isArray(standardLibrary.entries)) {
+    add("entries_type", "/entries", "must be an array of standardized geometry entries");
+    return { valid: false, errors };
+  }
+
+  const seenIds = new Map();
+  const seenDesignations = new Map();
+  standardLibrary.entries.forEach((entry, index) => {
+    const where = `/entries/${index}`;
+    if (!isPlainObject(entry)) { add("entry_type", where, "entry must be an object"); return; }
+    const id = entry.standard_geometry_id;
+
+    // Identity and identifier allocation.
+    const idMatch = typeof id === "string" ? STANDARD_GEOMETRY_ID_PATTERN.exec(id) : null;
+    if (!idMatch) {
+      add("id_format", `${where}/standard_geometry_id`, `${JSON.stringify(id)} does not match ^GLOB-SGEO[0-9]{4}$`);
+    } else {
+      const number = Number(idMatch[1]);
+      if (declaredPattern && !declaredPattern.test(id)) add("id_format", `${where}/standard_geometry_id`, "does not match conventions.standard_geometry_identifier_pattern");
+      if (number === 0) add("id_prohibited", `${where}/standard_geometry_id`, `${id} is prohibited`);
+      else if (number < range.first || number > range.last) {
+        add("id_range", `${where}/standard_geometry_id`, rangeName === "production"
+          ? `${id} is outside the production range GLOB-SGEO0001 to GLOB-SGEO8999; GLOB-SGEO9000 to GLOB-SGEO9999 is reserved for synthetic test fixtures`
+          : `${id} is outside the synthetic test range GLOB-SGEO9000 to GLOB-SGEO9999`);
+      }
+    }
+    if (seenIds.has(id)) add("duplicate_id", `${where}/standard_geometry_id`, `"${id}" is also used by /entries/${seenIds.get(id)}`);
+    else seenIds.set(id, index);
+    const designationKey = JSON.stringify(["issuing_organization", "standard_reference", "edition", "designation"]
+      .map((k) => (typeof entry[k] === "string" ? entry[k].trim() : entry[k])));
+    if (seenDesignations.has(designationKey)) add("duplicate_designation", where, `issuing organization, standard, edition, and designation duplicate /entries/${seenDesignations.get(designationKey)}`);
+    else seenDesignations.set(designationKey, index);
+    if (typeof entry.designation === "string" && PLACEHOLDER_DESIGNATIONS.has(normalizeDesignation(entry.designation))) {
+      add("fallback_designation", `${where}/designation`, `"${entry.designation}" is a placeholder, not an identified external designation`);
+    }
+    if (!isPlainObject(entry.authoritative_reference)
+        || typeof entry.authoritative_reference.citation !== "string"
+        || entry.authoritative_reference.citation.trim() === "") {
+      add("missing_authoritative_citation", `${where}/authoritative_reference/citation`, "a nonempty citation for the authoritative edition is required");
+    }
+    if (!LIFECYCLE_STATES.has(entry.status)) {
+      add("lifecycle_status", `${where}/status`, `${JSON.stringify(entry.status)} is not one of draft, released, deprecated`);
+    }
+
+    // Exactly one compatible generic geometry type and version.
+    const definition = resolveGeometryDefinition(library, entry.geometry_type_id, entry.geometry_type_version);
+    if (!definition) {
+      add("unresolved_geometry_type", `${where}/geometry_type_id`, `generic geometry ${JSON.stringify(entry.geometry_type_id)} version ${JSON.stringify(entry.geometry_type_version)} does not resolve in the Generic Geometry Library`);
+      return;
+    }
+    const label = `${id} -> ${definition.name} (${definition.geometry_type_id} ${definition.version})`;
+
+    // Nominal parameters: independent parameters of the generic definition only.
+    const nominal = entry.nominal_parameters;
+    if (!isPlainObject(nominal) || Object.keys(nominal).length === 0) {
+      add("nominal_parameters_type", `${where}/nominal_parameters`, "must be a nonempty object of independent parameter values");
+      return;
+    }
+    const definitions = new Map(definition.parameters.map((p) => [p.name, p]));
+    const derivedNames = new Set((definition.derived_parameters ?? []).map((d) => d.name));
+    const numericalValues = {};
+    let wellTyped = true;
+    for (const [name, value] of Object.entries(nominal)) {
+      const pWhere = `${where}/nominal_parameters/${name}`;
+      const parameter = definitions.get(name);
+      if (!parameter) {
+        wellTyped = false;
+        if (derivedNames.has(name)) add("derived_parameter_supplied", pWhere, `${label}: "${name}" is a derived parameter and cannot be fixed by a standard`);
+        else add("unknown_parameter", pWhere, `${label}: unknown parameter "${name}"`);
+        continue;
+      }
+      if (!checkParameterValue(parameter, value, label, (code, message) => add(code, pWhere, message))) wellTyped = false;
+      else if (parameter.type === "number") numericalValues[name] = value;
+    }
+
+    // Constraints and derived parameters fully determined by the nominal values.
+    if (wellTyped) {
+      const determined = (expression) => {
+        try { return expressionIdentifiers(parseExpression(expression)).every((n) => Object.hasOwn(numericalValues, n)); }
+        catch { return false; }
+      };
+      for (const constraint of definition.geometric_constraints ?? []) {
+        if (!determined(constraint.left) || !determined(constraint.right)) continue;
+        const text = `${constraint.left} ${constraint.operator} ${constraint.right}`;
+        try {
+          const left = evaluateExpression(parseExpression(constraint.left), numericalValues, constraint.left);
+          const right = evaluateExpression(parseExpression(constraint.right), numericalValues, constraint.right);
+          if (!compare(left, constraint.operator, right)) add("nominal_constraint_violation", `${where}/nominal_parameters`, `${label}: geometric constraint ${text} is violated by the nominal values (${left} ${constraint.operator} ${right} is false)`);
+        } catch (error) {
+          add("nominal_constraint_evaluation", `${where}/nominal_parameters`, `${label}: geometric constraint ${text} could not be evaluated: ${error.message}`);
+        }
+      }
+      for (const parameter of definition.derived_parameters ?? []) {
+        if (!determined(parameter.expression)) continue;
+        try {
+          const value = evaluateExpression(parseExpression(parameter.expression), numericalValues, parameter.expression);
+          for (const message of boundViolations(value, parameter)) add("nominal_derived_bound_violation", `${where}/nominal_parameters`, `${label}: derived "${parameter.name}" = ${value} ${message}`);
+        } catch (error) {
+          add("nominal_derived_evaluation", `${where}/nominal_parameters`, `${label}: derived "${parameter.name}" could not be evaluated: ${error.message}`);
+        }
+      }
+    }
+
+    // Original dimensions: decimal strings with the written precision and units of
+    // the source, each consistent with its numerical nominal parameter.
+    const tracedParameters = new Set();
+    if ("original_dimensions" in entry) {
+      if (!Array.isArray(entry.original_dimensions)) {
+        add("original_dimensions_type", `${where}/original_dimensions`, "must be an array");
+      } else {
+        entry.original_dimensions.forEach((dimension, i) => {
+          const dWhere = `${where}/original_dimensions/${i}`;
+          if (!isPlainObject(dimension)) { add("original_dimension_type", dWhere, "must be an object"); return; }
+          const { parameter, original_value: value, original_unit: unit } = dimension;
+          if (tracedParameters.has(parameter)) add("duplicate_original_dimension", `${dWhere}/parameter`, `"${parameter}" is listed more than once`);
+          tracedParameters.add(parameter);
+          let numeric = false;
+          if (!Object.hasOwn(nominal, parameter)) add("original_dimension_unknown_parameter", `${dWhere}/parameter`, `"${parameter}" is not a nominal parameter of this entry`);
+          else if (typeof nominal[parameter] !== "number") add("original_dimension_non_numeric", `${dWhere}/parameter`, `"${parameter}" is not a numerical nominal parameter`);
+          else numeric = true;
+          const valueOk = typeof value === "string" && DECIMAL_STRING_PATTERN.test(value);
+          if (!valueOk) add("original_dimension_value", `${dWhere}/original_value`, `${JSON.stringify(value)} must be a decimal string that retains the written precision`);
+          const unitOk = typeof unit === "string" && unit.trim() !== "";
+          if (!unitOk) add("original_dimension_unit", `${dWhere}/original_unit`, "must name the unit as printed in the source");
+          if ("source_locator" in dimension && (typeof dimension.source_locator !== "string" || dimension.source_locator.trim() === "")) {
+            add("source_locator", `${dWhere}/source_locator`, "must be a nonempty string when present");
+          }
+          if ("canonical_rounding" in dimension) {
+            const r = dimension.canonical_rounding;
+            if (!isPlainObject(r) || !Number.isInteger(r.decimal_places) || r.decimal_places < 0 || typeof r.justification !== "string" || r.justification.trim() === "") {
+              add("canonical_rounding_type", `${dWhere}/canonical_rounding`, "must give a nonnegative integer decimal_places and a justification");
+            }
+          }
+          if (numeric && valueOk && unitOk) {
+            const unitOfParameter = definitions.get(parameter)?.unit;
+            for (const problem of checkOriginalDimensionConversion(dimension, nominal[parameter], unitOfParameter)) {
+              add(problem.code, `${dWhere}/${problem.field}`, `${label}: "${parameter}": ${problem.message}`);
+            }
+          }
+        });
+      }
+    }
+    for (const name of Object.keys(numericalValues)) {
+      if (!tracedParameters.has(name)) {
+        add("missing_original_dimension", `${where}/original_dimensions`, `${label}: numeric nominal parameter "${name}" requires its original value and unit`);
+      }
+    }
+    if (!Array.isArray(entry.approximations)) {
+      add("approximations_type", `${where}/approximations`, "must be an array; use [] for an exact representation");
+    }
+  });
+
+  // Deprecation records: administrative metadata kept apart from the definitions.
+  const deprecations = standardLibrary.deprecations;
+  if (deprecations !== undefined && !Array.isArray(deprecations)) {
+    add("deprecations_type", "/deprecations", "must be an array of deprecation records");
+  }
+  const recorded = new Map();
+  (Array.isArray(deprecations) ? deprecations : []).forEach((record, index) => {
+    const where = `/deprecations/${index}`;
+    if (!isPlainObject(record)) { add("deprecation_type", where, "deprecation record must be an object"); return; }
+    const id = record.standard_geometry_id;
+    if (recorded.has(id)) add("duplicate_deprecation", `${where}/standard_geometry_id`, `${id} already has the deprecation record /deprecations/${recorded.get(id)}`);
+    else recorded.set(id, index);
+    const entry = resolveStandardGeometry(standardLibrary, id);
+    if (!entry) add("deprecation_unknown_entry", `${where}/standard_geometry_id`, `${JSON.stringify(id)} is not an entry of the library`);
+    else if (entry.status !== "deprecated") add("deprecation_status_mismatch", `${where}/standard_geometry_id`, `${id} has status ${JSON.stringify(entry.status)}; only deprecated entries have deprecation records`);
+    if (!isValidIsoDate(record.effective_date)) add("deprecation_date", `${where}/effective_date`, `${JSON.stringify(record.effective_date)} is not a valid YYYY-MM-DD date`);
+    if (typeof record.reason !== "string" || record.reason.trim() === "") add("deprecation_reason", `${where}/reason`, "a reason is required");
+    if ("replacement_standard_geometry_id" in record) {
+      const replacementId = record.replacement_standard_geometry_id;
+      const replacement = resolveStandardGeometry(standardLibrary, replacementId);
+      if (replacementId === id) add("deprecation_self_replacement", `${where}/replacement_standard_geometry_id`, `${id} cannot replace itself`);
+      else if (!replacement) add("deprecation_unknown_replacement", `${where}/replacement_standard_geometry_id`, `${JSON.stringify(replacementId)} is not an entry of the library`);
+      else if (replacement.status !== "released") add("deprecation_replacement_not_released", `${where}/replacement_standard_geometry_id`, `${replacementId} has status ${JSON.stringify(replacement.status)}; a replacement must be a released entry`);
+    }
+  });
+  standardLibrary.entries.forEach((entry, index) => {
+    if (entry?.status === "deprecated" && !recorded.has(entry.standard_geometry_id)) {
+      add("missing_deprecation_record", `/entries/${index}`, `deprecated entry ${entry.standard_geometry_id} has no deprecation record`);
+    }
+  });
+  return { valid: errors.length === 0, errors };
+}
+
+/** Validate both shared libraries before accepting them as scientific dependencies. */
+export async function validateGeometryLibraries(library, standardLibrary, options = {}) {
+  const ajv = await loadAjv();
+  if (ajv.unavailable) throw new Error(ajv.unavailable);
+  const results = [
+    validateLibraryStructure(compileLibrarySchema(ajv), library),
+    validateStandardGeometryLibraryStructure(compileStandardGeometryLibrarySchema(ajv), standardLibrary),
+  ];
+  if (results.every(({ valid }) => valid)) {
+    results.push(validateLibrarySemantics(library));
+    if (results.at(-1).valid) results.push(validateStandardGeometryLibrarySemantics(standardLibrary, library, options));
+  }
+  return { valid: results.every(({ valid }) => valid), errors: results.flatMap(({ errors }) => errors) };
+}
+
+// --- Immutability of released definitions ------------------------------------
+
+/** Deterministic serialization with sorted object keys, for exact comparison. */
+function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (isPlainObject(value)) return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`).join(",")}}`;
+  return JSON.stringify(value);
+}
+
+/** Properties of two entries that differ, ignoring status. */
+function changedDefinitionProperties(expected, current) {
+  const keys = new Set([...Object.keys(expected), ...Object.keys(current)]);
+  keys.delete("status");
+  return [...keys].filter((k) => canonicalJson(expected[k]) !== canonicalJson(current[k])).sort();
+}
+
+/**
+ * Enforce immutability of released entries against a snapshot of released
+ * definitions in which every entry is recorded with status released. The
+ * library must still contain each one with every property identical, except
+ * that status may be released or deprecated. Every released or deprecated
+ * library entry must appear in the snapshot.
+ * Returns { valid, errors: [{ code, path, message }] }.
+ */
+export function checkReleasedEntryImmutability(standardLibrary, releasedSnapshot) {
+  const errors = [];
+  const add = (code, where, message) => errors.push({ code, path: where, message: `${where}: ${message}` });
+  const snapshotEntries = Array.isArray(releasedSnapshot?.entries) ? releasedSnapshot.entries : [];
+  const snapshotIds = new Set();
+  snapshotEntries.forEach((expected, index) => {
+    const where = `/snapshot/entries/${index}`;
+    if (!isPlainObject(expected)) { add("snapshot_entry_type", where, "snapshot entry must be an object"); return; }
+    const id = expected.standard_geometry_id;
+    snapshotIds.add(id);
+    if (expected.status !== "released") add("snapshot_status", where, `snapshot entry ${id} must record its released definition with status "released"`);
+    const current = resolveStandardGeometry(standardLibrary, id);
+    if (!current) { add("released_entry_removed", where, `released entry ${id} is missing from the Standardized Geometry Library`); return; }
+    if (current.status !== "released" && current.status !== "deprecated") {
+      add("released_entry_status", where, `released entry ${id} has status ${JSON.stringify(current.status)}; only released or deprecated is permitted`);
+    }
+    const changed = changedDefinitionProperties(expected, current);
+    if (changed.length) add("released_entry_modified", where, `released entry ${id} changed: ${changed.join(", ")}`);
+  });
+  (Array.isArray(standardLibrary?.entries) ? standardLibrary.entries : []).forEach((entry, index) => {
+    if ((entry?.status === "released" || entry?.status === "deprecated") && !snapshotIds.has(entry.standard_geometry_id)) {
+      add("unrecorded_release", `/entries/${index}`, `${entry.standard_geometry_id} has status ${entry.status} but its released definition is not recorded in the snapshot`);
+    }
+  });
+  return { valid: errors.length === 0, errors };
+}
+
+/**
+ * Compare the working library with a release baseline: the library as it was
+ * at a protected historical revision (see readReleaseBaseline). A baseline of
+ * null means that the library did not exist at that revision (zero released
+ * definitions).
+ *
+ * For every baseline entry with status released or deprecated, the working
+ * library must contain an entry with the same identifier and every property
+ * except status identical, which also detects identifier reassignment. Status
+ * may stay released, change from released to deprecated, or stay deprecated.
+ * A working entry that is deprecated must have been released or deprecated in
+ * the baseline. Newly released entries are reported, not rejected: a release
+ * is a governance act that is reviewed when the change is approved.
+ * Returns { valid, errors, baseline_released, newly_released, newly_deprecated }.
+ */
+export function compareWithReleaseBaseline(standardLibrary, baselineLibrary) {
+  const errors = [];
+  const add = (code, where, message) => errors.push({ code, path: where, message: `${where}: ${message}` });
+  const baselineEntries = Array.isArray(baselineLibrary?.entries) ? baselineLibrary.entries : [];
+  const protectedIds = new Map();
+  for (const expected of baselineEntries) {
+    if (!isPlainObject(expected) || (expected.status !== "released" && expected.status !== "deprecated")) continue;
+    const id = expected.standard_geometry_id;
+    protectedIds.set(id, expected.status);
+    const where = `/entries/${id}`;
+    const current = resolveStandardGeometry(standardLibrary, id);
+    if (!current) { add("released_entry_removed", where, `${expected.status} entry ${id} of the release baseline is missing`); continue; }
+    const allowed = expected.status === "released" ? ["released", "deprecated"] : ["deprecated"];
+    if (!allowed.includes(current.status)) {
+      add("released_entry_status", where, `${id} was ${expected.status} in the release baseline; status ${JSON.stringify(current.status)} is not permitted (allowed: ${allowed.join(", ")})`);
+    }
+    const changed = changedDefinitionProperties(expected, current);
+    if (changed.length) add("released_entry_modified", where, `${id} differs from its released definition in: ${changed.join(", ")}`);
+  }
+  const newlyReleased = [];
+  const newlyDeprecated = [];
+  for (const entry of Array.isArray(standardLibrary?.entries) ? standardLibrary.entries : []) {
+    const id = entry?.standard_geometry_id;
+    if (entry?.status === "released" && !protectedIds.has(id)) newlyReleased.push(id);
+    if (entry?.status === "deprecated") {
+      if (!protectedIds.has(id)) add("deprecation_without_release", `/entries/${id}`, `${id} is deprecated but was not released in the release baseline`);
+      else if (protectedIds.get(id) === "released") newlyDeprecated.push(id);
+    }
+  }
+  return { valid: errors.length === 0, errors, baseline_released: protectedIds.size, newly_released: newlyReleased, newly_deprecated: newlyDeprecated };
+}
+
+/** Allocate after the highest ID in authoritative history, retaining reservations for removed drafts. */
+export function validateStandardGeometryAllocations(standardLibrary, baseline) {
+  const previous = new Set((baseline.library?.entries ?? []).map((entry) => entry.standard_geometry_id));
+  const allocated = new Set(baseline.allocatedIds);
+  const numberOf = (id) => Number(STANDARD_GEOMETRY_ID_PATTERN.exec(id)?.[1]);
+  let next = Math.max(0, ...[...allocated].map(numberOf)) + 1;
+  const entries = Array.isArray(standardLibrary?.entries) ? standardLibrary.entries : [];
+  const proposed = new Set(entries.map((entry) => entry?.standard_geometry_id));
+  const additions = [...proposed].filter((id) => {
+    const number = numberOf(id);
+    return number >= IDENTIFIER_RANGES.production.first && number <= IDENTIFIER_RANGES.production.last && !previous.has(id);
+  }).sort();
+  const errors = [];
+  for (const id of additions) {
+    const expected = `GLOB-SGEO${String(next).padStart(4, "0")}`;
+    if (allocated.has(id)) {
+      errors.push({ code: "reserved_standard_geometry_id", message: `${id} was previously assigned and remains reserved` });
+    } else if (numberOf(id) !== next) {
+      errors.push({ code: "nonsequential_standard_geometry_id", message: `${id} skips the next available production identifier ${expected}` });
+    } else {
+      next++;
+    }
+  }
+  return { valid: errors.length === 0, errors };
+}
+
+/**
+ * Read the Standardized Geometry Library at a Git revision and its first-parent
+ * allocation history. If authoritativeRef is supplied, ref must identify that
+ * same commit. An absent library is an initial baseline only if it never existed.
+ */
+export function readReleaseBaseline({ ref, authoritativeRef, root = REPOSITORY_ROOT, file = "standard_geometry_library.json" } = {}) {
+  const unavailable = (reason) => ({ status: "unavailable", ref, reason });
+  if (typeof ref !== "string" || ref.trim() === "" || ref.startsWith("-")) {
+    return unavailable("no release baseline revision was given");
+  }
+  const git = (...args) => spawnSync("git", ["--no-replace-objects", "-C", root, ...args], { encoding: "utf8" });
+  const prefix = git("rev-parse", "--show-prefix");
+  if (prefix.status !== 0) return unavailable(`${root} is not a Git checkout or Git is unavailable`);
+  const withinRoot = path.relative(path.resolve(root), path.resolve(root, file));
+  if (withinRoot === "" || withinRoot.startsWith("..") || path.isAbsolute(withinRoot)) return unavailable(`${file} is outside the repository`);
+  const relative = `${prefix.stdout.trim()}${withinRoot.split(path.sep).join("/")}`;
+  const resolveCommit = (revision) => git("rev-parse", "--verify", "--quiet", "--end-of-options", `${revision}^{commit}`);
+  const commit = resolveCommit(ref);
+  if (commit.status !== 0) return unavailable(`revision ${JSON.stringify(ref)} cannot be resolved; fetch it first`);
+  const sha = commit.stdout.trim();
+  if (authoritativeRef) {
+    const authoritative = resolveCommit(authoritativeRef);
+    if (authoritative.status !== 0) return unavailable(`authoritative revision ${authoritativeRef} is unavailable`);
+    if (authoritative.stdout.trim() !== sha) return unavailable(`${ref} does not match the authoritative revision ${authoritativeRef}`);
+  }
+  const shallow = git("rev-parse", "--is-shallow-repository");
+  if (shallow.status !== 0 || shallow.stdout.trim() !== "false") return unavailable("complete Git history is required for the baseline");
+  const history = git("log", "--first-parent", "--format=%H", sha, "--", withinRoot);
+  if (history.status !== 0) return unavailable(`could not read history of ${relative} at ${sha}`);
+
+  const allocated = new Set();
+  let library;
+  const revisions = history.stdout.trim().split(/\s+/).filter(Boolean).reverse();
+  for (const revision of revisions) {
+    const shown = git("show", `${revision}:${relative}`);
+    if (shown.status !== 0) return unavailable(`could not read ${relative} at ${revision}`);
+    let snapshot;
+    try {
+      snapshot = JSON.parse(shown.stdout);
+    } catch (error) {
+      return unavailable(`${relative} at ${revision} is not valid JSON: ${error.message}`);
+    }
+    if (!Array.isArray(snapshot?.entries) || snapshot.entries.some((entry) => {
+      if (!isPlainObject(entry) || !LIFECYCLE_STATES.has(entry.status)) return true;
+      const id = STANDARD_GEOMETRY_ID_PATTERN.exec(entry.standard_geometry_id);
+      if (!id || Number(id[1]) === 0) return true;
+      return authoritativeRef && Number(id[1]) > IDENTIFIER_RANGES.production.last;
+    })) {
+      return unavailable(`${relative} at ${revision} has invalid entries`);
+    }
+    const comparison = compareWithReleaseBaseline(snapshot, library);
+    if (!comparison.valid) return unavailable(`${relative} at ${revision}: ${comparison.errors[0].message}`);
+    const previousIds = new Set((library?.entries ?? []).map((entry) => entry.standard_geometry_id));
+    for (const { standard_geometry_id: id } of snapshot.entries) {
+      if (allocated.has(id) && !previousIds.has(id)) return unavailable(`${relative} at ${revision} reuses reserved identifier ${id}`);
+    }
+    for (const { standard_geometry_id: id } of snapshot.entries) allocated.add(id);
+    library = snapshot;
+  }
+  // The most recent path change must describe the baseline revision's file.
+  const tree = git("ls-tree", "--full-tree", "--name-only", sha, "--", relative);
+  if (tree.status !== 0 || Boolean(tree.stdout.trim()) !== Boolean(library)) return unavailable(`cannot establish the state of ${relative} at ${sha}`);
+  return { status: library ? "found" : "absent", ref, commit: sha, library, allocatedIds: [...allocated] };
+}
+
+// --- Record validation ----------------------------------------------------------
+
+/**
+ * Validate the geometry content of one geometry record: geometry_type_id,
+ * geometry_type_version, the optional standard_geometry reference, and the
+ * complete parameters object.
+ *
+ * options.context is required: "new_submission", "historical_dataset", or
+ * "draft_preview".
+ *
+ * Without standard_geometry, the parameters are validated against the generic
+ * definition only. With standard_geometry:
+ *   - the entry must exist in the Standardized Geometry Library;
+ *   - lifecycle, by context:
+ *       draft       rejected, rejected, accepted (draft_preview only)
+ *       released    accepted in every context
+ *       deprecated  rejected for new_submission; accepted with a warning otherwise
+ *   - the entry must reference the same generic type and version;
+ *   - every nominal parameter fixed by the standard must appear in parameters
+ *     with exactly the standard value (strict equality, no tolerance).
+ * The complete parameters object, including contributor-defined parameters,
+ * is then validated against the generic definition. The same geometric checks
+ * apply in every context. Nothing is inserted into or changed in the record,
+ * and no entry status is changed.
+ *
+ * Assumes the library has passed validateStandardGeometryLibrarySemantics.
+ * Returns { valid, errors, warnings, context, resolved_parameters, derived_parameters,
+ *           standard_geometry_entry, standard_defined_parameters, contributor_parameters }.
+ */
+export function validateGeometryRecordSemantics(library, standardLibrary, record, options = {}) {
+  const context = options?.context;
+  if (!CONTEXT_VALUES.has(context)) {
+    throw new TypeError(`validateGeometryRecordSemantics requires options.context to be one of ${[...CONTEXT_VALUES].join(", ")}; got ${JSON.stringify(context)}`);
+  }
+  const errors = [];
+  const warnings = [];
+  const add = (code, message, extra = {}) => errors.push({ code, message, ...extra });
+  const typeId = record?.geometry_type_id;
+  const typeVersion = record?.geometry_type_version;
+  const parameters = record?.parameters;
+  let entry = null;
+
+  if (isPlainObject(record) && Object.hasOwn(record, "standard_geometry")) {
+    const id = record.standard_geometry;
+    entry = resolveStandardGeometry(standardLibrary, id);
+    if (!entry) {
+      add("unknown_standard_geometry", `standard_geometry ${JSON.stringify(id)} is not an entry of the Standardized Geometry Library`);
+    } else {
+      const decision = LIFECYCLE_POLICY[entry.status]?.[context];
+      if (decision === undefined) {
+        add("standard_geometry_status", `standard_geometry ${id} has unsupported lifecycle status ${JSON.stringify(entry.status)}`);
+      } else if (entry.status === "draft" && decision === "reject") {
+        add("draft_standard_geometry", `standard_geometry ${id} is a draft entry under development or review; it can be referenced only in draft_preview validation, never by a submitted or published dataset`);
+      } else if (entry.status === "deprecated") {
+        const deprecation = resolveDeprecation(standardLibrary, id);
+        const detail = deprecation
+          ? ` (effective ${deprecation.effective_date}: ${deprecation.reason}${deprecation.replacement_standard_geometry_id ? `; replacement ${deprecation.replacement_standard_geometry_id}` : ""})`
+          : "";
+        if (decision === "reject") add("deprecated_standard_geometry", `standard_geometry ${id} is deprecated and cannot be selected for a new submission${detail}`);
+        else warnings.push({ code: "deprecated_standard_geometry", message: `standard_geometry ${id} is deprecated${detail}`, ...(deprecation?.replacement_standard_geometry_id ? { replacement: deprecation.replacement_standard_geometry_id } : {}) });
+      }
+      if (entry.geometry_type_id !== typeId) {
+        add("standard_geometry_type_mismatch", `standard_geometry ${id} is defined for generic geometry ${entry.geometry_type_id}, not ${JSON.stringify(typeId)}`);
+      } else if (entry.geometry_type_version !== typeVersion) {
+        add("standard_geometry_version_mismatch", `standard_geometry ${id} is defined for ${entry.geometry_type_id} version ${entry.geometry_type_version}, not ${JSON.stringify(typeVersion)}`);
+      }
+      if (isPlainObject(parameters) && isPlainObject(entry.nominal_parameters)) {
+        for (const [name, nominalValue] of Object.entries(entry.nominal_parameters)) {
+          if (!Object.hasOwn(parameters, name)) {
+            add("missing_standard_parameter", `standard_geometry ${id} fixes "${name}" = ${JSON.stringify(nominalValue)}; this value must be included in parameters`, { parameter: name });
+          } else if (parameters[name] !== nominalValue) {
+            add("standard_parameter_mismatch", `standard_geometry ${id} fixes "${name}" = ${JSON.stringify(nominalValue)}; parameters gives ${JSON.stringify(parameters[name])}`, { parameter: name });
+          }
+        }
+      }
+    }
+  }
+
+  const generic = validateGeometryInstance(library, typeId, typeVersion, parameters);
+  errors.push(...generic.errors);
+  const fixed = entry && isPlainObject(entry.nominal_parameters) ? Object.keys(entry.nominal_parameters) : [];
+  return {
+    valid: errors.length === 0,
+    errors,
+    warnings,
+    context,
+    resolved_parameters: generic.resolved_parameters,
+    derived_parameters: generic.derived_parameters,
+    standard_geometry_entry: entry,
+    standard_defined_parameters: fixed,
+    contributor_parameters: isPlainObject(parameters) ? Object.keys(parameters).filter((n) => !fixed.includes(n)) : [],
+  };
 }
 
 export function readJson(relative, root = REPOSITORY_ROOT) {

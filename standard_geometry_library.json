@@ -1,0 +1,31 @@
+{
+  "metadata": {
+    "id": "civita.common.standard_geometry_library",
+    "title": "CIVITA Standardized Geometry Library",
+    "description": "Curated machine-readable representations of externally standardized geometries. Each entry identifies one designation in one edition of an external standard or catalog and maps it to exactly one generic geometry type and version in the CIVITA Generic Geometry Library.",
+    "type": "library",
+    "version": "1.0.0",
+    "status": "draft",
+    "repository": "https://github.com/civita-network/civita-schema"
+  },
+  "library_name": "standard_geometry_library",
+  "field_name": "standard_geometry",
+  "description": "Standardized Geometry Library of CIVITA, complementary to the Generic Geometry Library (geometry_library.json). A standardized geometry is an externally defined configuration, such as a designated section in a published standard or manufacturer catalog. It is represented by a compatible generic geometry. The entry fixes the nominal values of some or all independent parameters of that generic geometry. No entries have been scientifically approved yet.",
+  "conventions": {
+    "standard_geometry_identifier_pattern": "^GLOB-SGEO[0-9]{4}$",
+    "geometry_library": "geometry_library.json",
+    "generic_geometry_reference": "Each entry references exactly one generic geometry type through geometry_type_id and geometry_type_version, which must resolve in the Generic Geometry Library.",
+    "nominal_parameters": "nominal_parameters lists the independent parameters of the referenced generic geometry whose values are fixed by the standard. Values are JSON numbers, or strings for categorical parameters, in the canonical units of the generic parameter definition, currently mm for lengths. Derived parameters are never listed. Independent parameters not listed are supplied by the contributor in each geometry record.",
+    "units_and_precision": "Canonical nominal values are JSON numbers in the canonical units of the generic parameter, currently mm for lengths. Each original dimension must convert exactly to its canonical value with a documented exact factor: mm 1, cm 10, m 1000, in 25.4, ft 304.8. The exact decimal product, written as a JSON number, must equal the canonical value; this accounts for binary floating-point representation without a numerical tolerance. A canonical value that was deliberately rounded must document canonical_rounding with the number of decimal places and a justification, and must equal the exact product rounded to the nearest multiple of that decimal place. Original values are never rounded or rewritten.",
+    "original_dimensions": "original_dimensions records each dimension as reported by the external source. original_value is a decimal string that retains the written precision, such as \"12.30\", and original_unit is the unit as printed. The optional source_locator names the table, figure, page, or section of the authoritative reference that contains the dimension. Each original dimension is also traceable to the mandatory authoritative_reference of its entry.",
+    "approximations": "approximations lists every geometric feature of the standardized configuration that the generic representation omits or simplifies. An empty list asserts that the generic representation is exact.",
+    "editions": "Different editions of a standard receive distinct identifiers, even when the dimensions are unchanged.",
+    "immutability": "Entries have one of three lifecycle states. A draft entry is under development or scientific review and is not eligible for published datasets. A released entry is scientifically approved and immutable, and is available for new and existing datasets. A deprecated entry was previously released and is retained unchanged for historical reproducibility; existing datasets may reference it, but new submissions may not select it. The only permitted change to a released entry is the status transition from released to deprecated. A correction or a new edition requires a new entry with a new identifier. Released and deprecated definitions are verified against a release baseline read from Git history.",
+    "no_fallback_categories": "The library contains only identified external designations. It contains no other, generic, or unidentified entries. A configuration without a released entry is recorded as a generic geometry with complete parameters and no standard_geometry reference. Placeholder designations such as other, unknown, unspecified, and not_applicable are rejected after normalization of case, spacing, and punctuation; the stored designation is never changed.",
+    "additions": "Entries are added on demand. Each addition requires scientific review and explicit approval. Contributors may request a missing designation, but a request is not required to submit data.",
+    "identifier_allocation": "GLOB-SGEO0000 is prohibited. GLOB-SGEO0001 to GLOB-SGEO8999 is the production range. GLOB-SGEO9000 to GLOB-SGEO9999 is reserved exclusively for synthetic test fixtures and is rejected in this library.",
+    "deprecation_records": "deprecations holds one administrative record per deprecated entry, separate from the immutable scientific definitions: standard_geometry_id, effective_date (YYYY-MM-DD), reason, and an optional replacement_standard_geometry_id that references a released entry. Deprecation records never change an entry's scientific definition."
+  },
+  "entries": [],
+  "deprecations": []
+}
