@@ -24,6 +24,7 @@ import {
   validateStandardGeometryLibraryStructure,
   validateStandardGeometryLibrarySemantics,
   compareWithReleaseBaseline,
+  validateStandardGeometryAllocations,
   readReleaseBaseline,
   validateGeometryRecordSemantics,
   resolveStandardGeometry,
@@ -181,6 +182,84 @@ describe("GEO-28: release baseline read from Git history", () => {
     assert.deepEqual(compareWithReleaseBaseline(working, baseline.library).errors.map((e) => e.code), ["released_entry_modified"]);
     assert.deepEqual(compareWithReleaseBaseline(SYNTHETIC, baseline.library).errors, []);
   });
+
+  function commitLibrary(dir, library) {
+    writeFileSync(path.join(dir, FILE), JSON.stringify(library));
+    git(dir, "add", FILE);
+    git(dir, "commit", "--quiet", "-m", "update synthetic library test history");
+  }
+
+  const productionEntry = (n, status = "draft") => ({
+    ...structuredClone(SYNTHETIC.entries[0]),
+    standard_geometry_id: `GLOB-SGEO${String(n).padStart(4, "0")}`,
+    status,
+  });
+  const catalog = (...entries) => ({ ...STANDARD_LIBRARY, entries });
+
+  test("allocation starts at 0001 and accepts new sequential IDs regardless of record order", (t) => {
+    const dir = temporaryRepository(t);
+    const baseline = readReleaseBaseline({ ref: "HEAD", root: dir });
+    const check = (candidate) => codes(validateStandardGeometryAllocations(candidate, baseline));
+    assert.deepEqual(check(catalog(productionEntry(42))), ["nonsequential_standard_geometry_id"]);
+    assert.deepEqual(check(catalog(productionEntry(2), productionEntry(1))), []);
+  });
+
+  test("retired draft IDs stay reserved and gaps in a committed snapshot are accepted", (t) => {
+    const dir = temporaryRepository(t);
+    const old = productionEntry(1);
+    const remaining = productionEntry(3);
+    commitLibrary(dir, catalog(old, remaining));
+    commitLibrary(dir, catalog(remaining));
+    const baseline = readReleaseBaseline({ ref: "HEAD", root: dir });
+    assert.equal(baseline.status, "found");
+    assert.deepEqual(baseline.allocatedIds, ["GLOB-SGEO0001", "GLOB-SGEO0003"]);
+    const check = (...entries) => codes(validateStandardGeometryAllocations(catalog(remaining, ...entries), baseline));
+    assert.deepEqual(check(), []);
+    assert.deepEqual(check(productionEntry(4)), []);
+    assert.deepEqual(check(productionEntry(1)), ["reserved_standard_geometry_id"]);
+    assert.deepEqual(check(productionEntry(2)), ["nonsequential_standard_geometry_id"]);
+    commitLibrary(dir, catalog(old, remaining));
+    assert.match(readReleaseBaseline({ ref: "HEAD", root: dir }).reason, /reuses reserved identifier/);
+  });
+
+  test("rejects a pre-library revision and a candidate revision in place of the authoritative ref", (t) => {
+    const dir = temporaryRepository(t);
+    const initial = git(dir, "rev-parse", "HEAD");
+    commitLibrary(dir, catalog(productionEntry(1, "released")));
+    git(dir, "update-ref", "refs/remotes/origin/main", "HEAD");
+    commitLibrary(dir, catalog(productionEntry(1, "released"), productionEntry(2)));
+    for (const ref of [initial, "HEAD"]) {
+      const result = readReleaseBaseline({ ref, root: dir, authoritativeRef: "refs/remotes/origin/main" });
+      assert.equal(result.status, "unavailable");
+      assert.match(result.reason, /does not match the authoritative revision/);
+    }
+  });
+
+  test("an allocation introduced by a merge is recorded on the authoritative first-parent history", (t) => {
+    const dir = temporaryRepository(t);
+    const baselineBranch = git(dir, "branch", "--show-current");
+    git(dir, "switch", "--quiet", "-c", "synthetic-feature");
+    commitLibrary(dir, catalog(productionEntry(1)));
+    git(dir, "switch", "--quiet", baselineBranch);
+    git(dir, "merge", "--quiet", "--no-ff", "--no-edit", "synthetic-feature");
+    const baseline = readReleaseBaseline({ ref: "HEAD", root: dir });
+    assert.equal(baseline.status, "found");
+    assert.deepEqual(baseline.allocatedIds, ["GLOB-SGEO0001"]);
+    assert.deepEqual(codes(validateStandardGeometryAllocations(catalog(productionEntry(1), productionEntry(2)), baseline)), []);
+  });
+
+  test("rejects invalid baseline history and detects released changes already committed", (t) => {
+    const dir = temporaryRepository(t);
+    const released = productionEntry(1, "released");
+    commitLibrary(dir, catalog(released));
+    commitLibrary(dir, catalog({ ...released, designation: "mutated" }));
+    assert.match(readReleaseBaseline({ ref: "HEAD", root: dir }).reason, /differs from its released definition/);
+    const invalidRepo = temporaryRepository(t);
+    commitLibrary(invalidRepo, { entries: null });
+    const invalid = readReleaseBaseline({ ref: "HEAD", root: invalidRepo });
+    assert.equal(invalid.status, "unavailable");
+    assert.match(invalid.reason, /invalid entries/);
+  });
 });
 
 describe("GEO-28: command-line immutability stage", () => {
@@ -198,19 +277,27 @@ describe("GEO-28: command-line immutability stage", () => {
     assert.equal(cli.status, 0, cli.stdout + cli.stderr);
     assert.match(cli.stdout, /\[PASSED\] standard-library immutability - against origin\/main \([0-9a-f]{12}\)/);
   });
-  test("the baseline may be given by option or environment variable", () => {
-    assert.match(run(["--strict", "--release-baseline=HEAD"]).stdout, /\[PASSED\] standard-library immutability - against HEAD /);
-    assert.match(run(["--strict"], { CIVITA_STANDARD_GEOMETRY_BASELINE_REF: "HEAD" }).stdout, /\[PASSED\] standard-library immutability - against HEAD /);
+  test("the authoritative baseline can be asserted by option or environment variable", () => {
+    const sha = readReleaseBaseline({ ref: "origin/main" }).commit;
+    assert.match(run(["--strict", `--release-baseline=${sha}`]).stdout, /\[PASSED\] standard-library immutability/);
+    assert.match(run(["--strict"], { CIVITA_STANDARD_GEOMETRY_BASELINE_REF: sha }).stdout, /\[PASSED\] standard-library immutability/);
   });
-  test("an unresolvable baseline fails strict validation", () => {
-    const cli = run(["--strict", "--release-baseline=no-such-revision"]);
+  test("an unresolvable baseline fails with or without strict mode", () => {
+    for (const args of [[], ["--strict"]]) {
+      const cli = run([...args, "--release-baseline=no-such-revision"]);
+      assert.equal(cli.status, 1, cli.stdout + cli.stderr);
+      assert.match(cli.stdout, /\[FAILED\] standard-library immutability - release baseline unavailable/);
+    }
+  });
+  test("a resolvable older revision cannot bypass the authoritative production baseline", () => {
+    const cli = run(["--release-baseline=origin/main^"]);
     assert.equal(cli.status, 1, cli.stdout + cli.stderr);
-    assert.match(cli.stdout, /\[SKIPPED\] standard-library immutability - release baseline unavailable/);
+    assert.match(cli.stdout, /does not match the authoritative revision/);
   });
-  test("an unresolvable baseline is reported as skipped without --strict", () => {
-    const cli = run(["--release-baseline=no-such-revision"]);
-    assert.equal(cli.status, 0, cli.stdout + cli.stderr);
-    assert.match(cli.stdout, /completed with skipped stages/);
+  test("the production file cannot opt out of the baseline check as a synthetic fixture", () => {
+    const cli = run(["--synthetic-test-fixture"]);
+    assert.equal(cli.status, 1, cli.stdout + cli.stderr);
+    assert.match(cli.stdout, /requires a separate synthetic library file/);
   });
   test("synthetic fixtures are validated in their reserved range without an immutability stage", () => {
     const fixture = path.join("tests", "fixtures", "synthetic_standard_geometry_library.json");
@@ -220,6 +307,37 @@ describe("GEO-28: command-line immutability stage", () => {
     assert.equal(production.status, 1);
     assert.match(production.stdout, /outside the production range/);
   });
+});
+
+describe("geometry audit provenance regressions", () => {
+  test("a numeric nominal dimension needs a source row even when another dimension has provenance", () => {
+    const v = synthetic();
+    const entry = entryOf(v, "GLOB-SGEO9006");
+    entry.original_dimensions.pop();
+    assert.deepEqual(semanticCodes(v), ["missing_original_dimension"]);
+    delete entry.original_dimensions;
+    assert.deepEqual(semanticCodes(v), ["missing_original_dimension", "missing_original_dimension"]);
+  });
+
+  test("a categorical-only nominal mapping needs no numeric source dimensions", () => {
+    const v = synthetic();
+    const entry = entryOf(v, "GLOB-SGEO9003");
+    entry.nominal_parameters = { transition_type: "curved_transition" };
+    delete entry.original_dimensions;
+    assert.equal(structural(v).valid, true);
+    assert.deepEqual(semanticCodes(v), []);
+  });
+
+  for (const [name, citation] of [["missing", undefined], ["null", null], ["empty object", {}], ["empty string", { citation: "" }], ["whitespace", { citation: "   " }]]) {
+    test(`rejects ${name} authoritative citation in shared structural and semantic checks`, () => {
+      const v = synthetic();
+      const entry = v.entries[0];
+      if (citation === undefined) delete entry.authoritative_reference;
+      else entry.authoritative_reference = citation;
+      assert.equal(structural(v).valid, false);
+      assert.deepEqual(semanticCodes(v), ["missing_authoritative_citation"]);
+    });
+  }
 });
 
 // ---------------------------------------------------------------------------

@@ -55,8 +55,12 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npm run validate:geometry
+      - name: Pin the authoritative baseline in this checkout
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
         env:
-          # Release baseline: the pull request target, or the previous main commit after a push.
-          CIVITA_STANDARD_GEOMETRY_BASELINE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event_name == 'push' && github.event.before || 'origin/main' }}
+          BASELINE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git cat-file -e "${BASELINE_SHA}^{commit}"
+          git update-ref refs/remotes/origin/main "$BASELINE_SHA"
+      - run: npm run validate:geometry
       - run: npm run test:geometry

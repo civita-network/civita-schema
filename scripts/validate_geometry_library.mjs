@@ -17,12 +17,10 @@
 //   5. standard-library semantic
 //                  identifiers, designations, lifecycle status, and nominal parameters checked
 //                  against the validated Generic Geometry Library
-//   6. standard-library immutability
-//                  released definitions compared with the release baseline:
-//                  the same library file at a Git revision given by
-//                  --release-baseline, CIVITA_STANDARD_GEOMETRY_BASELINE_REF,
-//                  or origin/main. The baseline comes from Git history, so it
-//                  cannot be edited together with the working library.
+//   6. standard-library immutability and allocation
+//                  compare against origin/main and its first-parent history.
+//                  --release-baseline and CIVITA_STANDARD_GEOMETRY_BASELINE_REF
+//                  can assert the expected revision of that authoritative ref.
 //
 // --synthetic-test-fixture validates a synthetic test library, whose
 // identifiers must lie in GLOB-SGEO9000 to GLOB-SGEO9999. Without it the
@@ -30,13 +28,13 @@
 // stage does not apply to synthetic fixtures and is reported as NOT APPLICABLE.
 //
 // Dependencies are located through normal module resolution or CIVITA_AJV_DIR.
-// If either is unavailable, the structural stage is reported as SKIPPED. If
-// the release baseline cannot be resolved, the immutability stage is SKIPPED.
-// With --strict a skipped stage makes the command fail.
+// If either is unavailable, the structural stage is reported as SKIPPED.
+// Production validation fails when it cannot verify the historical baseline,
+// even without --strict. With --strict any skipped stage fails the command.
 // Exit status: 0 if no executed stage failed, 1 otherwise.
 
 import path from "node:path";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import {
   REPOSITORY_ROOT,
   loadAjv,
@@ -49,6 +47,7 @@ import {
   validateStandardGeometryLibrarySemantics,
   readReleaseBaseline,
   compareWithReleaseBaseline,
+  validateStandardGeometryAllocations,
 } from "./geometry_library_validation.mjs";
 
 const args = process.argv.slice(2);
@@ -58,8 +57,11 @@ const libraryPath = path.resolve(REPOSITORY_ROOT, fileArgument ?? "geometry_libr
 const standardLibraryOption = args.find((a) => a.startsWith("--standard-geometry-library="));
 const syntheticTestFixture = args.includes("--synthetic-test-fixture");
 const baselineOption = args.find((a) => a.startsWith("--release-baseline="));
-const baselineRef = baselineOption?.slice("--release-baseline=".length) || process.env.CIVITA_STANDARD_GEOMETRY_BASELINE_REF || "origin/main";
-const standardLibraryPath = path.resolve(REPOSITORY_ROOT, standardLibraryOption?.slice("--standard-geometry-library=".length) || "standard_geometry_library.json");
+const baselineRef = baselineOption?.slice("--release-baseline=".length) ?? process.env.CIVITA_STANDARD_GEOMETRY_BASELINE_REF ?? "origin/main";
+const productionLibraryPath = path.join(REPOSITORY_ROOT, "standard_geometry_library.json");
+const standardLibraryPath = standardLibraryOption
+  ? path.resolve(REPOSITORY_ROOT, standardLibraryOption.slice("--standard-geometry-library=".length))
+  : productionLibraryPath;
 
 const results = [];
 const report = (stage, status, detail, errors = []) => {
@@ -103,18 +105,22 @@ try {
 
 let standardLibrary;
 try {
+  if (syntheticTestFixture && realpathSync(standardLibraryPath) === realpathSync(productionLibraryPath)) {
+    throw new Error("--synthetic-test-fixture requires a separate synthetic library file");
+  }
   standardLibrary = JSON.parse(readFileSync(standardLibraryPath, "utf8"));
   report("standard-library parse", "PASSED", path.relative(REPOSITORY_ROOT, standardLibraryPath) || standardLibraryPath);
 } catch (error) {
   report("standard-library parse", "FAILED", `${standardLibraryPath}: ${error.message}`);
 }
 if (standardLibrary !== undefined) {
+  let standardCompiled;
   if (ajv.unavailable) {
     report("standard-library structural", "SKIPPED", ajv.unavailable);
   } else {
     try {
-      const compiled = compileStandardGeometryLibrarySchema(ajv);
-      const { valid, errors } = validateStandardGeometryLibraryStructure(compiled, standardLibrary);
+      standardCompiled = compileStandardGeometryLibrarySchema(ajv);
+      const { valid, errors } = validateStandardGeometryLibraryStructure(standardCompiled, standardLibrary);
       report("standard-library structural", valid ? "PASSED" : "FAILED", `standard_geometry_library.schema.json via ${ajv.source}`, errors);
     } catch (error) {
       report("standard-library structural", "FAILED", `schema compilation failed: ${error.message}`);
@@ -124,22 +130,37 @@ if (standardLibrary !== undefined) {
   const entryCount = Array.isArray(standardLibrary?.entries) ? standardLibrary.entries.length : 0;
   report("standard-library semantic", standardLibrarySemantic.valid ? "PASSED" : "FAILED", `${entryCount} standardized geometry entries${syntheticTestFixture ? " (synthetic test fixture)" : ""}`, standardLibrarySemantic.errors);
 
-  const baseline = syntheticTestFixture ? null : readReleaseBaseline({ ref: baselineRef, file: path.relative(REPOSITORY_ROOT, standardLibraryPath) });
   if (syntheticTestFixture) {
     // Synthetic fixtures are never released; their immutability rules are exercised by the automated tests.
     report("standard-library immutability", "NOT APPLICABLE", "synthetic test fixture");
-  } else if (baseline.status === "unavailable") {
-    report("standard-library immutability", "SKIPPED", `release baseline unavailable: ${baseline.reason}`);
   } else {
-    const comparison = compareWithReleaseBaseline(standardLibrary, baseline.status === "found" ? baseline.library : null);
-    const where = `${baselineRef} (${baseline.commit.slice(0, 12)})`;
-    const notes = [
-      baseline.status === "absent" ? "library absent at baseline" : null,
-      `${comparison.baseline_released} released definitions protected`,
-      comparison.newly_released.length ? `newly released: ${comparison.newly_released.join(", ")}` : null,
-      comparison.newly_deprecated.length ? `newly deprecated: ${comparison.newly_deprecated.join(", ")}` : null,
-    ].filter(Boolean).join("; ");
-    report("standard-library immutability", comparison.valid ? "PASSED" : "FAILED", `against ${where}: ${notes}`, comparison.errors);
+    const baseline = readReleaseBaseline({ ref: baselineRef, authoritativeRef: "refs/remotes/origin/main" });
+    if (baseline.status === "unavailable") {
+      report("standard-library immutability", "FAILED", `release baseline unavailable: ${baseline.reason}`);
+    } else if (!standardCompiled) {
+      report("standard-library immutability", "FAILED", "structural validation is required to verify the baseline");
+    } else {
+      const baselineErrors = baseline.library
+        ? validateStandardGeometryLibraryStructure(standardCompiled, baseline.library).errors : [];
+      if (baseline.library && !baselineErrors.length) {
+        baselineErrors.push(...validateStandardGeometryLibrarySemantics(baseline.library, library).errors);
+      }
+      if (baselineErrors.length) {
+        report("standard-library immutability", "FAILED", "release baseline is invalid", baselineErrors);
+      } else {
+        const comparison = compareWithReleaseBaseline(standardLibrary, baseline.library);
+        const allocation = validateStandardGeometryAllocations(standardLibrary, baseline);
+        const where = `${baselineRef} (${baseline.commit.slice(0, 12)})`;
+        const notes = [
+          baseline.status === "absent" ? "library absent at baseline" : null,
+          `${comparison.baseline_released} released definitions protected`,
+          comparison.newly_released.length ? `newly released: ${comparison.newly_released.join(", ")}` : null,
+          comparison.newly_deprecated.length ? `newly deprecated: ${comparison.newly_deprecated.join(", ")}` : null,
+        ].filter(Boolean).join("; ");
+        report("standard-library immutability", comparison.valid ? "PASSED" : "FAILED", `against ${where}: ${notes}`, comparison.errors);
+        report("standard-library allocation", allocation.valid ? "PASSED" : "FAILED", `against ${where}`, allocation.errors);
+      }
+    }
   }
 }
 

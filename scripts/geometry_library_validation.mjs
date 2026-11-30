@@ -930,6 +930,11 @@ export function validateStandardGeometryLibrarySemantics(standardLibrary, librar
     if (typeof entry.designation === "string" && PLACEHOLDER_DESIGNATIONS.has(normalizeDesignation(entry.designation))) {
       add("fallback_designation", `${where}/designation`, `"${entry.designation}" is a placeholder, not an identified external designation`);
     }
+    if (!isPlainObject(entry.authoritative_reference)
+        || typeof entry.authoritative_reference.citation !== "string"
+        || entry.authoritative_reference.citation.trim() === "") {
+      add("missing_authoritative_citation", `${where}/authoritative_reference/citation`, "a nonempty citation for the authoritative edition is required");
+    }
     if (!LIFECYCLE_STATES.has(entry.status)) {
       add("lifecycle_status", `${where}/status`, `${JSON.stringify(entry.status)} is not one of draft, released, deprecated`);
     }
@@ -995,17 +1000,17 @@ export function validateStandardGeometryLibrarySemantics(standardLibrary, librar
 
     // Original dimensions: decimal strings with the written precision and units of
     // the source, each consistent with its numerical nominal parameter.
+    const tracedParameters = new Set();
     if ("original_dimensions" in entry) {
       if (!Array.isArray(entry.original_dimensions)) {
         add("original_dimensions_type", `${where}/original_dimensions`, "must be an array");
       } else {
-        const seen = new Set();
         entry.original_dimensions.forEach((dimension, i) => {
           const dWhere = `${where}/original_dimensions/${i}`;
           if (!isPlainObject(dimension)) { add("original_dimension_type", dWhere, "must be an object"); return; }
           const { parameter, original_value: value, original_unit: unit } = dimension;
-          if (seen.has(parameter)) add("duplicate_original_dimension", `${dWhere}/parameter`, `"${parameter}" is listed more than once`);
-          seen.add(parameter);
+          if (tracedParameters.has(parameter)) add("duplicate_original_dimension", `${dWhere}/parameter`, `"${parameter}" is listed more than once`);
+          tracedParameters.add(parameter);
           let numeric = false;
           if (!Object.hasOwn(nominal, parameter)) add("original_dimension_unknown_parameter", `${dWhere}/parameter`, `"${parameter}" is not a nominal parameter of this entry`);
           else if (typeof nominal[parameter] !== "number") add("original_dimension_non_numeric", `${dWhere}/parameter`, `"${parameter}" is not a numerical nominal parameter`);
@@ -1030,6 +1035,11 @@ export function validateStandardGeometryLibrarySemantics(standardLibrary, librar
             }
           }
         });
+      }
+    }
+    for (const name of Object.keys(numericalValues)) {
+      if (!tracedParameters.has(name)) {
+        add("missing_original_dimension", `${where}/original_dimensions`, `${label}: numeric nominal parameter "${name}" requires its original value and unit`);
       }
     }
     if (!Array.isArray(entry.approximations)) {
@@ -1068,6 +1078,21 @@ export function validateStandardGeometryLibrarySemantics(standardLibrary, librar
     }
   });
   return { valid: errors.length === 0, errors };
+}
+
+/** Validate both shared libraries before accepting them as scientific dependencies. */
+export async function validateGeometryLibraries(library, standardLibrary, options = {}) {
+  const ajv = await loadAjv();
+  if (ajv.unavailable) throw new Error(ajv.unavailable);
+  const results = [
+    validateLibraryStructure(compileLibrarySchema(ajv), library),
+    validateStandardGeometryLibraryStructure(compileStandardGeometryLibrarySchema(ajv), standardLibrary),
+  ];
+  if (results.every(({ valid }) => valid)) {
+    results.push(validateLibrarySemantics(library));
+    if (results.at(-1).valid) results.push(validateStandardGeometryLibrarySemantics(standardLibrary, library, options));
+  }
+  return { valid: results.every(({ valid }) => valid), errors: results.flatMap(({ errors }) => errors) };
 }
 
 // --- Immutability of released definitions ------------------------------------
@@ -1168,36 +1193,95 @@ export function compareWithReleaseBaseline(standardLibrary, baselineLibrary) {
   return { valid: errors.length === 0, errors, baseline_released: protectedIds.size, newly_released: newlyReleased, newly_deprecated: newlyDeprecated };
 }
 
+/** Allocate after the highest ID in authoritative history, retaining reservations for removed drafts. */
+export function validateStandardGeometryAllocations(standardLibrary, baseline) {
+  const previous = new Set((baseline.library?.entries ?? []).map((entry) => entry.standard_geometry_id));
+  const allocated = new Set(baseline.allocatedIds);
+  const numberOf = (id) => Number(STANDARD_GEOMETRY_ID_PATTERN.exec(id)?.[1]);
+  let next = Math.max(0, ...[...allocated].map(numberOf)) + 1;
+  const entries = Array.isArray(standardLibrary?.entries) ? standardLibrary.entries : [];
+  const proposed = new Set(entries.map((entry) => entry?.standard_geometry_id));
+  const additions = [...proposed].filter((id) => {
+    const number = numberOf(id);
+    return number >= IDENTIFIER_RANGES.production.first && number <= IDENTIFIER_RANGES.production.last && !previous.has(id);
+  }).sort();
+  const errors = [];
+  for (const id of additions) {
+    const expected = `GLOB-SGEO${String(next).padStart(4, "0")}`;
+    if (allocated.has(id)) {
+      errors.push({ code: "reserved_standard_geometry_id", message: `${id} was previously assigned and remains reserved` });
+    } else if (numberOf(id) !== next) {
+      errors.push({ code: "nonsequential_standard_geometry_id", message: `${id} skips the next available production identifier ${expected}` });
+    } else {
+      next++;
+    }
+  }
+  return { valid: errors.length === 0, errors };
+}
+
 /**
- * Read the Standardized Geometry Library at a Git revision of the civita-schema
- * repository, to serve as the release baseline. The baseline comes from Git
- * history, so it cannot be edited together with the working library.
- * Returns { status: "found", ref, commit, library }
- *       | { status: "absent", ref, commit }        (file not present at that revision)
- *       | { status: "unavailable", ref, reason }.
+ * Read the Standardized Geometry Library at a Git revision and its first-parent
+ * allocation history. If authoritativeRef is supplied, ref must identify that
+ * same commit. An absent library is an initial baseline only if it never existed.
  */
-export function readReleaseBaseline({ ref, root = REPOSITORY_ROOT, file = "standard_geometry_library.json" } = {}) {
+export function readReleaseBaseline({ ref, authoritativeRef, root = REPOSITORY_ROOT, file = "standard_geometry_library.json" } = {}) {
+  const unavailable = (reason) => ({ status: "unavailable", ref, reason });
   if (typeof ref !== "string" || ref.trim() === "" || ref.startsWith("-")) {
-    return { status: "unavailable", ref, reason: "no release baseline revision was given" };
+    return unavailable("no release baseline revision was given");
   }
-  const git = (...args) => spawnSync("git", ["-C", root, ...args], { encoding: "utf8" });
+  const git = (...args) => spawnSync("git", ["--no-replace-objects", "-C", root, ...args], { encoding: "utf8" });
   const prefix = git("rev-parse", "--show-prefix");
-  if (prefix.error || prefix.status !== 0) return { status: "unavailable", ref, reason: `${root} is not a Git checkout or Git is unavailable` };
+  if (prefix.status !== 0) return unavailable(`${root} is not a Git checkout or Git is unavailable`);
   const withinRoot = path.relative(path.resolve(root), path.resolve(root, file));
-  if (withinRoot === "" || withinRoot.startsWith("..") || path.isAbsolute(withinRoot)) return { status: "unavailable", ref, reason: `${file} is outside the repository` };
+  if (withinRoot === "" || withinRoot.startsWith("..") || path.isAbsolute(withinRoot)) return unavailable(`${file} is outside the repository`);
   const relative = `${prefix.stdout.trim()}${withinRoot.split(path.sep).join("/")}`;
-  const commit = git("rev-parse", "--verify", "--quiet", `${ref}^{commit}`);
-  if (commit.status !== 0) return { status: "unavailable", ref, reason: `revision ${JSON.stringify(ref)} cannot be resolved; fetch it first` };
+  const resolveCommit = (revision) => git("rev-parse", "--verify", "--quiet", "--end-of-options", `${revision}^{commit}`);
+  const commit = resolveCommit(ref);
+  if (commit.status !== 0) return unavailable(`revision ${JSON.stringify(ref)} cannot be resolved; fetch it first`);
   const sha = commit.stdout.trim();
-  const exists = git("cat-file", "-e", `${sha}:${relative}`);
-  if (exists.status !== 0) return { status: "absent", ref, commit: sha };
-  const shown = git("show", `${sha}:${relative}`);
-  if (shown.status !== 0) return { status: "unavailable", ref, reason: `could not read ${relative} at ${sha}` };
-  try {
-    return { status: "found", ref, commit: sha, library: JSON.parse(shown.stdout) };
-  } catch (error) {
-    return { status: "unavailable", ref, reason: `${relative} at ${sha} is not valid JSON: ${error.message}` };
+  if (authoritativeRef) {
+    const authoritative = resolveCommit(authoritativeRef);
+    if (authoritative.status !== 0) return unavailable(`authoritative revision ${authoritativeRef} is unavailable`);
+    if (authoritative.stdout.trim() !== sha) return unavailable(`${ref} does not match the authoritative revision ${authoritativeRef}`);
   }
+  const shallow = git("rev-parse", "--is-shallow-repository");
+  if (shallow.status !== 0 || shallow.stdout.trim() !== "false") return unavailable("complete Git history is required for the baseline");
+  const history = git("log", "--first-parent", "--format=%H", sha, "--", withinRoot);
+  if (history.status !== 0) return unavailable(`could not read history of ${relative} at ${sha}`);
+
+  const allocated = new Set();
+  let library;
+  const revisions = history.stdout.trim().split(/\s+/).filter(Boolean).reverse();
+  for (const revision of revisions) {
+    const shown = git("show", `${revision}:${relative}`);
+    if (shown.status !== 0) return unavailable(`could not read ${relative} at ${revision}`);
+    let snapshot;
+    try {
+      snapshot = JSON.parse(shown.stdout);
+    } catch (error) {
+      return unavailable(`${relative} at ${revision} is not valid JSON: ${error.message}`);
+    }
+    if (!Array.isArray(snapshot?.entries) || snapshot.entries.some((entry) => {
+      if (!isPlainObject(entry) || !LIFECYCLE_STATES.has(entry.status)) return true;
+      const id = STANDARD_GEOMETRY_ID_PATTERN.exec(entry.standard_geometry_id);
+      if (!id || Number(id[1]) === 0) return true;
+      return authoritativeRef && Number(id[1]) > IDENTIFIER_RANGES.production.last;
+    })) {
+      return unavailable(`${relative} at ${revision} has invalid entries`);
+    }
+    const comparison = compareWithReleaseBaseline(snapshot, library);
+    if (!comparison.valid) return unavailable(`${relative} at ${revision}: ${comparison.errors[0].message}`);
+    const previousIds = new Set((library?.entries ?? []).map((entry) => entry.standard_geometry_id));
+    for (const { standard_geometry_id: id } of snapshot.entries) {
+      if (allocated.has(id) && !previousIds.has(id)) return unavailable(`${relative} at ${revision} reuses reserved identifier ${id}`);
+    }
+    for (const { standard_geometry_id: id } of snapshot.entries) allocated.add(id);
+    library = snapshot;
+  }
+  // The most recent path change must describe the baseline revision's file.
+  const tree = git("ls-tree", "--full-tree", "--name-only", sha, "--", relative);
+  if (tree.status !== 0 || Boolean(tree.stdout.trim()) !== Boolean(library)) return unavailable(`cannot establish the state of ${relative} at ${sha}`);
+  return { status: library ? "found" : "absent", ref, commit: sha, library, allocatedIds: [...allocated] };
 }
 
 // --- Record validation ----------------------------------------------------------

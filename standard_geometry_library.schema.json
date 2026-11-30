@@ -285,6 +285,7 @@
         },
         "original_dimensions": {
           "type": "array",
+          "description": "Source values and units for each numeric nominal parameter. Semantic validation checks coverage and conversion.",
           "minItems": 1,
           "items": {
             "$ref": "#/$defs/original_dimension"

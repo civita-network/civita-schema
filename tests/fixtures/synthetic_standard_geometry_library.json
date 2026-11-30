@@ -66,6 +66,13 @@
       "nominal_parameters": {
         "diameter": 152.4
       },
+      "original_dimensions": [
+        {
+          "parameter": "diameter",
+          "original_value": "6",
+          "original_unit": "in"
+        }
+      ],
       "authoritative_reference": {
         "citation": "SYNTHETIC TEST REFERENCE, later edition with unchanged dimensions. Not a real publication."
       },
@@ -86,6 +93,11 @@
         "dogbone_thickness": 24,
         "transition_type": "curved_transition"
       },
+      "original_dimensions": [
+        { "parameter": "width", "original_value": "112", "original_unit": "mm" },
+        { "parameter": "dogbone_central_width", "original_value": "52", "original_unit": "mm" },
+        { "parameter": "dogbone_thickness", "original_value": "24", "original_unit": "mm" }
+      ],
       "authoritative_reference": {
         "citation": "SYNTHETIC TEST REFERENCE. Not a real publication."
       },
@@ -107,6 +119,11 @@
         "depth": 100,
         "length": 400
       },
+      "original_dimensions": [
+        { "parameter": "thickness", "original_value": "100", "original_unit": "mm" },
+        { "parameter": "depth", "original_value": "100", "original_unit": "mm" },
+        { "parameter": "length", "original_value": "400", "original_unit": "mm" }
+      ],
       "authoritative_reference": {
         "citation": "SYNTHETIC TEST REFERENCE. Not a real publication."
       },

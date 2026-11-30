@@ -121,7 +121,7 @@ Each entry in `entries` identifies one designation in one edition of one externa
 | `designation` | Official designation of the configuration. |
 | `geometry_type_id`, `geometry_type_version` | The single compatible generic geometry type and version. |
 | `nominal_parameters` | Independent generic parameters fixed by the standard. Values are JSON numbers, or strings for categorical parameters, in the canonical units of the generic definition (currently mm for lengths). |
-| `original_dimensions` | Optional. Each item has the fields described in [original dimensions and unit conversion](#original-dimensions-and-unit-conversion). |
+| `original_dimensions` | Required for every numeric nominal parameter fixed by the standard. Each item has the fields described in [original dimensions and unit conversion](#original-dimensions-and-unit-conversion). |
 | `authoritative_reference` | Mandatory `citation` of the authoritative edition, with optional `locator` (table, figure, or section) and `url`. |
 | `approximations` | Geometric features that the generic representation omits or simplifies. An empty array asserts an exact representation. |
 | `display_name`, `notes` | Optional descriptive text. |
@@ -206,13 +206,9 @@ The standard validation command enforces this in its `standard-library immutabil
 
 It also rejects a deprecated entry that was never released. Newly released entries are listed in the stage output for review. Draft entries are not protected.
 
-The baseline revision is chosen as follows:
+Fetch `origin/main` before validating. The production CLI compares against that ref and reads its first-parent library history. The `--release-baseline=<revision>` option and `CIVITA_STANDARD_GEOMETRY_BASELINE_REF` environment variable can assert the expected commit. The assertion must resolve to the same commit as the authoritative ref. GitHub Actions pins the ref in its isolated checkout to the pull request's base commit or the prior `main` commit for a push. It fetches the full history.
 
-- The `--release-baseline=<revision>` option or the `CIVITA_STANDARD_GEOMETRY_BASELINE_REF` environment variable sets it explicitly.
-- Otherwise it defaults to `origin/main`, the published library.
-- In GitHub Actions, it is the pull request target branch for pull requests, and the previous `main` commit for pushes. The workflow checks out the full history.
-
-A revision without the library file is a valid baseline with zero released definitions. This is the current state, because no entry has been formally released. In strict mode, an unresolvable revision fails validation. `compareWithReleaseBaseline` and `readReleaseBaseline` expose the same check. `checkReleasedEntryImmutability` checks a library against a snapshot of released definitions and is used by the automated tests.
+Production validation fails when the baseline is unavailable or invalid, including in default CLI mode. An authoritative revision where the library has never existed is a valid initial baseline with zero released definitions. The Git history also detects changes to previously released definitions. A separate synthetic fixture can exercise the reserved test identifier range without invoking the production baseline check.
 
 The baseline protects released definitions only to the extent that the baseline branch itself is protected. Protected-branch settings and any release tagging are repository governance decisions outside this specification.
 
@@ -223,6 +219,8 @@ The baseline protects released definitions only to the extent that the baseline 
 | `GLOB-SGEO0000` | Prohibited. |
 | `GLOB-SGEO0001` to `GLOB-SGEO8999` | Production. |
 | `GLOB-SGEO9000` to `GLOB-SGEO9999` | Reserved exclusively for synthetic test fixtures. Rejected in the production library. |
+
+Allocate new production identifiers in ascending order, starting at `GLOB-SGEO0001` or one above the highest previously assigned identifier. The production validator reads reservations from authoritative Git history, so an identifier remains reserved after its draft is removed. Existing snapshots may contain gaps. Keep original source values and units for numeric dimensions fixed by the standard. Contributor-defined dimensions and derived values are recorded through their existing generic geometry conventions.
 
 Validate a synthetic fixture with `--synthetic-test-fixture` on the command line, or with `{ identifierRange: "synthetic_test" }` in code. In that mode its identifiers must lie in the reserved range, and the immutability stage is reported as not applicable.
 

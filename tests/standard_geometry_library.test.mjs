@@ -315,7 +315,9 @@ describe("library semantic validation", () => {
     assert.ok(semanticCodes(withEntry(entry)).includes("type_mismatch"));
   });
   test("nominal parameter outside its generic bounds", () => {
-    const entry = syntheticEntry("GLOB-SGEO9001"); entry.nominal_parameters.diameter = 0; delete entry.original_dimensions;
+    const entry = syntheticEntry("GLOB-SGEO9001");
+    entry.nominal_parameters.diameter = 0;
+    entry.original_dimensions[0].original_value = "0";
     assert.deepEqual(semanticCodes(withEntry(entry)), ["bound_violation"]);
   });
   test("nominal categorical value outside its enum", () => {
@@ -324,6 +326,7 @@ describe("library semantic validation", () => {
   });
   test("geometric constraint fully determined and violated by nominal values", () => {
     const entry = syntheticEntry("GLOB-SGEO9003"); entry.nominal_parameters.dogbone_central_width = 112;
+    entry.original_dimensions.find(({ parameter }) => parameter === "dogbone_central_width").original_value = "112";
     // width > dogbone_central_width fails, and the derived transition width (0) violates its bound.
     assert.deepEqual(semanticCodes(withEntry(entry)), ["nominal_constraint_violation", "nominal_derived_bound_violation"]);
   });
@@ -339,7 +342,7 @@ describe("library semantic validation", () => {
     assert.deepEqual(semanticCodes(withEntry(entry)), ["duplicate_original_dimension"]);
   });
   test("original dimension of a categorical parameter", () => {
-    const entry = syntheticEntry("GLOB-SGEO9003"); entry.original_dimensions = [{ parameter: "transition_type", original_value: "1", original_unit: "1" }];
+    const entry = syntheticEntry("GLOB-SGEO9003"); entry.original_dimensions.push({ parameter: "transition_type", original_value: "1", original_unit: "1" });
     assert.deepEqual(semanticCodes(withEntry(entry)), ["original_dimension_non_numeric"]);
   });
   test("malformed structures are reported without crashing", () => {
