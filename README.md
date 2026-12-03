@@ -59,11 +59,13 @@ The figures in `civita-documentation` are legacy copies. Stage 2 will synchroniz
 
 ### Derived parameters and geometric constraints
 
-A geometry definition's `parameters` array lists the independent inputs supplied by a geometry instance. Resolve the geometry by `geometry_type_id` and `geometry_type_version`, then validate the inputs against their declared types. Independent parameters are numerical or categorical: apply numerical bounds to numerical parameters, check categorical values against their `enum`, and use the declared `default` for an omitted optional parameter. Apply any `geometric_constraints` and calculate `derived_parameters` from the inputs. Check each derived value against its own bounds. Dogbone transition dimensions are derived outputs.
+A geometry definition's `parameters` array lists the independent inputs supplied by an instance. Resolve the geometry by `geometry_type_id` and `geometry_type_version`. Independent numerical parameters use `number` or `integer`. Both support the same inclusive and exclusive numerical bounds, including fractional limits. An `integer` value or default must be a finite integer within the bounds, with no rounding or coercion. An integer definition must admit at least one integer. A categorical parameter uses `string` and requires an `enum`. Use the declared `default` when an optional parameter is omitted. Apply any `geometric_constraints` and calculate `derived_parameters` from the inputs. Each derived parameter has type `number` and may declare its own bounds.
 
-Arithmetic expressions accept finite decimal literals matching `[0-9]+(\.[0-9]+)?`, names of numerical independent parameters in the same definition, parentheses, and the binary operators `+`, `-`, `*`, and `/`. Examples include `12`, `12.5`, `0.5 * notch_width`, and `0.5 * (length - 2 * dogbone_head_length)`. Spaces between tokens are allowed. Leading or trailing decimal points, scientific notation, unary signs, exponentiation, and function calls are rejected, including `.5`, `12.`, `1e5`, `-2`, `notch_width ** 2`, and `sqrt(diameter)`.
+Every numerical independent or derived parameter requires an explicit `unit`. Use `"1"` for a dimensionless quantity such as a count or ratio. The spellings `"none"`, `"-"`, `"unitless"`, `"dimensionless"`, and the empty string are invalid. Lengths use `mm` and angles use explicit angular units. Categorical parameters omit `unit`.
 
-Evaluate parentheses first, then multiplication and division, then addition and subtraction. Operators at the same precedence group from left to right. Constraint entries compare the `left` and `right` expressions using their `operator` (`>`, `>=`, or `<`). Reject division by zero and nonfinite results. The reference parser evaluates the restricted grammar directly.
+Derived values, constraint sides, and profile coordinate expressions accept finite decimal literals matching `[0-9]+(\.[0-9]+)?`, names of `number` and `integer` independent parameters in the same definition, parentheses, and the binary operators `+`, `-`, `*`, and `/`. Examples include `12`, `12.5`, `0.5 * notch_width`, and `0.5 * (length - 2 * dogbone_head_length)`. Spaces between tokens are allowed. Leading or trailing decimal points, scientific notation, unary signs, exponentiation, function calls, and references to derived or categorical parameters are rejected. Use a scientifically equivalent parametrization when the grammar cannot express the original relation.
+
+Evaluate parentheses first, then multiplication and division, then addition and subtraction. Operators at the same precedence group from left to right. Constraint entries compare the `left` and `right` expressions using `>`, `>=`, `<`, or `<=`. Equality at the boundary satisfies `>=` and `<=`. Division by zero and nonfinite results fail validation.
 
 The library specifies these rules. [`scripts/geometry_library_validation.mjs`](scripts/geometry_library_validation.mjs) provides a reference implementation that applications can reuse or follow.
 
@@ -71,11 +73,11 @@ The library specifies these rules. [`scripts/geometry_library_validation.mjs`](s
 
 The library is validated in three layers:
 
-1. **Structural.** [`geometry_library.schema.json`](geometry_library.schema.json) (JSON Schema Draft 2020-12) defines the shape of `geometry_library.json`. It covers required fields, identifier and version patterns, metadata (through [`metadata.schema.json`](metadata.schema.json), with `type` fixed to `library`), and numerical parameters (`type: number`, a `unit`, optional bounds, no `enum`). It also covers categorical parameters (`type: string`, a nonempty `enum` of unique lowercase_with_underscores values, an optional string `default`, no unit or bounds), derived parameters, constraint operators (`>`, `>=`, `<`), and the reference-system fields, including the structured `profile_convention`. Additional geometry-specific reference-system conventions must use names ending in `_convention`. The set of geometry types is open.
+1. **Structural.** [`geometry_library.schema.json`](geometry_library.schema.json) (JSON Schema Draft 2020-12) defines library metadata, geometry definitions, parameters, constraint operators, and reference-system fields, including the structured `profile_convention`. It imports [`metadata.schema.json`](metadata.schema.json) and fixes metadata `type` to `library`. Use additional prose fields ending in `_convention` for geometry-specific reference-system conventions, such as `stacking_convention` for repeated entities.
 2. **Semantic.** Relationships that JSON Schema cannot express are checked by the validator:
    - each `geometries` key matches its `name`, and identifiers and names are unique;
    - parameter names are unique, and derived names do not repeat independent ones;
-   - numerical bounds are consistent, and each `default` matches its type, lies in its `enum` or bounds, and appears only on optional parameters;
+   - numerical bounds admit a value of the declared type, and each `default` matches its type, lies in its `enum` or bounds, and appears only on optional parameters;
    - every expression parses and references only numerical independent parameters;
    - profile vertices and the extrusion axis match the declared plane.
 3. **Figures.** The validator checks that each geometry's SVG, PDF, and TikZ source, and the shared TikZ style, exist inside the repository and are nonempty. File locations follow `tikz_implementation` in the figure design standard.
@@ -93,6 +95,29 @@ The lockfile pins the development dependencies [Ajv](https://ajv.js.org/) and `a
 `validateGeometryInstance(library, geometry_type_id, geometry_type_version, parameters)` validates one instance against the exact resolved definition. It rejects unresolved types or versions, missing required parameters, unknown or derived parameter names, wrong types, nonfinite numbers, out-of-bounds values, and values outside an `enum`. It then evaluates the geometric constraints, calculates the derived parameters, and checks their bounds. It returns `valid`, `errors`, `resolved_parameters` (submitted values plus the defaults of omitted optional parameters, such as `transition_type: "curved_transition"` for a dogbone), and `derived_parameters`. Defaults are not inserted into the submitted record. All rules are read from the library entry, so new geometry types that follow these conventions need no code changes.
 
 The validator does not prove that a geometry's constraints can be satisfied together. Division by an expression that evaluates to zero is detected for specific instances. The validator checks that the prose in `validation_conventions` and `global_conventions` is present.
+
+#### Candidate validation without figure files
+
+`validateGeometryLibraries` runs structural and semantic validation of both libraries. It uses the generic and standardized library JSON files, both library schemas, `metadata.schema.json`, `scripts/geometry_library_validation.mjs`, and the dependencies in `package.json` and `package-lock.json`. With Node.js 24 LTS, run `npm ci` in the package root. To validate a standalone candidate `geometry.json`, add it to the generic library in memory using the command below. `geometry.json` may be anywhere on disk.
+
+```bash
+node --input-type=module - /path/to/geometry.json <<'JS'
+import { readFileSync } from "node:fs";
+import { readJson, validateGeometryLibraries } from "./scripts/geometry_library_validation.mjs";
+
+const candidate = JSON.parse(readFileSync(process.argv[2], "utf8"));
+const library = readJson("geometry_library.json");
+if (Object.hasOwn(library.geometries, candidate.name)) {
+  throw new Error(`Candidate name already exists: ${candidate.name}`);
+}
+library.geometries = { ...library.geometries, [candidate.name]: candidate };
+const result = await validateGeometryLibraries(library, readJson("standard_geometry_library.json"));
+for (const { message } of result.errors) console.error(message);
+process.exitCode = result.valid ? 0 : 1;
+JS
+```
+
+This command validates the candidate's figure path field structurally. Figure-file verification is a separate check that requires `geometry_figure_design_standard.json`, the referenced SVGs, companion PDFs and TikZ sources, and the shared TikZ style. The full `npm run validate:geometry` command invokes `scripts/validate_geometry_library.mjs` and also needs Git and complete authoritative `origin/main` history to verify standardized entries and identifier allocation. Candidate validation is part of scientific review. Scientific approval remains a maintainer decision.
 
 #### Scientific regression snapshot
 
@@ -120,7 +145,7 @@ Each entry in `entries` identifies one designation in one edition of one externa
 | `edition` | Edition, year, or revision. |
 | `designation` | Official designation of the configuration. |
 | `geometry_type_id`, `geometry_type_version` | The single compatible generic geometry type and version. |
-| `nominal_parameters` | Independent generic parameters fixed by the standard. Values are JSON numbers, or strings for categorical parameters, in the canonical units of the generic definition (currently mm for lengths). |
+| `nominal_parameters` | Independent generic parameters fixed by the standard. Numerical values are JSON numbers in the canonical units of the generic definition. The referenced generic parameter's type determines whether the value must be integral. Categorical values are strings. |
 | `original_dimensions` | Required for every numeric nominal parameter fixed by the standard. Each item has the fields described in [original dimensions and unit conversion](#original-dimensions-and-unit-conversion). |
 | `authoritative_reference` | Mandatory `citation` of the authoritative edition, with optional `locator` (table, figure, or section) and `url`. |
 | `approximations` | Geometric features that the generic representation omits or simplifies. An empty array asserts an exact representation. |
@@ -150,15 +175,16 @@ Each `original_dimensions` item records one dimension as reported by the externa
 | `source_locator` | Optional. The table, figure, page, or section of the authoritative reference that contains the dimension. The entry-level `authoritative_reference` remains mandatory. |
 | `canonical_rounding` | Required only when the canonical value was deliberately rounded: `decimal_places` (a nonnegative integer) and a `justification`. |
 
-Every original dimension is checked against its canonical nominal value with these exact conversion factors to millimetres:
+Every original value is checked against its canonical nominal value using the exact factors below. A dimensionless value with an explicit original unit of `1` uses the factor of one. Missing or unknown original units fail validation.
 
-| Unit | Factor | Basis |
-| --- | --- | --- |
-| `mm` | 1 | SI |
-| `cm` | 10 | SI prefix, exact |
-| `m` | 1000 | SI prefix, exact |
-| `in` | 25.4 | Exact by the 1959 international yard and pound agreement (NIST Special Publication 811, Appendix B) |
-| `ft` | 304.8 | Exact by the same agreement |
+| Original unit | Canonical unit | Factor | Basis |
+| --- | --- | --- | --- |
+| `1` | `1` | 1 | SI dimensionless unit |
+| `mm` | `mm` | 1 | SI |
+| `cm` | `mm` | 10 | SI prefix, exact |
+| `m` | `mm` | 1000 | SI prefix, exact |
+| `in` | `mm` | 25.4 | Exact by the 1959 international yard and pound agreement (NIST Special Publication 811, Appendix B) |
+| `ft` | `mm` | 304.8 | Exact by the same agreement |
 
 The validator separates three cases:
 

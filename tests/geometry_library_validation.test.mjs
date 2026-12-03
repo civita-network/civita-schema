@@ -77,6 +77,151 @@ const FUTURE_GEOMETRY = {
   geometric_constraints: [{ left: "length", operator: ">=", right: "2 * slab_thickness" }],
 };
 
+const integerDefinition = (overrides = {}) => ({
+  name: "test_count", required: true, type: "integer", unit: "1", description: "Synthetic count.", ...overrides,
+});
+const withIntegerGeometry = (parameter = integerDefinition()) => {
+  const library = clone();
+  const definition = structuredClone(FUTURE_GEOMETRY);
+  definition.parameters.push(parameter);
+  library.geometries.test_slab = definition;
+  return { library, definition };
+};
+
+describe("integer parameters and constraint operators (synthetic geometry)", () => {
+  const instance = (library, values) => validateGeometryInstance(library, FUTURE_GEOMETRY.geometry_type_id,
+    FUTURE_GEOMETRY.version, { length: 10, slab_thickness: 0.5, ...values });
+
+  test("inclusive bounds accept positive, zero, and negative integers", () => {
+    const { library } = withIntegerGeometry(integerDefinition({ minimum: -2, maximum: 2 }));
+    assert.deepEqual(structural(library).errors, []);
+    assert.deepEqual(semanticCodes(library), []);
+    for (const test_count of [-2, 0, 2]) assert.deepEqual(instance(library, { test_count }).errors, []);
+    for (const test_count of [-3, 3]) assert.deepEqual(codes(instance(library, { test_count })), ["bound_violation"]);
+    for (const test_count of [1.5, "2"]) assert.deepEqual(codes(instance(library, { test_count })), ["type_mismatch"]);
+    for (const test_count of [NaN, Infinity, -Infinity]) assert.deepEqual(codes(instance(library, { test_count })), ["nonfinite_number"]);
+  });
+
+  test("exclusive bounds accept interior integers and reject both endpoints", () => {
+    const { library } = withIntegerGeometry(integerDefinition({ exclusiveMinimum: 0, exclusiveMaximum: 2 }));
+    assert.deepEqual(semanticCodes(library), []);
+    assert.deepEqual(instance(library, { test_count: 1 }).errors, []);
+    for (const test_count of [0, 2]) assert.deepEqual(codes(instance(library, { test_count })), ["bound_violation"]);
+  });
+
+  test("bounds must admit a finite integer, including when limits are fractional", () => {
+    for (const bounds of [
+      { exclusiveMinimum: 1, exclusiveMaximum: 2 },
+      { minimum: -1.9, maximum: -1.1 },
+      { exclusiveMinimum: Number.MAX_VALUE },
+      { exclusiveMaximum: -Number.MAX_VALUE },
+      { exclusiveMinimum: 2 ** 53, exclusiveMaximum: 2 ** 53 + 2 },
+    ]) {
+      const { library } = withIntegerGeometry(integerDefinition(bounds));
+      assert.deepEqual(structural(library).errors, [], JSON.stringify(bounds));
+      assert.deepEqual(semanticCodes(library), ["bounds"], JSON.stringify(bounds));
+    }
+    for (const bounds of [
+      { exclusiveMinimum: -1.5, maximum: -1 },
+      { minimum: 0, maximum: 0 },
+      { exclusiveMinimum: 2 ** 53, maximum: 2 ** 53 + 2 },
+      { exclusiveMinimum: -(2 ** 53), maximum: -(2 ** 53) + 1 },
+    ]) {
+      const { library } = withIntegerGeometry(integerDefinition(bounds));
+      assert.deepEqual(semanticCodes(library), [], JSON.stringify(bounds));
+    }
+    const { library } = withIntegerGeometry(integerDefinition({ minimum: Infinity }));
+    assert.deepEqual(semanticCodes(library), ["bounds"]);
+  });
+
+  test("optional defaults must be admissible integers and are used when omitted", () => {
+    const { library } = withIntegerGeometry(integerDefinition({ required: false, default: 0, minimum: 0, exclusiveMaximum: 2 }));
+    assert.deepEqual(structural(library).errors, []);
+    assert.deepEqual(semanticCodes(library), []);
+    const result = instance(library, {});
+    assert.deepEqual(result.errors, []);
+    assert.equal(result.resolved_parameters.test_count, 0);
+
+    for (const [value, code] of [[1.5, "default_type"], ["1", "default_type"], [Infinity, "default_type"], [2, "default_bounds"]]) {
+      const { library } = withIntegerGeometry(integerDefinition({ required: false, default: value, minimum: 0, exclusiveMaximum: 2 }));
+      assert.equal(structural(library).valid, code === "default_bounds");
+      assert.deepEqual(semanticCodes(library), [code]);
+      assert.equal(instance(library, {}).valid, false);
+    }
+    const required = withIntegerGeometry(integerDefinition({ default: 1 }));
+    assert.deepEqual(semanticCodes(required.library), ["required_with_default"]);
+    const optional = withIntegerGeometry(integerDefinition({ required: false }));
+    assert.deepEqual(instance(optional.library, {}).errors, []);
+  });
+
+  test("integers resolve in derived, constraint, and profile coordinate expressions", () => {
+    const { library, definition } = withIntegerGeometry(integerDefinition({ required: false, default: 3 }));
+    definition.derived_parameters[0].expression = "(length + test_count * slab_thickness) / slab_thickness";
+    definition.geometric_constraints[0].right = "test_count * slab_thickness";
+    definition.reference_system.profile_convention = {
+      plane: "x-y",
+      vertices_xy: [[0, 0], ["length - test_count * slab_thickness", 0], [0, "test_count * slab_thickness"]],
+      extrusion: { axis: "z", direction: "positive", from: 0, distance: "slab_thickness" },
+    };
+    assert.deepEqual(structural(library).errors, []);
+    assert.deepEqual(semanticCodes(library), []);
+    assert.equal(instance(library, {}).derived_parameters.slenderness, 23);
+    assert.deepEqual(codes(instance(library, { test_count: 21 })), ["constraint_violation"]);
+  });
+
+  for (const [operator, accepted, rejected] of [
+    [">", [2], [0, 1]], [">=", [1, 2], [0]], ["<", [0], [1, 2]], ["<=", [0, 1], [2]],
+  ]) {
+    test(`comparison ${operator} at and around equality`, () => {
+      const { library, definition } = withIntegerGeometry();
+      definition.geometric_constraints = [{ left: "test_count", operator, right: "1" }];
+      assert.deepEqual(structural(library).errors, []);
+      assert.deepEqual(semanticCodes(library), []);
+      for (const test_count of accepted) assert.deepEqual(instance(library, { test_count }).errors, []);
+      for (const test_count of rejected) assert.deepEqual(codes(instance(library, { test_count })), ["constraint_violation"]);
+    });
+  }
+
+  for (const operator of ["==", "!="]) {
+    test(`rejects comparison ${operator}`, () => {
+      const { library, definition } = withIntegerGeometry();
+      definition.geometric_constraints = [{ left: "test_count", operator, right: "1" }];
+      assert.equal(structural(library).valid, false);
+      assert.deepEqual(semanticCodes(library), ["constraint_operator"]);
+      assert.deepEqual(codes(instance(library, { test_count: 1 })), ["constraint_evaluation"]);
+    });
+  }
+
+  test("numerical parameters require explicit units and derived parameters retain type number", () => {
+    const { library, definition } = withIntegerGeometry();
+    const [numerical, angular, categorical, integer] = definition.parameters;
+    const [derived] = definition.derived_parameters;
+    numerical.unit = "1";
+    angular.unit = "deg";
+    assert.deepEqual(structural(library).errors, []);
+    assert.deepEqual(semanticCodes(library), []);
+    for (const parameter of [numerical, integer, derived]) {
+      const unit = parameter.unit;
+      delete parameter.unit;
+      assert.equal(structural(library).valid, false);
+      assert.deepEqual(semanticCodes(library), ["numeric_unit"]);
+      for (const alias of ["none", "-", "unitless", "dimensionless", "", "   "]) {
+        parameter.unit = alias;
+        assert.equal(structural(library).valid, false);
+        assert.deepEqual(semanticCodes(library), ["numeric_unit"]);
+      }
+      parameter.unit = unit;
+    }
+    categorical.unit = "1";
+    assert.equal(structural(library).valid, false);
+    assert.deepEqual(semanticCodes(library), ["categorical_numeric_keyword"]);
+    delete categorical.unit;
+    derived.type = "integer";
+    assert.equal(structural(library).valid, false);
+    assert.deepEqual(semanticCodes(library), ["derived_type_unsupported"]);
+  });
+});
+
 // ---------------------------------------------------------------------------
 
 describe("expression grammar", () => {
@@ -131,7 +276,7 @@ describe("structural validation (JSON Schema Draft 2020-12)", () => {
     "invalid geometry key": (l) => { l.geometries["Bad-Key"] = l.geometries.cube; },
     "parameters not an array": (l) => { l.geometries.cube.parameters = { length: 1 }; },
     "required not a boolean": (l) => { l.geometries.cube.parameters[0].required = "yes"; },
-    "unsupported parameter type": (l) => { l.geometries.cube.parameters[0].type = "integer"; },
+    "unsupported parameter type": (l) => { l.geometries.cube.parameters[0].type = "boolean"; },
     "numerical parameter without unit": (l) => { delete l.geometries.cube.parameters[0].unit; },
     "numerical bound not a number": (l) => { l.geometries.cube.parameters[0].exclusiveMinimum = "0"; },
     "enum on a numerical parameter": (l) => { l.geometries.cube.parameters[0].enum = [1, 2]; },
@@ -147,7 +292,7 @@ describe("structural validation (JSON Schema Draft 2020-12)", () => {
     "derived parameter of type string": (l) => { l.geometries.dogbone.derived_parameters[0].type = "string"; },
     "expression with unsupported characters": (l) => { l.geometries.dogbone.derived_parameters[0].expression = "length ^ 2"; },
     "empty constraint side": (l) => { l.geometries.dogbone.geometric_constraints[0].right = ""; },
-    "unsupported constraint operator": (l) => { l.geometries.dogbone.geometric_constraints[0].operator = "<="; },
+    "unsupported constraint operator": (l) => { l.geometries.dogbone.geometric_constraints[0].operator = "=="; },
     "coordinate system other than right-handed": (l) => { l.geometries.cube.reference_system.type = "left_handed_cartesian"; },
     "figure path leaving the repository": (l) => { l.geometries.cube.reference_system.figure.path = "../cube.svg"; },
     "absolute figure path": (l) => { l.geometries.cube.reference_system.figure.path = "/figures/cube.svg"; },
@@ -185,7 +330,7 @@ describe("semantic validation of the library", () => {
     duplicate_derived: (l) => { l.geometries.dogbone.derived_parameters.push(structuredClone(l.geometries.dogbone.derived_parameters[0])); },
     derived_shadows_independent: (l) => { l.geometries.notched_prism.derived_parameters[0].name = "notch_width"; },
     bounds: (l) => { Object.assign(l.geometries.prism.parameters[0], { minimum: 10, maximum: 5 }); },
-    parameter_type_unsupported: (l) => { l.geometries.prism.parameters[0].type = "integer"; },
+    parameter_type_unsupported: (l) => { l.geometries.prism.parameters[0].type = "boolean"; },
     numeric_enum: (l) => { l.geometries.prism.parameters[0].enum = [1]; },
     categorical_numeric_keyword: (l) => { l.geometries.dogbone.parameters[6].unit = "mm"; },
     enum_missing: (l) => { l.geometries.dogbone.parameters[6].enum = []; },
@@ -295,7 +440,7 @@ describe("geometry-instance validation: generic checks for every geometry type",
       });
       for (const p of definition.parameters) {
         if (p.required) test(`missing required "${p.name}" is rejected`, () => assert.ok(codes(check(name, without(name, p.name))).includes("missing_required_parameter")));
-        if (p.type === "number") {
+        if (p.type === "number" || p.type === "integer") {
           test(`string value for "${p.name}" is rejected`, () => assert.ok(codes(check(name, withParams(name, { [p.name]: String(REFERENCE_INSTANCES[name][p.name]) }))).includes("type_mismatch")));
           for (const v of [NaN, Infinity, -Infinity]) test(`${v} for "${p.name}" is rejected`, () => assert.ok(codes(check(name, withParams(name, { [p.name]: v }))).includes("nonfinite_number")));
         } else {

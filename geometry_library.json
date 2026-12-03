@@ -14,6 +14,7 @@
   "global_conventions": {
     "coordinate_system_type": "right_handed_cartesian",
     "default_length_unit": "mm",
+    "dimensionless_unit": "Use 1 as the explicit unit for dimensionless numerical quantities, including counts, ratios, and derived values. Angular quantities use explicit angular units.",
     "naming_convention": "lowercase_with_underscores",
     "geometry_type_identifier_pattern": "^GLOB-GEO[0-9]{4}$",
     "geometry_type_references": "Consumers reference geometry_type_id and geometry_type_version; the local geometry record independently stores parameter values and any dataset-specific metadata.",
@@ -512,14 +513,14 @@
   "validation_conventions": {
     "geometry_type_resolution": "Resolve the exact geometry_type_id and geometry_type_version in the common library. Reject a geometry instance if that pair cannot be resolved.",
     "parameters": "Validate the independent inputs defined in parameters. Submitted values contain independent parameters only. Each required parameter must be supplied. Reject unknown input names unless the geometry definition expressly permits them.",
-    "parameter_types": "Independent parameters may be numerical (type: number) or categorical (type: string). Each submitted value must conform to the declared type of its parameter definition: a numerical parameter does not accept a string, and a categorical parameter does not accept a number.",
-    "numeric_parameters": "Numerical parameter values must be finite numbers in the declared units. Numerical parameters may declare numerical bounds, which apply only to numerical parameters.",
-    "categorical_parameters": "String parameters may declare their admissible values through enum. A submitted categorical value must equal one of the listed values.",
+    "parameter_types": "Independent parameters use type number for numerical values without an integrality requirement, integer for integer-valued numbers, or string for categorical values. Submitted values and defaults must match the declared type without rounding or coercion.",
+    "numeric_parameters": "Numerical parameters require an explicit unit and finite numerical values. Both number and integer parameters may declare inclusive or exclusive numerical bounds. Integer parameter bounds must admit at least one integer value.",
+    "categorical_parameters": "String parameters declare their admissible values through enum and have no unit. A submitted categorical value must equal one of the listed values.",
     "optional_parameters_and_defaults": "A parameter with required: false may be omitted. Optional parameters may declare a default. When an optional parameter is omitted, its declared default is the effective value used for validation and interpretation of the geometry instance; the default does not need to be inserted into the submitted record.",
     "positive_dimensions": "Dimensions marked exclusiveMinimum: 0 must be strictly positive. Nonnegative radii may equal zero. Offset parameters may be signed.",
     "geometric_constraints": "After validating independent inputs and their bounds, enforce any geometric_constraints defined for the resolved version. Evaluate each left and right expression and compare the results with the specified operator.",
     "local_identifiers": "Experimental and computational geometry record identifiers, publication source identifiers, and submission file formats are intentionally outside the scope of this global library.",
-    "derived_parameters": "Compute each derived parameter from the validated independent numerical inputs and check the result against its declared bounds. Derived values are computed separately from the parameters submitted with the instance and are not independently supplied.",
-    "expression_syntax": "Expressions contain only finite decimal literals, names of numerical independent parameters in the same definition, parentheses, and binary arithmetic operators +, -, *, and /. Parentheses group first, then multiplication and division, then addition and subtraction. Operators of equal precedence associate left to right. Reject division by zero and nonfinite results. Geometric constraints use the same expression syntax on each side and allow > (strictly greater than), >= (greater than or equal to), and < (strictly less than). Categorical parameters must not appear in derived-parameter expressions or geometric constraints."
+    "derived_parameters": "Each derived parameter has type number and an explicit unit. Compute its value from the validated independent numerical inputs and check the result against its declared bounds. Derived values are computed separately from the parameters submitted with the instance and are not independently supplied.",
+    "expression_syntax": "Expressions contain only finite decimal literals, names of numerical independent parameters (number or integer) in the same definition, parentheses, and binary arithmetic operators +, -, *, and /. Parentheses group first, then multiplication and division, then addition and subtraction. Operators of equal precedence associate left to right. Reject division by zero and nonfinite results. Geometric constraints use the same expression syntax on each side and allow > (strictly greater than), >= (greater than or equal to), < (strictly less than), and <= (less than or equal to). Categorical and derived parameters are excluded from expressions."
   }
 }

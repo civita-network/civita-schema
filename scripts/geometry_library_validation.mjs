@@ -32,8 +32,9 @@ export const REPOSITORY_ROOT = path.resolve(path.dirname(fileURLToPath(import.me
 const IDENTIFIER_PATTERN = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
 const SEMVER_PATTERN = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
 const GEOMETRY_TYPE_ID_PATTERN = /^GLOB-GEO[0-9]{4}$/;
-const COMPARISON_OPERATORS = new Set([">", ">=", "<"]);
+const COMPARISON_OPERATORS = new Set([">", ">=", "<", "<="]);
 const BOUND_KEYS = ["minimum", "exclusiveMinimum", "maximum", "exclusiveMaximum"];
+const DIMENSIONLESS_UNIT_ALIASES = new Set(["none", "-", "unitless", "dimensionless"]);
 
 // ---------------------------------------------------------------------------
 // Expression grammar
@@ -200,6 +201,7 @@ export function compare(left, operator, right) {
     case ">": return left > right;
     case ">=": return left >= right;
     case "<": return left < right;
+    case "<=": return left <= right;
     default: throw new Error(`unsupported comparison operator "${operator}"`);
   }
 }
@@ -209,6 +211,8 @@ export function compare(left, operator, right) {
 // ---------------------------------------------------------------------------
 
 const isPlainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const isNumericalParameterType = (type) => type === "number" || type === "integer";
+const isParameterUnit = (unit) => typeof unit === "string" && unit.trim() !== "" && !DIMENSIONLESS_UNIT_ALIASES.has(unit);
 
 function boundViolations(value, definition) {
   const violations = [];
@@ -217,6 +221,16 @@ function boundViolations(value, definition) {
   if ("maximum" in definition && !(value <= definition.maximum)) violations.push(`must be <= ${definition.maximum}`);
   if ("exclusiveMaximum" in definition && !(value < definition.exclusiveMaximum)) violations.push(`must be < ${definition.exclusiveMaximum}`);
   return violations;
+}
+
+/** Return the next representable integer above a finite integer, or Infinity. */
+function nextInteger(value) {
+  if (Math.abs(value) < 2 ** 53) return value + 1;
+  // At larger magnitudes adjacent floating-point values are already integers.
+  const bits = new DataView(new ArrayBuffer(8));
+  bits.setFloat64(0, value);
+  bits.setBigUint64(0, bits.getBigUint64(0) + (value < 0 ? -1n : 1n));
+  return bits.getFloat64(0);
 }
 
 /** Check that declared bounds admit at least one value. */
@@ -238,6 +252,14 @@ function boundsAreConsistent(definition) {
   if (lower && upper && Number.isFinite(lower.value) && Number.isFinite(upper.value)) {
     if (lower.value > upper.value || (lower.value === upper.value && (lower.strict || upper.strict))) {
       messages.push("lower bound exceeds upper bound; no value is admissible");
+    }
+  }
+  if (definition.type === "integer" && messages.length === 0) {
+    const first = lower?.strict && Number.isInteger(lower.value)
+      ? nextInteger(lower.value)
+      : Math.ceil(lower?.value ?? -Number.MAX_VALUE);
+    if (!Number.isFinite(first) || boundViolations(first, definition).length) {
+      messages.push("bounds admit no integer value");
     }
   }
   return messages;
@@ -384,12 +406,14 @@ export function validateLibrarySemantics(library) {
         if (typeof parameter.required !== "boolean") add("parameter_required", `${pWhere}/required`, "must be a boolean");
         if (parameter.required === true && "default" in parameter) add("required_with_default", `${pWhere}/default`, `required parameter "${name}" must not declare a default`);
 
-        if (type === "number") {
+        if (isNumericalParameterType(type)) {
           numerical.add(name);
+          if (!isParameterUnit(parameter.unit)) add("numeric_unit", `${pWhere}/unit`, `numerical parameter "${name}" requires an explicit unit; use "1" for a dimensionless quantity`);
           if ("enum" in parameter) add("numeric_enum", `${pWhere}/enum`, `numerical parameter "${name}" must not declare enum`);
           for (const message of boundsAreConsistent(parameter)) add("bounds", pWhere, `parameter "${name}" ${message}`);
           if ("default" in parameter) {
             if (typeof parameter.default !== "number" || !Number.isFinite(parameter.default)) add("default_type", `${pWhere}/default`, `default of numerical parameter "${name}" must be a finite number`);
+            else if (type === "integer" && !Number.isInteger(parameter.default)) add("default_type", `${pWhere}/default`, `default of integer parameter "${name}" must be an integer`);
             else for (const message of boundViolations(parameter.default, parameter)) add("default_bounds", `${pWhere}/default`, `default ${parameter.default} ${message}`);
           }
         } else if (type === "string") {
@@ -409,7 +433,7 @@ export function validateLibrarySemantics(library) {
             else if (Array.isArray(values) && !values.includes(parameter.default)) add("default_not_in_enum", `${pWhere}/default`, `default "${parameter.default}" is not one of ${JSON.stringify(values)}`);
           }
         } else {
-          add("parameter_type_unsupported", `${pWhere}/type`, `parameter "${name}" has unsupported type ${JSON.stringify(type)}; expected "number" or "string"`);
+          add("parameter_type_unsupported", `${pWhere}/type`, `parameter "${name}" has unsupported type ${JSON.stringify(type)}; expected "number", "integer", or "string"`);
         }
       });
     }
@@ -445,6 +469,7 @@ export function validateLibrarySemantics(library) {
       derivedSeen.add(name);
       if (independent.has(name)) add("derived_shadows_independent", `${dWhere}/name`, `derived parameter "${name}" duplicates an independent parameter name`);
       if (derived.type !== "number") add("derived_type_unsupported", `${dWhere}/type`, `derived parameter "${name}" must have type "number"`);
+      if (!isParameterUnit(derived.unit)) add("numeric_unit", `${dWhere}/unit`, `derived parameter "${name}" requires an explicit unit; use "1" for a dimensionless quantity`);
       for (const message of boundsAreConsistent(derived)) add("bounds", dWhere, `derived parameter "${name}" ${message}`);
       checkExpression(derived.expression, `${dWhere}/expression`, `derived parameter "${name}" expression`);
     });
@@ -456,7 +481,7 @@ export function validateLibrarySemantics(library) {
     (Array.isArray(geometry.geometric_constraints) ? geometry.geometric_constraints : []).forEach((constraint, i) => {
       const cWhere = `${where}/geometric_constraints/${i}`;
       if (!isPlainObject(constraint)) { add("constraint_type", cWhere, "must be an object"); return; }
-      if (!COMPARISON_OPERATORS.has(constraint.operator)) add("constraint_operator", `${cWhere}/operator`, `unsupported operator ${JSON.stringify(constraint.operator)}; expected one of > >= <`);
+      if (!COMPARISON_OPERATORS.has(constraint.operator)) add("constraint_operator", `${cWhere}/operator`, `unsupported operator ${JSON.stringify(constraint.operator)}; expected one of ${[...COMPARISON_OPERATORS].join(" ")}`);
       checkExpression(constraint.left, `${cWhere}/left`, "constraint left side");
       checkExpression(constraint.right, `${cWhere}/right`, "constraint right side");
     });
@@ -595,18 +620,18 @@ export function validateGeometryInstance(library, geometryTypeId, geometryTypeVe
 
   for (const parameter of definition.parameters) {
     const { name } = parameter;
-    if (!Object.hasOwn(parameters, name)) {
+    const supplied = Object.hasOwn(parameters, name);
+    if (!supplied && (parameter.required || !("default" in parameter))) {
       if (parameter.required) add("missing_required_parameter", `${label}: missing required parameter "${name}"`, { parameter: name });
-      else if ("default" in parameter) resolved[name] = parameter.default;
       continue;
     }
-    const value = parameters[name];
+    const value = supplied ? parameters[name] : parameter.default;
     if (checkParameterValue(parameter, value, label, add)) resolved[name] = value;
   }
   if (errors.length > 0) return result(); // constraints need complete, well-typed numerical inputs
 
   const numericalValues = Object.fromEntries(
-    definition.parameters.filter((p) => p.type === "number" && typeof resolved[p.name] === "number").map((p) => [p.name, resolved[p.name]]),
+    definition.parameters.filter((p) => isNumericalParameterType(p.type) && Object.hasOwn(resolved, p.name)).map((p) => [p.name, resolved[p.name]]),
   );
   for (const constraint of definition.geometric_constraints ?? []) {
     const text = `${constraint.left} ${constraint.operator} ${constraint.right}`;
@@ -638,9 +663,10 @@ export function validateGeometryInstance(library, geometryTypeId, geometryTypeVe
  */
 function checkParameterValue(parameter, value, label, add) {
   const { name } = parameter;
-  if (parameter.type === "number") {
+  if (isNumericalParameterType(parameter.type)) {
     if (typeof value !== "number") { add("type_mismatch", `${label}: "${name}" must be a number, got ${JSON.stringify(value)}`, { parameter: name }); return false; }
     if (!Number.isFinite(value)) { add("nonfinite_number", `${label}: "${name}" must be finite, got ${value}`, { parameter: name }); return false; }
+    if (parameter.type === "integer" && !Number.isInteger(value)) { add("type_mismatch", `${label}: "${name}" must be an integer, got ${value}`, { parameter: name }); return false; }
     for (const message of boundViolations(value, parameter)) add("bound_violation", `${label}: "${name}" = ${value} ${message}${parameter.unit ? ` ${parameter.unit}` : ""}`, { parameter: name });
   } else if (parameter.type === "string") {
     if (typeof value !== "string") { add("type_mismatch", `${label}: "${name}" must be a string, got ${JSON.stringify(value)}`, { parameter: name }); return false; }
@@ -699,13 +725,15 @@ export function normalizeDesignation(designation) {
 }
 
 /**
- * Original units with exact conversion factors to canonical millimetres.
+ * Original units with exact conversion factors to their canonical units.
+ * An explicit dimensionless unit is represented by 1 in both fields.
  * The SI prefixes are exact by definition. The inch (25.4 mm) and the foot
  * (304.8 mm) are exact by the 1959 international yard and pound agreement
  * (NIST Special Publication 811, Appendix B). Factors are decimal strings so
  * that conversions are computed exactly.
  */
 export const ORIGINAL_UNIT_CONVERSIONS = Object.freeze({
+  "1": Object.freeze({ canonical_unit: "1", factor: "1" }),
   mm: Object.freeze({ canonical_unit: "mm", factor: "1" }),
   cm: Object.freeze({ canonical_unit: "mm", factor: "10" }),
   m: Object.freeze({ canonical_unit: "mm", factor: "1000" }),
@@ -791,11 +819,11 @@ function decimalPlaces({ int, scale }) {
  */
 export function checkOriginalDimensionConversion(dimension, canonicalValue, canonicalUnit) {
   const problems = [];
-  const conversion = ORIGINAL_UNIT_CONVERSIONS[dimension.original_unit];
-  if (!conversion) {
+  if (!Object.hasOwn(ORIGINAL_UNIT_CONVERSIONS, dimension.original_unit)) {
     problems.push({ code: "unsupported_original_unit", field: "original_unit", message: `original unit ${JSON.stringify(dimension.original_unit)} has no documented exact conversion factor (supported: ${Object.keys(ORIGINAL_UNIT_CONVERSIONS).join(", ")})` });
     return problems;
   }
+  const conversion = ORIGINAL_UNIT_CONVERSIONS[dimension.original_unit];
   if (conversion.canonical_unit !== canonicalUnit) {
     problems.push({ code: "unsupported_conversion", field: "original_unit", message: `original unit ${dimension.original_unit} converts to ${conversion.canonical_unit}, but the generic parameter uses ${JSON.stringify(canonicalUnit)}` });
     return problems;
@@ -967,7 +995,7 @@ export function validateStandardGeometryLibrarySemantics(standardLibrary, librar
         continue;
       }
       if (!checkParameterValue(parameter, value, label, (code, message) => add(code, pWhere, message))) wellTyped = false;
-      else if (parameter.type === "number") numericalValues[name] = value;
+      else if (isNumericalParameterType(parameter.type)) numericalValues[name] = value;
     }
 
     // Constraints and derived parameters fully determined by the nominal values.

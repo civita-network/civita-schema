@@ -104,6 +104,70 @@ const withoutParameter = (base, name) => { const r = record(base); delete r.para
 const checkRecord = (r, { standardLibrary = SYNTHETIC, library = LIBRARY, context = NEW_SUBMISSION } = {}) =>
   validateGeometryRecordSemantics(library, standardLibrary, r, { context });
 
+describe("integer nominal parameters (synthetic standard)", () => {
+  const integerStandard = (count = 2, originalUnit = "1") => {
+    const library = structuredClone(LIBRARY);
+    const geometry = structuredClone(library.geometries.cylinder);
+    Object.assign(geometry, { name: "test_cylinder", geometry_type_id: "GLOB-GEO0099" });
+    geometry.parameters.push({
+      name: "test_count", type: "integer", unit: "1", required: true, minimum: 0, description: "Synthetic count.",
+    });
+    geometry.geometric_constraints = [{ left: "test_count * diameter", operator: "<=", right: "2 * diameter" }];
+    geometry.derived_parameters = [{
+      name: "test_total", type: "number", unit: "mm", expression: "test_count * diameter", maximum: 304.8,
+      description: "Synthetic test quantity.",
+    }];
+    library.geometries.test_cylinder = geometry;
+    const entry = syntheticEntry("GLOB-SGEO9001");
+    entry.geometry_type_id = geometry.geometry_type_id;
+    entry.nominal_parameters.test_count = count;
+    entry.original_dimensions.push({ parameter: "test_count", original_value: String(count), original_unit: originalUnit });
+    return { library, standardLibrary: withEntry(entry) };
+  };
+
+  test("accepts an integer nominal value with explicit original unit 1 and <= at equality", () => {
+    const { library, standardLibrary } = integerStandard();
+    assert.deepEqual(structural(standardLibrary).errors, []);
+    assert.deepEqual(semanticCodes(standardLibrary, library), []);
+    const input = { ...CYLINDER_STANDARD, geometry_type_id: "GLOB-GEO0099", parameters: { ...CYLINDER_STANDARD.parameters, test_count: 2 } };
+    const checked = checkRecord(input, { library, standardLibrary });
+    assert.deepEqual(checked.errors, []);
+    assert.deepEqual(checked.derived_parameters, { test_total: 304.8 });
+    input.parameters.test_count = 1.5;
+    assert.deepEqual(codes(checkRecord(input, { library, standardLibrary })), ["standard_parameter_mismatch", "type_mismatch"]);
+  });
+
+  test("rejects fractional and string nominal values using the generic integer definition", () => {
+    for (const value of [1.5, "2"]) {
+      const { library, standardLibrary } = integerStandard(value);
+      assert.deepEqual(structural(standardLibrary).errors, []);
+      assert.ok(semanticCodes(standardLibrary, library).includes("type_mismatch"));
+    }
+  });
+
+  test("evaluates nominal constraints and derived bounds using integer values", () => {
+    const { library, standardLibrary } = integerStandard(3);
+    assert.deepEqual(semanticCodes(standardLibrary, library), ["nominal_constraint_violation", "nominal_derived_bound_violation"]);
+  });
+
+  test("keeps source unit and value coverage and rejects unknown units", () => {
+    const { library, standardLibrary } = integerStandard();
+    const dimensions = standardLibrary.entries[0].original_dimensions;
+    const countDimension = dimensions.pop();
+    assert.deepEqual(semanticCodes(standardLibrary, library), ["missing_original_dimension"]);
+    dimensions.push(countDimension);
+    for (const unit of ["unitless", "constructor"]) {
+      countDimension.original_unit = unit;
+      assert.deepEqual(semanticCodes(standardLibrary, library), ["unsupported_original_unit"]);
+    }
+    countDimension.original_unit = "mm";
+    assert.deepEqual(semanticCodes(standardLibrary, library), ["unsupported_conversion"]);
+    delete countDimension.original_unit;
+    assert.equal(structural(standardLibrary).valid, false);
+    assert.deepEqual(semanticCodes(standardLibrary, library), ["original_dimension_unit"]);
+  });
+});
+
 // ---------------------------------------------------------------------------
 
 describe("authoritative Standardized Geometry Library", () => {

@@ -267,7 +267,7 @@
         },
         "nominal_parameters": {
           "type": "object",
-          "description": "Independent parameters of the generic geometry fixed by the standard, in canonical units.",
+          "description": "Independent parameters of the generic geometry fixed by the standard, in canonical units. Semantic validation enforces integrality for parameters declared as integer in the referenced generic definition.",
           "minProperties": 1,
           "propertyNames": {
             "$ref": "#/$defs/identifier"

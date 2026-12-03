@@ -73,6 +73,14 @@
       "type": "string",
       "minLength": 1
     },
+    "parameter_unit": {
+      "type": "string",
+      "description": "Explicit unit of a numerical parameter. Use 1 for a dimensionless quantity.",
+      "pattern": "\\S",
+      "not": {
+        "enum": ["none", "-", "unitless", "dimensionless"]
+      }
+    },
     "identifier": {
       "type": "string",
       "description": "Machine-readable name in lowercase_with_underscores form.",
@@ -382,6 +390,7 @@
         "type": {
           "enum": [
             "number",
+            "integer",
             "string"
           ]
         },
@@ -398,7 +407,7 @@
             ],
             "properties": {
               "type": {
-                "const": "number"
+                "enum": ["number", "integer"]
               }
             }
           },
@@ -426,7 +435,7 @@
     },
     "numerical_parameter": {
       "type": "object",
-      "description": "Numerical independent parameter with a unit and optional bounds. Categorical enumerations are not permitted.",
+      "description": "Numerical independent parameter with a unit and optional bounds. Integer parameters use the same numerical bounds and require an integer default when one is declared.",
       "additionalProperties": false,
       "required": [
         "name",
@@ -444,10 +453,10 @@
           "type": "boolean"
         },
         "type": {
-          "const": "number"
+          "enum": ["number", "integer"]
         },
         "unit": {
-          "$ref": "#/$defs/nonempty_string"
+          "$ref": "#/$defs/parameter_unit"
         },
         "description": {
           "$ref": "#/$defs/nonempty_string"
@@ -459,6 +468,16 @@
         "exclusiveMinimum": true,
         "maximum": true,
         "exclusiveMaximum": true
+      },
+      "if": {
+        "properties": {
+          "type": { "const": "integer" }
+        }
+      },
+      "then": {
+        "properties": {
+          "default": { "type": "integer" }
+        }
       }
     },
     "categorical_parameter": {
@@ -518,7 +537,7 @@
           "const": "number"
         },
         "unit": {
-          "$ref": "#/$defs/nonempty_string"
+          "$ref": "#/$defs/parameter_unit"
         },
         "description": {
           "$ref": "#/$defs/nonempty_string"
@@ -549,7 +568,8 @@
           "enum": [
             ">",
             ">=",
-            "<"
+            "<",
+            "<="
           ]
         },
         "right": {

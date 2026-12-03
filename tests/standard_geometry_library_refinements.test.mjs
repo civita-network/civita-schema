@@ -526,7 +526,7 @@ describe("GEO-32: unit conversion of original dimensions", () => {
 
   test("documented exact conversion factors", () => {
     assert.deepEqual(Object.fromEntries(Object.entries(ORIGINAL_UNIT_CONVERSIONS).map(([u, c]) => [u, `${c.factor} ${c.canonical_unit}`])),
-      { mm: "1 mm", cm: "10 mm", m: "1000 mm", in: "25.4 mm", ft: "304.8 mm" });
+      { "1": "1 1", mm: "1 mm", cm: "10 mm", m: "1000 mm", in: "25.4 mm", ft: "304.8 mm" });
   });
   test("consistent exact conversions", () => {
     assert.deepEqual(convert("6", "in", 152.4), []);
