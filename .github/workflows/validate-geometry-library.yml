@@ -20,21 +20,6 @@ on:
       - .github/workflows/validate-geometry-library.yml
   pull_request:
     branches: [main]
-    paths:
-      - geometry_library.json
-      - geometry_library.schema.json
-      - standard_geometry_library.json
-      - standard_geometry_library.schema.json
-      - metadata.schema.json
-      - geometry_figure_design_standard.json
-      - figures/geometries/**
-      - scripts/**
-      - tests/**
-      - package.json
-      - package-lock.json
-      - README.md
-      - .gitignore
-      - .github/workflows/validate-geometry-library.yml
   workflow_dispatch:
 
 permissions:
