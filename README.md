@@ -14,6 +14,8 @@ The [Experimental Database schema repository](https://github.com/civita-network/
 
 ## Geometry library
 
+[Propose a generic geometry through a reviewed GitHub pull request](CONTRIBUTING.md).
+
 The [CIVITA Geometry Library](geometry_library.json) is the shared registry of geometry types, their parametrizations, and their local coordinate systems. Each geometry instance records its local identifier and parameter values together with the global `geometry_type_id` and `geometry_type_version` that define their meaning.
 
 The authoritative [reference figures](figures/geometries/) are maintained with the JSON definitions. Resolve the library and its repository-relative figure paths at the same immutable commit or release. Update the JSON and figure together when a geometry changes. Draft definitions can be corrected at their existing versions before the first release. A change to the interpretation of a released geometry requires a new geometry type version.
