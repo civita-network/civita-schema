@@ -27,6 +27,6 @@ npm run validate:geometry
 npm run test:geometry
 ```
 
-Address validation failures and respond to reviewers on the same PR branch. Before acceptance, check the candidate against the current authoritative `main` and resolve any incompatibilities introduced since the recorded authoring revision. Update the definition, figures, and verification summary as needed.
+Address validation failures and respond to reviewers on the same PR branch. Before acceptance, bring the PR branch up to date with the authoritative `main` so GitHub Actions checks the combined changes. Recheck the candidate against those current specifications and resolve any incompatibilities introduced since the recorded authoring revision. Update the definition, figures, and verification summary as needed.
 
 Maintainers review scientific validity, provenance, rights, figures, and validation, and resolve the definitive identity. A maintainer records explicit scientific approval or another disposition in the PR. Only a maintainer may merge, after the required automated checks pass and scientific approval is recorded. Passing CI establishes technical validation only.
