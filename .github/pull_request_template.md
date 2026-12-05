@@ -4,12 +4,7 @@ Describe the proposed change and any checks performed.
 
 ## Generic Geometry Library proposals
 
-For a new generic type, follow the [Geometry contribution guide](https://github.com/civita-network/civita-schema/blob/main/CONTRIBUTING.md) and summarize:
-
-- Scientific need, closest existing types, and key assumptions or limitations.
-- Candidate definition and figure paths, specification revision, validation results, and unperformed checks.
-- Publicly shareable sources, provenance, attribution, and rights. Keep working ZIPs, transcripts, and private inputs out of the PR.
-- Outstanding scientific decisions and any provisional identifiers for maintainers to resolve.
+For a new candidate generic type, follow the [Geometry submission guide](https://github.com/civita-network/civita-schema/blob/main/CONTRIBUTING.md) and submit the ZIP to the private archive. Keep complete packages, interaction records, and private inputs out of this public repository.
 
 ## Licensing confirmation
 
