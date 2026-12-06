@@ -86,6 +86,8 @@ JS
 
 This command validates the candidate's figure path field structurally. Figure-file verification is a separate check that requires `geometry_figure_design_standard.json`, the referenced SVGs, companion PDFs and TikZ sources, and the shared TikZ style. The full `npm run validate:geometry` command invokes `scripts/validate_geometry_library.mjs` and also needs Git and complete authoritative `origin/main` history to verify standardized entries and identifier allocation. Candidate validation is part of scientific review. Scientific approval remains a maintainer decision.
 
+Vetted working group members submit candidate Geometry packages to the [private unified contribution archive](https://github.com/civita-network/civita-contributions). See [candidate submission guidance](CONTRIBUTING.md). Administrative archival is followed by separate scientific review and approval before any authoritative Geometry Library integration.
+
 #### Scientific regression snapshot
 
 The tests compare the seven approved definitions with [`tests/fixtures/geometry_library_reference.json`](tests/fixtures/geometry_library_reference.json). Routine validation must never update this snapshot automatically. A proposed change to an approved definition requires scientific review. After approval, the snapshot may be deliberately updated under the existing CIVITA geometry-type versioning rules. The library-wide version identifies the specification as a whole and is managed separately. Published interpretations must remain reproducible from the immutable commits or releases that contain the corresponding definitions and figures.
