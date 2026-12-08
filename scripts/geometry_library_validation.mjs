@@ -315,7 +315,7 @@ export function compileLibrarySchema(ajvBundle, root = REPOSITORY_ROOT) {
   addFormats(ajv);
   ajv.addKeyword({ keyword: "metadata", schemaType: "object" }); // CIVITA annotation on schema documents
   const metadataSchema = JSON.parse(readFileSync(path.join(root, "metadata.schema.json"), "utf8"));
-  const librarySchema = JSON.parse(readFileSync(path.join(root, "geometry_library.schema.json"), "utf8"));
+  const librarySchema = JSON.parse(readFileSync(path.join(root, "libraries/geometry/geometry_library.schema.json"), "utf8"));
   ajv.addSchema(metadataSchema);
   return { validate: ajv.compile(librarySchema), formatsValidated: true };
 }
@@ -533,7 +533,7 @@ export function checkFigureReferences(library, root = REPOSITORY_ROOT) {
   const errors = [];
   const checked = [];
   const add = (code, where, message) => errors.push({ code, path: where, message: `${where}: ${message}` });
-  const standard = JSON.parse(readFileSync(path.join(root, "geometry_figure_design_standard.json"), "utf8"));
+  const standard = JSON.parse(readFileSync(path.join(root, "libraries/geometry/geometry_figure_design_standard.json"), "utf8"));
   const tikz = standard.tikz_implementation;
   const rootReal = realpathSync(root);
 
@@ -870,7 +870,7 @@ export function compileStandardGeometryLibrarySchema(ajvBundle, root = REPOSITOR
   addFormats(ajv);
   ajv.addKeyword({ keyword: "metadata", schemaType: "object" }); // CIVITA annotation on schema documents
   ajv.addSchema(JSON.parse(readFileSync(path.join(root, "metadata.schema.json"), "utf8")));
-  const schema = JSON.parse(readFileSync(path.join(root, "standard_geometry_library.schema.json"), "utf8"));
+  const schema = JSON.parse(readFileSync(path.join(root, "libraries/geometry/standard_geometry_library.schema.json"), "utf8"));
   return { validate: ajv.compile(schema), formatsValidated: true };
 }
 
@@ -1252,7 +1252,7 @@ export function validateStandardGeometryAllocations(standardLibrary, baseline) {
  * allocation history. If authoritativeRef is supplied, ref must identify that
  * same commit. An absent library is an initial baseline only if it never existed.
  */
-export function readReleaseBaseline({ ref, authoritativeRef, root = REPOSITORY_ROOT, file = "standard_geometry_library.json" } = {}) {
+export function readReleaseBaseline({ ref, authoritativeRef, root = REPOSITORY_ROOT, file } = {}) {
   const unavailable = (reason) => ({ status: "unavailable", ref, reason });
   if (typeof ref !== "string" || ref.trim() === "" || ref.startsWith("-")) {
     return unavailable("no release baseline revision was given");
@@ -1260,9 +1260,14 @@ export function readReleaseBaseline({ ref, authoritativeRef, root = REPOSITORY_R
   const git = (...args) => spawnSync("git", ["--no-replace-objects", "-C", root, ...args], { encoding: "utf8" });
   const prefix = git("rev-parse", "--show-prefix");
   if (prefix.status !== 0) return unavailable(`${root} is not a Git checkout or Git is unavailable`);
-  const withinRoot = path.relative(path.resolve(root), path.resolve(root, file));
-  if (withinRoot === "" || withinRoot.startsWith("..") || path.isAbsolute(withinRoot)) return unavailable(`${file} is outside the repository`);
-  const relative = `${prefix.stdout.trim()}${withinRoot.split(path.sep).join("/")}`;
+  const currentFile = file ?? "libraries/geometry/standard_geometry_library.json";
+  const withinRoot = path.relative(path.resolve(root), path.resolve(root, currentFile));
+  if (withinRoot === "" || withinRoot.startsWith("..") || path.isAbsolute(withinRoot)) return unavailable(`${currentFile} is outside the repository`);
+  const repositoryPrefix = prefix.stdout.trim();
+  const currentPath = repositoryPrefix + withinRoot.split(path.sep).join("/");
+  const legacyFile = "standard_geometry_library.json";
+  const historyPaths = file === undefined ? [withinRoot, legacyFile] : [withinRoot];
+  const treePaths = historyPaths.map((name) => repositoryPrefix + name.split(path.sep).join("/"));
   const resolveCommit = (revision) => git("rev-parse", "--verify", "--quiet", "--end-of-options", `${revision}^{commit}`);
   const commit = resolveCommit(ref);
   if (commit.status !== 0) return unavailable(`revision ${JSON.stringify(ref)} cannot be resolved; fetch it first`);
@@ -1274,13 +1279,21 @@ export function readReleaseBaseline({ ref, authoritativeRef, root = REPOSITORY_R
   }
   const shallow = git("rev-parse", "--is-shallow-repository");
   if (shallow.status !== 0 || shallow.stdout.trim() !== "false") return unavailable("complete Git history is required for the baseline");
-  const history = git("log", "--first-parent", "--format=%H", sha, "--", withinRoot);
-  if (history.status !== 0) return unavailable(`could not read history of ${relative} at ${sha}`);
+  const history = git("log", "--first-parent", "--format=%H", sha, "--", ...historyPaths);
+  if (history.status !== 0) return unavailable(`could not read history of ${currentPath} at ${sha}`);
 
   const allocated = new Set();
   let library;
+  let migrated = file !== undefined;
   const revisions = history.stdout.trim().split(/\s+/).filter(Boolean).reverse();
   for (const revision of revisions) {
+    // At the relocation commit, both paths change but the catalog has one snapshot.
+    const tree = git("ls-tree", "--full-tree", "--name-only", revision, "--", ...treePaths);
+    const present = new Set(tree.stdout.trim().split("\n"));
+    if (tree.status !== 0) return unavailable(`could not inspect the library paths at ${revision}`);
+    migrated ||= present.has(currentPath);
+    const relative = migrated ? currentPath : repositoryPrefix + legacyFile;
+    if (!present.has(relative)) return unavailable(`could not read ${relative} at ${revision}`);
     const shown = git("show", `${revision}:${relative}`);
     if (shown.status !== 0) return unavailable(`could not read ${relative} at ${revision}`);
     let snapshot;
@@ -1306,9 +1319,12 @@ export function readReleaseBaseline({ ref, authoritativeRef, root = REPOSITORY_R
     for (const { standard_geometry_id: id } of snapshot.entries) allocated.add(id);
     library = snapshot;
   }
-  // The most recent path change must describe the baseline revision's file.
-  const tree = git("ls-tree", "--full-tree", "--name-only", sha, "--", relative);
-  if (tree.status !== 0 || Boolean(tree.stdout.trim()) !== Boolean(library)) return unavailable(`cannot establish the state of ${relative} at ${sha}`);
+  // If the path has never appeared, there is no initial catalog to protect.
+  const tree = git("ls-tree", "--full-tree", "--name-only", sha, "--", ...treePaths);
+  const effectivePath = migrated ? currentPath : repositoryPrefix + legacyFile;
+  if (tree.status !== 0 || tree.stdout.trim().split("\n").includes(effectivePath) !== Boolean(library)) {
+    return unavailable(`cannot establish the state of ${effectivePath} at ${sha}`);
+  }
   return { status: library ? "found" : "absent", ref, commit: sha, library, allocatedIds: [...allocated] };
 }
 

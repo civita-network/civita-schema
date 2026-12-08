@@ -10,7 +10,7 @@
   },
   "references": {
     "geometry_library": "geometry_library.json",
-    "metadata_schema": "metadata.schema.json",
+    "metadata_schema": "../../metadata.schema.json",
     "geometry_library_guidance": "README.md#geometry-library"
   },
   "coordinate_system": {
@@ -325,8 +325,8 @@
     "authoritative_source_format": "latex_tikz",
     "sources_per_geometry": 1,
     "geometry_name_source": "geometry_library.json",
-    "geometry_source_path": "figures/geometries/tikz/{geometry_name}.tex",
-    "shared_style_path": "figures/geometries/tikz/civita_geometry_style.tex",
+    "geometry_source_path": "libraries/geometry/figures/tikz/{geometry_name}.tex",
+    "shared_style_path": "libraries/geometry/figures/tikz/civita_geometry_style.tex",
     "reusable_macros": [
       "axis_triad",
       "in_plane_axes",
@@ -335,8 +335,8 @@
     ],
     "compilation": "standard_latex_workflow",
     "generated_outputs": {
-      "svg": "figures/geometries/generated/{geometry_name}.svg",
-      "pdf": "figures/geometries/generated/{geometry_name}.pdf"
+      "svg": "libraries/geometry/figures/generated/{geometry_name}.svg",
+      "pdf": "libraries/geometry/figures/generated/{geometry_name}.pdf"
     },
     "format_roles": {
       "tex": "Authoritative, editable LaTeX TikZ graphical source.",

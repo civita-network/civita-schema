@@ -13,7 +13,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -35,8 +35,8 @@ import {
   VALIDATION_CONTEXTS,
 } from "../scripts/geometry_library_validation.mjs";
 
-const LIBRARY = readJson("geometry_library.json");
-const STANDARD_LIBRARY = readJson("standard_geometry_library.json");
+const LIBRARY = readJson("libraries/geometry/geometry_library.json");
+const STANDARD_LIBRARY = readJson("libraries/geometry/standard_geometry_library.json");
 const SYNTHETIC = readJson("tests/fixtures/synthetic_standard_geometry_library.json");
 const SYNTHETIC_RANGE = { identifierRange: "synthetic_test" };
 const { NEW_SUBMISSION, HISTORICAL_DATASET, DRAFT_PREVIEW } = VALIDATION_CONTEXTS;
@@ -188,6 +188,34 @@ describe("GEO-28: release baseline read from Git history", () => {
     git(dir, "add", FILE);
     git(dir, "commit", "--quiet", "-m", "update synthetic library test history");
   }
+
+  test("the default baseline preserves released entries and allocations through relocation", (t) => {
+    const dir = temporaryRepository(t);
+    const released = productionEntry(1, "released");
+    commitLibrary(dir, catalog(released, productionEntry(2)));
+    commitLibrary(dir, catalog(released));
+    const legacy = readReleaseBaseline({ ref: "HEAD", root: dir });
+    assert.equal(legacy.status, "found");
+
+    const directory = "libraries/geometry";
+    const relocated = directory + "/" + FILE;
+    mkdirSync(path.join(dir, directory), { recursive: true });
+    git(dir, "mv", FILE, relocated);
+    git(dir, "commit", "--quiet", "-m", "relocate the library");
+    const migrated = readReleaseBaseline({ ref: "HEAD", root: dir });
+    assert.equal(migrated.status, "found");
+    assert.deepEqual(migrated.library, legacy.library);
+    assert.deepEqual(migrated.allocatedIds, ["GLOB-SGEO0001", "GLOB-SGEO0002"]);
+
+    writeFileSync(path.join(dir, relocated), JSON.stringify(catalog({ ...released, designation: "mutated" })));
+    git(dir, "add", relocated);
+    git(dir, "commit", "--quiet", "-m", "edit the released entry");
+    assert.match(readReleaseBaseline({ ref: "HEAD", root: dir }).reason, /differs from its released definition/);
+
+    git(dir, "rm", relocated);
+    git(dir, "commit", "--quiet", "-m", "remove the library");
+    assert.equal(readReleaseBaseline({ ref: "HEAD", root: dir }).status, "unavailable");
+  });
 
   const productionEntry = (n, status = "draft") => ({
     ...structuredClone(SYNTHETIC.entries[0]),
