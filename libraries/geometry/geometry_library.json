@@ -33,7 +33,7 @@
       "reference_system": {
         "type": "right_handed_cartesian",
         "figure": {
-          "path": "figures/geometries/generated/prism.svg"
+          "path": "libraries/geometry/figures/generated/prism.svg"
         },
         "origin": "Corner point indicated in the prism reference figure.",
         "x_axis": "Longitudinal direction along the prism length.",
@@ -76,7 +76,7 @@
       "reference_system": {
         "type": "right_handed_cartesian",
         "figure": {
-          "path": "figures/geometries/generated/cube.svg"
+          "path": "libraries/geometry/figures/generated/cube.svg"
         },
         "origin": "Corner point indicated in the cube reference figure.",
         "x_axis": "Direction along one cube edge.",
@@ -103,7 +103,7 @@
       "reference_system": {
         "type": "right_handed_cartesian",
         "figure": {
-          "path": "figures/geometries/generated/cylinder.svg"
+          "path": "libraries/geometry/figures/generated/cylinder.svg"
         },
         "origin": "Center of the reference circular end face at z = 0, marked O in the reference figure.",
         "x_axis": "First transverse direction in the circular x-y cross section.",
@@ -139,7 +139,7 @@
       "reference_system": {
         "type": "right_handed_cartesian",
         "figure": {
-          "path": "figures/geometries/generated/notched_prism.svg"
+          "path": "libraries/geometry/figures/generated/notched_prism.svg"
         },
         "origin": "Point O located at longitudinal midspan on the intersection of the reference face y = 0 and the face z = 0. Relative to O, the specimen extends from x = -length/2 to x = +length/2, from y = 0 to y = thickness, and from z = 0 to z = depth.",
         "x_axis": "Longitudinal direction along the specimen length.",
@@ -238,7 +238,7 @@
       "reference_system": {
         "type": "right_handed_cartesian",
         "figure": {
-          "path": "figures/geometries/generated/dogbone.svg"
+          "path": "libraries/geometry/figures/generated/dogbone.svg"
         },
         "origin": "Reference point indicated in the dogbone reference figure.",
         "x_axis": "Width direction in the specimen plane.",
@@ -346,7 +346,7 @@
       "reference_system": {
         "type": "right_handed_cartesian",
         "figure": {
-          "path": "figures/geometries/generated/ell_shape.svg"
+          "path": "libraries/geometry/figures/generated/ell_shape.svg"
         },
         "origin": "Exterior corner of the L-shaped profile on the reference face at y = 0, corresponding to x = 0 and z = 0, marked O in the reference figure.",
         "x_axis": "Positive x extends from O into the specimen along its overall length.",
@@ -438,7 +438,7 @@
       "reference_system": {
         "type": "right_handed_cartesian",
         "figure": {
-          "path": "figures/geometries/generated/notched_cylinder.svg"
+          "path": "libraries/geometry/figures/generated/notched_cylinder.svg"
         },
         "origin": "Center of the reference circular end face at z = 0, marked O in the reference figure.",
         "x_axis": "First transverse direction in the circular x-y cross section.",

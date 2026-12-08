@@ -53,12 +53,12 @@ import {
 const args = process.argv.slice(2);
 const strict = args.includes("--strict");
 const fileArgument = args.find((a) => !a.startsWith("--"));
-const libraryPath = path.resolve(REPOSITORY_ROOT, fileArgument ?? "geometry_library.json");
+const libraryPath = path.resolve(REPOSITORY_ROOT, fileArgument ?? "libraries/geometry/geometry_library.json");
 const standardLibraryOption = args.find((a) => a.startsWith("--standard-geometry-library="));
 const syntheticTestFixture = args.includes("--synthetic-test-fixture");
 const baselineOption = args.find((a) => a.startsWith("--release-baseline="));
 const baselineRef = baselineOption?.slice("--release-baseline=".length) ?? process.env.CIVITA_STANDARD_GEOMETRY_BASELINE_REF ?? "origin/main";
-const productionLibraryPath = path.join(REPOSITORY_ROOT, "standard_geometry_library.json");
+const productionLibraryPath = path.join(REPOSITORY_ROOT, "libraries/geometry/standard_geometry_library.json");
 const standardLibraryPath = standardLibraryOption
   ? path.resolve(REPOSITORY_ROOT, standardLibraryOption.slice("--standard-geometry-library=".length))
   : productionLibraryPath;

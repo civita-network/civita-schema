@@ -23,7 +23,7 @@ import {
   validateGeometryInstance,
 } from "../scripts/geometry_library_validation.mjs";
 
-const LIBRARY = readJson("geometry_library.json");
+const LIBRARY = readJson("libraries/geometry/geometry_library.json");
 const REFERENCE = readJson("tests/fixtures/geometry_library_reference.json");
 const clone = () => structuredClone(LIBRARY);
 
@@ -64,7 +64,7 @@ const FUTURE_GEOMETRY = {
   description: "Hypothetical slab used only to test extensibility.",
   reference_system: {
     type: "right_handed_cartesian",
-    figure: { path: "figures/geometries/generated/test_slab.svg" },
+    figure: { path: "libraries/geometry/figures/generated/test_slab.svg" },
     origin: "Corner.", x_axis: "Length.", y_axis: "Width.", z_axis: "Thickness.",
     support_convention: "A prose convention using the *_convention extension mechanism.",
   },
@@ -419,7 +419,7 @@ describe("figure references", () => {
     assert.ok(checkFigureReferences(lib).errors.some((e) => e.code === "figure_missing"));
   });
   test("a path leaving the repository is rejected", () => {
-    const lib = clone(); lib.geometries.cube.reference_system.figure.path = "../civita-schema/figures/geometries/generated/cube.svg";
+    const lib = clone(); lib.geometries.cube.reference_system.figure.path = "../civita-schema/libraries/geometry/figures/generated/cube.svg";
     assert.ok(checkFigureReferences(lib).errors.some((e) => e.code === "figure_path_unsafe"));
   });
 });

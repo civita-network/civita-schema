@@ -29,7 +29,7 @@
       ],
       "derived_parameters": [],
       "geometric_constraints": [],
-      "figure": "figures/geometries/generated/prism.svg"
+      "figure": "libraries/geometry/figures/generated/prism.svg"
     },
     "cube": {
       "geometry_type_id": "GLOB-GEO0002",
@@ -45,7 +45,7 @@
       ],
       "derived_parameters": [],
       "geometric_constraints": [],
-      "figure": "figures/geometries/generated/cube.svg"
+      "figure": "libraries/geometry/figures/generated/cube.svg"
     },
     "cylinder": {
       "geometry_type_id": "GLOB-GEO0003",
@@ -68,7 +68,7 @@
       ],
       "derived_parameters": [],
       "geometric_constraints": [],
-      "figure": "figures/geometries/generated/cylinder.svg"
+      "figure": "libraries/geometry/figures/generated/cylinder.svg"
     },
     "notched_prism": {
       "geometry_type_id": "GLOB-GEO0004",
@@ -130,7 +130,7 @@
         "notch_offset + 0.5 * notch_width < 0.5 * length",
         "0.5 * notch_width - notch_offset < 0.5 * length"
       ],
-      "figure": "figures/geometries/generated/notched_prism.svg"
+      "figure": "libraries/geometry/figures/generated/notched_prism.svg"
     },
     "dogbone": {
       "geometry_type_id": "GLOB-GEO0005",
@@ -207,7 +207,7 @@
         "length > 2 * dogbone_head_length + dogbone_central_length",
         "width > dogbone_central_width"
       ],
-      "figure": "figures/geometries/generated/dogbone.svg"
+      "figure": "libraries/geometry/figures/generated/dogbone.svg"
     },
     "ell_shape": {
       "geometry_type_id": "GLOB-GEO0006",
@@ -254,7 +254,7 @@
         "ell_length_2 < ell_length_1",
         "ell_depth_2 < ell_depth_1"
       ],
-      "figure": "figures/geometries/generated/ell_shape.svg"
+      "figure": "libraries/geometry/figures/generated/ell_shape.svg"
     },
     "notched_cylinder": {
       "geometry_type_id": "GLOB-GEO0007",
@@ -302,7 +302,7 @@
         "notch_width < length",
         "notch_depth > 0.5 * notch_width"
       ],
-      "figure": "figures/geometries/generated/notched_cylinder.svg"
+      "figure": "libraries/geometry/figures/generated/notched_cylinder.svg"
     }
   }
 }

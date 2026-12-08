@@ -29,8 +29,8 @@ import {
   VALIDATION_CONTEXTS,
 } from "../scripts/geometry_library_validation.mjs";
 
-const LIBRARY = readJson("geometry_library.json");
-const STANDARD_LIBRARY = readJson("standard_geometry_library.json");
+const LIBRARY = readJson("libraries/geometry/geometry_library.json");
+const STANDARD_LIBRARY = readJson("libraries/geometry/standard_geometry_library.json");
 const SYNTHETIC = readJson("tests/fixtures/synthetic_standard_geometry_library.json");
 const SYNTHETIC_RELEASED = readJson("tests/fixtures/synthetic_standard_geometry_library_released_reference.json");
 const { NEW_SUBMISSION, HISTORICAL_DATASET } = VALIDATION_CONTEXTS;
