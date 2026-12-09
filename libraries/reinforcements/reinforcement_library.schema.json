@@ -1,0 +1,511 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://civita.network/schemas/reinforcement_library.schema.json",
+  "title": "CIVITA Reinforcement Library Schema",
+  "description": "Structural validation schema for the CIVITA Reinforcement Library.",
+  "metadata": {
+    "id": "civita.common.reinforcement_library_schema",
+    "title": "CIVITA Reinforcement Library Schema",
+    "description": "Structural validation schema for the CIVITA Reinforcement Library.",
+    "type": "validation_schema",
+    "version": "1.0.0",
+    "status": "draft",
+    "repository": "https://github.com/civita-network/civita-schema"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "metadata",
+    "library_name",
+    "version",
+    "description",
+    "global_conventions",
+    "reinforcements",
+    "validation_conventions"
+  ],
+  "properties": {
+    "metadata": {
+      "allOf": [
+        {
+          "$ref": "metadata.schema.json"
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "library"
+            }
+          }
+        }
+      ]
+    },
+    "library_name": {
+      "$ref": "#/$defs/nonempty_string"
+    },
+    "version": {
+      "$ref": "#/$defs/semantic_version"
+    },
+    "description": {
+      "$ref": "#/$defs/nonempty_string"
+    },
+    "global_conventions": {
+      "$ref": "#/$defs/global_conventions"
+    },
+    "reinforcements": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/identifier"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/reinforcement"
+      }
+    },
+    "validation_conventions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "structural",
+        "semantic",
+        "cross_record",
+        "figures"
+      ],
+      "properties": {
+        "structural": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "semantic": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "cross_record": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "figures": {
+          "$ref": "#/$defs/nonempty_string"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "nonempty_string": {
+      "type": "string",
+      "minLength": 1
+    },
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "semantic_version": {
+      "type": "string",
+      "description": "Version of this individual specification in MAJOR.MINOR.PATCH format.",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "asset_path": {
+      "type": "string",
+      "pattern": "^libraries/reinforcements/figures/(?:generated|tikz)/[a-zA-Z0-9_]+\\.[a-z]+$"
+    },
+    "global_conventions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "coordinate_system_type",
+        "default_length_unit",
+        "dimensionless_unit",
+        "naming_convention",
+        "reinforcement_type_identifier_pattern",
+        "reinforcement_type_references",
+        "reference_system_convention",
+        "figure_path_base",
+        "versioning_policy"
+      ],
+      "properties": {
+        "coordinate_system_type": {
+          "const": "right_handed_cartesian"
+        },
+        "default_length_unit": {
+          "const": "mm"
+        },
+        "dimensionless_unit": {
+          "const": "1"
+        },
+        "naming_convention": {
+          "const": "lowercase_with_underscores"
+        },
+        "reinforcement_type_identifier_pattern": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "reinforcement_type_references": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "reference_system_convention": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "figure_path_base": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "versioning_policy": {
+          "$ref": "#/$defs/nonempty_string"
+        }
+      }
+    },
+    "figure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "path",
+        "pdf_path",
+        "source_path"
+      ],
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "path": {
+          "$ref": "#/$defs/asset_path"
+        },
+        "pdf_path": {
+          "$ref": "#/$defs/asset_path"
+        },
+        "source_path": {
+          "$ref": "#/$defs/asset_path"
+        },
+        "supporting_sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/asset_path"
+          }
+        }
+      }
+    },
+    "reference_system": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "source",
+        "figures"
+      ],
+      "properties": {
+        "type": {
+          "const": "right_handed_cartesian"
+        },
+        "source": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "figures": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/identifier"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/figure"
+          }
+        }
+      }
+    },
+    "parameter": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "required",
+            "description",
+            "type",
+            "unit"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/identifier"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "description": {
+              "$ref": "#/$defs/nonempty_string"
+            },
+            "type": {
+              "const": "number"
+            },
+            "unit": {
+              "$ref": "#/$defs/nonempty_string"
+            },
+            "minimum": {
+              "type": "number"
+            },
+            "maximum": {
+              "type": "number"
+            },
+            "exclusiveMinimum": {
+              "type": "number"
+            },
+            "exclusiveMaximum": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "required",
+            "description",
+            "type",
+            "unit"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/identifier"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "description": {
+              "$ref": "#/$defs/nonempty_string"
+            },
+            "type": {
+              "const": "integer"
+            },
+            "unit": {
+              "$ref": "#/$defs/nonempty_string"
+            },
+            "minimum": {
+              "type": "number"
+            },
+            "maximum": {
+              "type": "number"
+            },
+            "exclusiveMinimum": {
+              "type": "number"
+            },
+            "exclusiveMaximum": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "required",
+            "description",
+            "type"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/identifier"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "description": {
+              "$ref": "#/$defs/nonempty_string"
+            },
+            "type": {
+              "const": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "required",
+            "description",
+            "type"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/identifier"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "description": {
+              "$ref": "#/$defs/nonempty_string"
+            },
+            "type": {
+              "const": "string"
+            },
+            "enum": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/nonempty_string"
+              }
+            },
+            "minLength": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "required",
+            "description",
+            "type",
+            "items"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/identifier"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "description": {
+              "$ref": "#/$defs/nonempty_string"
+            },
+            "type": {
+              "const": "array"
+            },
+            "items": {
+              "$ref": "https://json-schema.org/draft/2020-12/schema"
+            }
+          }
+        }
+      ]
+    },
+    "derived_parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "unit",
+        "definition"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/identifier"
+        },
+        "unit": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "definition": {
+          "$ref": "#/$defs/nonempty_string"
+        }
+      }
+    },
+    "reinforcement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reinforcement_type_id",
+        "name",
+        "version",
+        "status",
+        "display_name",
+        "description",
+        "reinforcement_category",
+        "reference_system",
+        "parameters",
+        "validation_conventions",
+        "reconstruction"
+      ],
+      "properties": {
+        "reinforcement_type_id": {
+          "type": "string",
+          "pattern": "^GLOB-REINF[0-9]{4}$"
+        },
+        "name": {
+          "$ref": "#/$defs/identifier"
+        },
+        "version": {
+          "$ref": "#/$defs/semantic_version"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "released",
+            "deprecated"
+          ]
+        },
+        "display_name": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "description": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "reinforcement_category": {
+          "enum": [
+            "internal",
+            "external"
+          ]
+        },
+        "reference_system": {
+          "$ref": "#/$defs/reference_system"
+        },
+        "parameters": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/parameter"
+          }
+        },
+        "parameter_constraints": {
+          "type": "object",
+          "allOf": [
+            {
+              "$ref": "https://json-schema.org/draft/2020-12/schema"
+            }
+          ]
+        },
+        "validation_conventions": {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        "reconstruction": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/nonempty_string"
+          }
+        },
+        "section_resolution": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/nonempty_string"
+          }
+        },
+        "derived_parameters": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/derived_parameter"
+          }
+        },
+        "geometric_constraints": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/nonempty_string"
+          }
+        },
+        "cross_record_constraints": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/nonempty_string"
+          }
+        },
+        "draft_review_notes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/nonempty_string"
+          }
+        }
+      }
+    }
+  }
+}

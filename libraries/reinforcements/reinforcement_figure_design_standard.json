@@ -1,0 +1,227 @@
+{
+  "metadata": {
+    "id": "civita.common.reinforcement_figure_design_standard",
+    "title": "CIVITA Reinforcement Figure Design Standard",
+    "description": "Draft presentation and dimensioning conventions for versioned CIVITA reinforcement figures.",
+    "type": "model_definition",
+    "version": "1.0.0",
+    "status": "draft",
+    "repository": "https://github.com/civita-network/civita-schema"
+  },
+  "references": {
+    "reinforcement_library": "reinforcement_library.json",
+    "geometry_library": "../geometry/geometry_library.json",
+    "geometry_figure_design_standard": "../geometry/geometry_figure_design_standard.json",
+    "metadata_schema": "../../metadata.schema.json",
+    "reinforcement_library_guidance": "README.md"
+  },
+  "coordinate_system": {
+    "source": "Host geometry resolved by component geometry_id",
+    "type": "right_handed_cartesian",
+    "axis_order": [
+      "x",
+      "y",
+      "z"
+    ],
+    "origin_label": "O",
+    "origin_coordinates": [
+      0,
+      0,
+      0
+    ],
+    "origin_in_each_view": true,
+    "axis_labels_use_local_names": true,
+    "axis_arrows_point_positive": true,
+    "orthographic_axes": "in_plane_only",
+    "vector_conventions": {
+      "components": "Coordinates in the local x, y, z axis order.",
+      "viewing_direction": "Direction from the observer toward the geometry.",
+      "screen_right": "Local direction corresponding to the right on the drawing.",
+      "screen_up": "Local direction corresponding to the top of the drawing."
+    },
+    "requirement": "Use the host origin and positive axes in every view. Project the same host and reinforcement in all four views."
+  },
+  "layout": {
+    "rows": 2,
+    "columns": 2,
+    "panel_index_base": 1,
+    "row_order": "top_to_bottom",
+    "column_order": "left_to_right",
+    "defaults_pt": {
+      "panel_width": 180,
+      "panel_height": 134,
+      "horizontal_gap": 12,
+      "vertical_gap": 14,
+      "panel_padding": 8
+    },
+    "uniform_panel_dimensions": true,
+    "panel_title_alignment": "top_left",
+    "orthographic_scale": "shared_within_figure",
+    "axonometric_scale": "independent_uniform_scale_allowed",
+    "max_additional_panels_required": 0,
+    "requirement": "Use one 2 by 2 sheet per configuration. Maintain panel positions, titles, and common orthographic scale within a sheet. The axonometric view has an independent projection."
+  },
+  "views": {
+    "view_3d": {
+      "required": true,
+      "type": "axonometric",
+      "projection": "isometric_or_dimetric",
+      "panel": {
+        "row": 1,
+        "column": 1,
+        "title": "(a) 3D View"
+      },
+      "screen_up_reference": [
+        0,
+        0,
+        1
+      ],
+      "requirement": "Show the full host, the projected host origin and positive axes, and the reinforcement. Use the same projection for host, bars and axes within the view."
+    },
+    "view_xy": {
+      "required": true,
+      "type": "orthographic",
+      "panel": {
+        "row": 1,
+        "column": 2,
+        "title": "(b) x-y View"
+      },
+      "projection_plane": [
+        "x",
+        "y"
+      ],
+      "viewing_direction": [
+        0,
+        0,
+        -1
+      ],
+      "screen_right": [
+        1,
+        0,
+        0
+      ],
+      "screen_up": [
+        0,
+        1,
+        0
+      ]
+    },
+    "view_xz": {
+      "required": true,
+      "type": "orthographic",
+      "panel": {
+        "row": 2,
+        "column": 1,
+        "title": "(c) x-z View"
+      },
+      "projection_plane": [
+        "x",
+        "z"
+      ],
+      "viewing_direction": [
+        0,
+        1,
+        0
+      ],
+      "screen_right": [
+        1,
+        0,
+        0
+      ],
+      "screen_up": [
+        0,
+        0,
+        1
+      ]
+    },
+    "view_yz": {
+      "required": true,
+      "type": "orthographic",
+      "panel": {
+        "row": 2,
+        "column": 2,
+        "title": "(d) y-z View"
+      },
+      "projection_plane": [
+        "y",
+        "z"
+      ],
+      "viewing_direction": [
+        -1,
+        0,
+        0
+      ],
+      "screen_right": [
+        0,
+        1,
+        0
+      ],
+      "screen_up": [
+        0,
+        0,
+        1
+      ]
+    }
+  },
+  "geometry_representation": {
+    "host": "Illustrate the host with thin dashed outline edges and no face fill. Use lighter dashed strokes where appropriate for far edges.",
+    "reinforcement": "Show nominal bar solids with solid outlines and distinguish visible end faces in the 3D view.",
+    "example_host": "The longitudinal_bar_layer series uses a prism as an example host."
+  },
+  "parameter_labels": {
+    "naming": "Use the JSON parameter names and explicitly indicate direction values where helpful.",
+    "derived_quantities": "Use the JSON derived quantity name when illustrating a derived dimension such as layer_width."
+  },
+  "dimensioning": {
+    "position": "Locate the first bar with centerline coordinates. At a rounded start bend show the virtual intersection of extended centerlines as the coordinate reference point.",
+    "spacing": "Dimension bar_spacing center to center and layer_width between the outside surfaces of the outer bars.",
+    "bends": "Dimension bar_length between the reference ends, bend_length from the longitudinal centerline to the bent tip, and bend_radius to the centerline arc. Show the sign of bend_direction.",
+    "bond": "When shown, locate the unbonded interval from the reference start along bar_direction. Draw the interval on the straight longitudinal portion.",
+    "cover": "When illustrated in a layout, measure clear cover between reinforcement and concrete surfaces."
+  },
+  "graphical_style": {
+    "shared_style": "Reuse CIVITA geometry figure typography, axis arrows, and dimensioning conventions.",
+    "host_outline": {
+      "line_width_pt": 0.35,
+      "dash_on_pt": 2,
+      "dash_off_pt": 2
+    },
+    "reinforcement_outline": {
+      "line_width_pt": 0.7
+    },
+    "unbonded_interval": "Use a distinguishable stroke and matching dimension labels."
+  },
+  "tikz_implementation": {
+    "authoritative_source_format": "latex_tikz",
+    "shared_style_path": "libraries/reinforcements/figures/tikz/civita_geometry_style.tex",
+    "figure_paths_source": "Resolve each figure variant through reference_system.figures in the reinforcement library.",
+    "compilation": "Compile TikZ with pdflatex and generate SVG from the resulting PDF using pdftocairo. Retain supporting source or build inputs alongside the TikZ source.",
+    "format_roles": {
+      "tex": "Editable source",
+      "svg": "Web presentation",
+      "pdf": "LaTeX documentation"
+    }
+  },
+  "validation_rules": {
+    "structural": "Check all referenced source and output files, including supporting sources and the shared style.",
+    "visual": "Check every panel against the declared configuration, axes, reference points and parameter meanings. Check labels, extension lines, readability, and PDF/SVG agreement."
+  },
+  "validation_evidence": {
+    "initial_variants": [
+      "single_straight",
+      "straight_layer",
+      "bent_layer"
+    ],
+    "requirement": "Record the exact library, figure standard, and source revision when publishing reference figures."
+  },
+  "scope": {
+    "applies_to": "CIVITA reinforcement parametrization reference figures",
+    "initial_entry": "longitudinal_bar_layer",
+    "radius_conventions": "The bent-layer figure illustrates the known-radius case. The library separately defines the mitered reconstruction when the radius is unspecified."
+  },
+  "versioning": {
+    "standard_version": "metadata.version",
+    "released_documentation_revision": "immutable_commit_or_release",
+    "requirement": "Version the standard independently and resolve all published assets at the same immutable revision."
+  }
+}

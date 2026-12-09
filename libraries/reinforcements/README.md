@@ -1,4 +1,4 @@
-# Reinforcement figures
+# Reinforcement Library
 
 The figures use the CIVITA prism coordinate system and the four-view presentation of the [Geometry Library](../geometry/README.md).
 
@@ -10,4 +10,10 @@ The figures use the CIVITA prism coordinate system and the four-view presentatio
 
 The [TikZ sources](figures/tikz/) include the shared drawing style. Run `python3 build_bar_paths.py` from that directory to regenerate the bent bar projection paths. Build the figure sources with `pdflatex -halt-on-error -no-shell-escape` and convert each PDF to SVG with `pdftocairo -svg`.
 
-The reinforcement library JSON and schema are planned.
+## JSON specifications
+
+- [Reinforcement Library](reinforcement_library.json) defines the first parametrization, `longitudinal_bar_layer`.
+- [Reinforcement Library Schema](reinforcement_library.schema.json) validates the catalog structure using the shared CIVITA metadata schema.
+- [Reinforcement Figure Design Standard](reinforcement_figure_design_standard.json) specifies the four-view presentation, dimensioning, and source and output formats.
+
+These specifications are drafts. The standard bar designation vocabulary and executable semantic validation are pending.
