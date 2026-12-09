@@ -16,7 +16,7 @@ The [Experimental Database schema repository](https://github.com/civita-network/
 
 - [Generic Geometry Library](libraries/geometry/README.md#geometry-library) defines geometry types, parameters, constraints, and local coordinate systems.
 - [Standardized Geometry Library](libraries/geometry/README.md#standardized-geometry-library) maps external designations to versioned generic geometry types.
-- Reinforcement is planned for `libraries/reinforcement/`. Its library, schema, documentation, and figures will be added after approval. The longitudinal bar layer draft remains a scientific input for that work.
+- [Reinforcement figures](libraries/reinforcements/README.md) illustrate the longitudinal bar layer. The reinforcement library JSON and schema are planned.
 
 <a id="candidate-validation-without-figure-files"></a>
 
