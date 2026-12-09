@@ -1,0 +1,545 @@
+{
+  "metadata": {
+    "id": "civita.common.reinforcement_library",
+    "title": "CIVITA Reinforcement Library",
+    "description": "Shared, versioned definitions of reinforcement component parametrizations.",
+    "type": "library",
+    "version": "1.0.0",
+    "status": "draft",
+    "repository": "https://github.com/civita-network/civita-schema"
+  },
+  "library_name": "CIVITA Reinforcement Library",
+  "version": "1.0.0",
+  "description": "Shared, versioned definitions of reinforcement component parametrizations.",
+  "global_conventions": {
+    "coordinate_system_type": "right_handed_cartesian",
+    "default_length_unit": "mm",
+    "dimensionless_unit": "1",
+    "naming_convention": "lowercase_with_underscores",
+    "reinforcement_type_identifier_pattern": "^GLOB-REINF[0-9]{4}$",
+    "reinforcement_type_references": "Consumers resolve the exact reinforcement_type_id and reinforcement_type_version. The database component records the geometry, material and independent inputs.",
+    "reference_system_convention": "Resolve the coordinate system of the geometry referenced by the component. A reference figure may use a prism as an illustrative host.",
+    "figure_path_base": "Repository root. Resolve the figures and the definition at the same immutable revision.",
+    "versioning_policy": "Draft definitions may be corrected before release. Changes that affect the interpretation of a released parametrization require a new type version."
+  },
+  "reinforcements": {
+    "longitudinal_bar_layer": {
+      "reinforcement_type_id": "GLOB-REINF0001",
+      "name": "longitudinal_bar_layer",
+      "reinforcement_category": "internal",
+      "version": "1.0.0",
+      "status": "draft",
+      "display_name": "Longitudinal Bar Layer",
+      "description": "One bar or a uniformly spaced row of identical parallel longitudinal segments with aligned ends. Optional 90-degree end legs extend out of the row plane. All bars share section, material and bend configuration. Both bent ends use the same leg projection, radius and signed direction. Every bar has the same unbonded segments along its straight longitudinal portion.",
+      "reference_system": {
+        "type": "right_handed_cartesian",
+        "source": "Geometry referenced directly by the component geometry_id supplies the origin and right-handed Cartesian axes. Coordinates locate centerlines.",
+        "figures": {
+          "single_straight": {
+            "title": "Single straight bar",
+            "path": "libraries/reinforcements/figures/generated/longitudinal_bar_layer_single_straight.svg",
+            "pdf_path": "libraries/reinforcements/figures/generated/longitudinal_bar_layer_single_straight.pdf",
+            "source_path": "libraries/reinforcements/figures/tikz/longitudinal_bar_layer_single_straight.tex"
+          },
+          "straight_layer": {
+            "title": "Layer of straight bars",
+            "path": "libraries/reinforcements/figures/generated/longitudinal_bar_layer_straight_layer.svg",
+            "pdf_path": "libraries/reinforcements/figures/generated/longitudinal_bar_layer_straight_layer.pdf",
+            "source_path": "libraries/reinforcements/figures/tikz/longitudinal_bar_layer_straight_layer.tex"
+          },
+          "bent_layer": {
+            "title": "Layer with rounded bends at both ends",
+            "path": "libraries/reinforcements/figures/generated/longitudinal_bar_layer_bent_layer.svg",
+            "pdf_path": "libraries/reinforcements/figures/generated/longitudinal_bar_layer_bent_layer.pdf",
+            "source_path": "libraries/reinforcements/figures/tikz/longitudinal_bar_layer_bent_layer.tex",
+            "supporting_sources": [
+              "libraries/reinforcements/figures/tikz/bent_bar_paths.tex",
+              "libraries/reinforcements/figures/tikz/build_bar_paths.py"
+            ]
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "bar_count",
+          "description": "Number of identical bars.",
+          "required": true,
+          "type": "integer",
+          "unit": "1",
+          "minimum": 1
+        },
+        {
+          "name": "bar_direction",
+          "description": "Positive specimen axis along the longitudinal segment.",
+          "required": true,
+          "type": "string",
+          "enum": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "name": "start_x",
+          "description": "Signed x coordinate of the first bar reference start. At a start bend, the reference start is the intersection of the extended longitudinal and end-leg centerlines.",
+          "required": true,
+          "type": "number",
+          "unit": "mm"
+        },
+        {
+          "name": "start_y",
+          "description": "Signed y coordinate of the first bar reference start. At a start bend, the reference start is the intersection of the extended longitudinal and end-leg centerlines.",
+          "required": true,
+          "type": "number",
+          "unit": "mm"
+        },
+        {
+          "name": "start_z",
+          "description": "Signed z coordinate of the first bar reference start. At a start bend, the reference start is the intersection of the extended longitudinal and end-leg centerlines.",
+          "required": true,
+          "type": "number",
+          "unit": "mm"
+        },
+        {
+          "name": "bar_length",
+          "description": "Longitudinal distance between the reference start and reference end. At either bent end the reference point is the intersection of the extended longitudinal and end-leg centerlines.",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "spacing_direction",
+          "description": "Positive specimen axis of repetition. Required only for multiple bars.",
+          "required": false,
+          "type": "string",
+          "enum": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "name": "bar_spacing",
+          "description": "Center-to-center pitch. Required only for multiple bars.",
+          "required": false,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "bar_designation",
+          "type": "string",
+          "minLength": 1,
+          "required": false,
+          "description": "Controlled designation of a standard bar. When supplied, populate both nominal dimensions from the referenced designation entry."
+        },
+        {
+          "name": "bar_nominal_diameter",
+          "description": "Nominal diameter of one bar. For a standard designation use the authoritative library value. For a custom bar supply this field or bar_nominal_area, exactly one.",
+          "required": false,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "bar_nominal_area",
+          "description": "Nominal area of one bar. For a standard designation use the authoritative library value. For a custom bar supply this field or bar_nominal_diameter, exactly one.",
+          "required": false,
+          "type": "number",
+          "unit": "mm2",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "rebar_bent",
+          "description": "True when one or both ends have a 90-degree bend.",
+          "required": true,
+          "type": "boolean"
+        },
+        {
+          "name": "bend_location",
+          "description": "Bent reference end or ends. Required for bent bars.",
+          "required": false,
+          "type": "string",
+          "enum": [
+            "start",
+            "end",
+            "both"
+          ]
+        },
+        {
+          "name": "bend_direction",
+          "description": "Signed specimen axis from longitudinal centerline toward each bent tip. Required for bent bars.",
+          "required": false,
+          "type": "string",
+          "enum": [
+            "+x",
+            "-x",
+            "+y",
+            "-y",
+            "+z",
+            "-z"
+          ]
+        },
+        {
+          "name": "bend_length",
+          "description": "Projected centerline distance from the longitudinal line to the free tip, including the arc projection. Required for bent bars.",
+          "required": false,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "bend_radius",
+          "description": "Positive centerline bend radius shared by the bent ends. Omission for a bent bar means unknown and calls for a 45-degree miter in the nominal reconstruction.",
+          "required": false,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "unbonded_segments",
+          "type": "array",
+          "required": false,
+          "description": "Identical unbonded intervals on the straight longitudinal portion of every bar. Omission and an empty array both indicate fully bonded reinforcement. For a nonempty array the rest of the longitudinal portion is bonded. Curved bends and transverse end legs are always bonded.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "start_distance",
+              "unbonded_length"
+            ],
+            "properties": {
+              "start_distance": {
+                "type": "number",
+                "minimum": 0,
+                "description": "In mm, measured along bar_direction from each bar’s reference start, including the virtual intersection at a start bend."
+              },
+              "unbonded_length": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "In mm, measured along bar_direction."
+              }
+            }
+          }
+        }
+      ],
+      "parameter_constraints": {
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "bar_designation"
+              ]
+            },
+            "then": {
+              "required": [
+                "bar_nominal_diameter",
+                "bar_nominal_area"
+              ]
+            },
+            "else": {
+              "oneOf": [
+                {
+                  "required": [
+                    "bar_nominal_diameter"
+                  ]
+                },
+                {
+                  "required": [
+                    "bar_nominal_area"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "bar_count": {
+                  "minimum": 2
+                }
+              },
+              "required": [
+                "bar_count"
+              ]
+            },
+            "then": {
+              "required": [
+                "spacing_direction",
+                "bar_spacing"
+              ]
+            },
+            "else": {
+              "properties": {
+                "spacing_direction": false,
+                "bar_spacing": false
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "rebar_bent": {
+                  "const": true
+                }
+              },
+              "required": [
+                "rebar_bent"
+              ]
+            },
+            "then": {
+              "required": [
+                "bend_location",
+                "bend_direction",
+                "bend_length"
+              ]
+            },
+            "else": {
+              "properties": {
+                "bend_location": false,
+                "bend_direction": false,
+                "bend_length": false,
+                "bend_radius": false
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "bar_direction": {
+                  "const": "x"
+                }
+              },
+              "required": [
+                "bar_direction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "spacing_direction": {
+                  "not": {
+                    "const": "x"
+                  }
+                },
+                "bend_direction": {
+                  "not": {
+                    "enum": [
+                      "+x",
+                      "-x"
+                    ]
+                  }
+                }
+              }
+            },
+            "else": {}
+          },
+          {
+            "if": {
+              "properties": {
+                "spacing_direction": {
+                  "const": "x"
+                }
+              },
+              "required": [
+                "spacing_direction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "bend_direction": {
+                  "not": {
+                    "enum": [
+                      "+x",
+                      "-x"
+                    ]
+                  }
+                }
+              }
+            },
+            "else": {}
+          },
+          {
+            "if": {
+              "properties": {
+                "bar_direction": {
+                  "const": "y"
+                }
+              },
+              "required": [
+                "bar_direction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "spacing_direction": {
+                  "not": {
+                    "const": "y"
+                  }
+                },
+                "bend_direction": {
+                  "not": {
+                    "enum": [
+                      "+y",
+                      "-y"
+                    ]
+                  }
+                }
+              }
+            },
+            "else": {}
+          },
+          {
+            "if": {
+              "properties": {
+                "spacing_direction": {
+                  "const": "y"
+                }
+              },
+              "required": [
+                "spacing_direction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "bend_direction": {
+                  "not": {
+                    "enum": [
+                      "+y",
+                      "-y"
+                    ]
+                  }
+                }
+              }
+            },
+            "else": {}
+          },
+          {
+            "if": {
+              "properties": {
+                "bar_direction": {
+                  "const": "z"
+                }
+              },
+              "required": [
+                "bar_direction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "spacing_direction": {
+                  "not": {
+                    "const": "z"
+                  }
+                },
+                "bend_direction": {
+                  "not": {
+                    "enum": [
+                      "+z",
+                      "-z"
+                    ]
+                  }
+                }
+              }
+            },
+            "else": {}
+          },
+          {
+            "if": {
+              "properties": {
+                "spacing_direction": {
+                  "const": "z"
+                }
+              },
+              "required": [
+                "spacing_direction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "bend_direction": {
+                  "not": {
+                    "enum": [
+                      "+z",
+                      "-z"
+                    ]
+                  }
+                }
+              }
+            },
+            "else": {}
+          }
+        ]
+      },
+      "validation_conventions": "Build a Draft 2020-12 object schema using parameter names as property keys. Collect required=true names, remove name, required and unit from each property schema, reject undeclared inputs and apply parameter_constraints to the same object. Apply shared CIVITA numerical finiteness checks and enforce the semantic and cross-record rules below.",
+      "reconstruction": [
+        "Use positive unit vectors u and v for bar_direction and spacing_direction. For a single bar use the supplied start directly and omit repetition. Otherwise translate the supplied start by i * bar_spacing * v for i from zero through bar_count minus one.",
+        "For each reference start A, set B = A + bar_length * u. An unbent end terminates at its reference point.",
+        "For a bent end C, let w be the signed bend_direction unit vector and t the inward longitudinal unit vector (+u at A, -u at B). The free tip is C + bend_length * w. The bend plane is spanned by t and w.",
+        "For a supplied R, join C + R*t and C + R*w by a quarter circle centered at C + R*(t+w). The straight portions meet the arc at those tangencies. For an unspecified radius, the idealized centerline joins the two straight segments at C.",
+        "Use a circular section of diameter D. Straight portions are cylinders and rounded bends are sweeps of the section normal to the circular centerline. Free ends are flat disks normal to the local centerline. Surface ribs are omitted.",
+        "For each miter, use the plane through C normal to t - w. Retain the longitudinal cylinder on the t side of the plane and the end-leg cylinder on the w side. Use the same flat free-end planes as above and take the union of the trimmed solids. Each cylinder reaches the miter plane across its full section.",
+        "For each unbonded interval locate its start and end at start_distance and start_distance + unbonded_length from each bar's reference start in the positive bar_direction. For unspecified bend radius these limits are checked against the idealized centerline."
+      ],
+      "derived_parameters": [
+        {
+          "name": "number_of_bent_ends",
+          "unit": "1",
+          "definition": "Zero for straight bars, one for bend_location start or end, and two for both."
+        },
+        {
+          "name": "total_nominal_area",
+          "unit": "mm2",
+          "definition": "bar_count times the resolved bar_nominal_area."
+        },
+        {
+          "name": "layer_width",
+          "unit": "mm",
+          "definition": "D for one bar. Otherwise D + (bar_count - 1) * bar_spacing along spacing_direction."
+        },
+        {
+          "name": "clear_spacing",
+          "unit": "mm",
+          "definition": "For multiple bars, bar_spacing - D."
+        },
+        {
+          "name": "developed_bar_length",
+          "unit": "mm",
+          "definition": "Per bar. Use bar_length for a straight bar. With a supplied R use bar_length + number_of_bent_ends * (bend_length - (2 - pi/2) * R). With unspecified radius use bar_length + number_of_bent_ends * bend_length and label the result idealized."
+        },
+        {
+          "name": "layer_geometric_volume",
+          "unit": "mm3",
+          "definition": "bar_count * developed_bar_length * pi * D^2 / 4. Label the result idealized if the bend radius is unspecified for a bent bar."
+        }
+      ],
+      "geometric_constraints": [
+        "For multiple bars require bar_spacing > D.",
+        "When R is supplied require R > D/2, R <= bend_length, and number_of_bent_ends * R <= bar_length.",
+        "When the bar is bent and R is unspecified require bend_length >= D/2. For exactly one bent end also require bar_length >= D/2.",
+        "With both ends bent require bar_length > D regardless of radius availability.",
+        "Unbonded intervals must have disjoint interiors. The lower limit is R for a start bend with supplied R, otherwise zero. The upper limit is bar_length - R for an end bend with supplied R, otherwise bar_length. Both start and end of each interval must lie within these limits. For bend_location both apply both offsets when R is supplied."
+      ],
+      "draft_review_notes": [
+        "The reinforcement type identifier and entry structure are provisional until the first release.",
+        "The authoritative standard bar designation vocabulary is pending. Component identity, material and geometry links, and experimental provenance belong in database records. Clear cover belongs at layout level."
+      ],
+      "section_resolution": [
+        "With bar_designation, both supplied nominal values must match the authoritative designation entry. Use those values directly without imposing circular area consistency.",
+        "With no designation, derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Store only the supplied value.",
+        "In the rules below D is the resolved bar_nominal_diameter and R is the supplied bend_radius when present."
+      ],
+      "cross_record_constraints": [
+        "Resolve bar_designation, when supplied, against the authoritative controlled vocabulary and verify both stored nominal values.",
+        "Resolve the component geometry_id and material reference. A layout may assemble only components with its geometry_id. A specimen referencing the layout must use the same geometry_id.",
+        "When the host solid is available for geometric validation, check transverse fit using layer_width and test containment of the complete nominal bar solids against the host boundary and voids. A bounding box alone is insufficient. Report the containment status as unchecked when the host solid is unavailable. Label containment based on an unspecified bend radius as idealized."
+      ]
+    }
+  },
+  "validation_conventions": {
+    "structural": "Validate this catalog against reinforcement_library.schema.json. Build a Draft 2020-12 instance schema from the resolved entry parameters and apply its parameter_constraints.",
+    "semantic": "Check finite inputs and calculated values, resolve the nominal bar section, and apply the entry-level geometric constraints. Geometric constraints and derivations use prose definitions in this draft.",
+    "cross_record": "Resolve links and verify the applicable cross-record constraints. Designation lookup depends on the standard bar designation vocabulary.",
+    "figures": "Check that the referenced source and generated figures are present and that the figure labels and dimensions agree with the definition."
+  }
+}
