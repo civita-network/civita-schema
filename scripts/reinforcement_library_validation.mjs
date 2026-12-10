@@ -1,0 +1,262 @@
+import { readFileSync, realpathSync, statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import Ajv2020 from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
+
+export const REPOSITORY_ROOT = fileURLToPath(new URL("../", import.meta.url));
+const LIBRARY_DIR = "libraries/reinforcements";
+const TYPE_ID_PATTERN = /^GLOB-REINF[0-9]{4}$/;
+const BOUND_KEYS = ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"];
+
+function readJson(root, relativePath) {
+  return JSON.parse(readFileSync(path.join(root, relativePath), "utf8"));
+}
+
+function makeAjv() {
+  const ajv = new Ajv2020({
+    allErrors: true,
+    ownProperties: true,
+    strict: true,
+    // Catalog conditions refine types already declared in the main schema.
+    strictTypes: false,
+    strictRequired: false,
+  });
+  ajv.addKeyword({ keyword: "metadata", schemaType: "object" });
+  return addFormats(ajv);
+}
+
+function instanceSchema(definition) {
+  const properties = Object.fromEntries(definition.parameters.map(parameter => {
+    const { name, required, unit, ...schema } = parameter;
+    return [name, schema];
+  }));
+  return {
+    type: "object",
+    properties,
+    required: definition.parameters.filter(parameter => parameter.required).map(parameter => parameter.name),
+    additionalProperties: false,
+    ...(definition.parameter_constraints ? { allOf: [definition.parameter_constraints] } : {}),
+  };
+}
+
+function issue(code, path, message) {
+  return { code, path, message };
+}
+
+function schemaIssues(errors, at = "") {
+  return errors.map(error => issue("schema", at + error.instancePath, error.message));
+}
+
+function checkAsset(root, asset, extension, at, errors) {
+  const subdirectory = ["svg", "pdf"].includes(extension) ? "generated" : "tikz";
+  const expected = new RegExp("^" + LIBRARY_DIR + "/figures/" + subdirectory + "/[a-zA-Z0-9_]+\\." + extension + "$");
+  if (typeof asset !== "string" || !expected.test(asset)) {
+    errors.push(issue("figure_path", at, "Expected a repository-relative " + extension + " file under figures/" + subdirectory));
+    return;
+  }
+  try {
+    const absolute = realpathSync(path.resolve(root, asset));
+    const relative = path.relative(realpathSync(root), absolute);
+    if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative) ||
+        !statSync(absolute).isFile() || !statSync(absolute).size) {
+      throw new Error("File must be nonempty and inside the repository");
+    }
+  } catch {
+    errors.push(issue("figure_file", at, "Missing, empty or out-of-repository asset: " + asset));
+  }
+}
+
+function validBounds(parameter) {
+  const { minimum = -Infinity, maximum = Infinity,
+    exclusiveMinimum = -Infinity, exclusiveMaximum = Infinity } = parameter;
+  if (parameter.type === "integer") {
+    return Math.max(Math.ceil(minimum), Math.floor(exclusiveMinimum) + 1) <=
+      Math.min(Math.floor(maximum), Math.ceil(exclusiveMaximum) - 1);
+  }
+  const low = Math.max(minimum, exclusiveMinimum);
+  const high = Math.min(maximum, exclusiveMaximum);
+  return low < high || (low === high && low > exclusiveMinimum && high < exclusiveMaximum);
+}
+
+function validateDefinition(definition, key, errors, root) {
+  const at = "/reinforcements/" + key;
+  if (definition.name !== key) errors.push(issue("name_mismatch", at, "The entry key must match its name"));
+  const names = new Set();
+  for (const [index, parameter] of [...definition.parameters, ...(definition.derived_parameters ?? [])].entries()) {
+    const inputCount = definition.parameters.length;
+    const field = index < inputCount ? "/parameters/" + index : "/derived_parameters/" + (index - inputCount);
+    const location = at + field;
+    if (names.has(parameter.name)) errors.push(issue("duplicate_parameter", location, "Duplicate parameter: " + parameter.name));
+    names.add(parameter.name);
+    if (BOUND_KEYS.some(bound => Object.hasOwn(parameter, bound)) && !validBounds(parameter)) {
+      errors.push(issue("parameter_bounds", location, "Bounds admit no value of the declared type"));
+    }
+  }
+  try {
+    makeAjv().compile(instanceSchema(definition));
+  } catch (error) {
+    errors.push(issue("instance_schema", at, error.message));
+  }
+  for (const [name, figure] of Object.entries(definition.reference_system.figures)) {
+    const location = at + "/reference_system/figures/" + name;
+    checkAsset(root, figure.path, "svg", location + "/path", errors);
+    checkAsset(root, figure.pdf_path, "pdf", location + "/pdf_path", errors);
+    checkAsset(root, figure.source_path, "tex", location + "/source_path", errors);
+    for (const [index, source] of (figure.supporting_sources ?? []).entries()) {
+      const extension = path.extname(source).slice(1);
+      const field = location + "/supporting_sources/" + index;
+      if (extension === "tex" || extension === "py") checkAsset(root, source, extension, field, errors);
+      else errors.push(issue("figure_path", field, "Expected a TikZ or Python supporting source"));
+    }
+  }
+}
+
+export function readReinforcementLibrary(root = REPOSITORY_ROOT) {
+  return readJson(root, LIBRARY_DIR + "/reinforcement_library.json");
+}
+
+export function validateReinforcementLibrary(library, root = REPOSITORY_ROOT) {
+  const ajv = makeAjv();
+  const metadataSchema = readJson(root, "metadata.schema.json");
+  const schema = readJson(root, LIBRARY_DIR + "/reinforcement_library.schema.json");
+  const standard = readJson(root, LIBRARY_DIR + "/reinforcement_figure_design_standard.json");
+  const metadata = ajv.compile(metadataSchema);
+  const validate = ajv.compile(schema);
+  const errors = [];
+  if (!metadata(schema.metadata)) errors.push(...schemaIssues(metadata.errors, "/library_schema/metadata"));
+  if (!metadata(standard.metadata)) errors.push(...schemaIssues(metadata.errors, "/figure_standard/metadata"));
+  if (!validate(library)) return { valid: false, errors: [...errors, ...schemaIssues(validate.errors)] };
+
+  if (library.version !== library.metadata.version) {
+    errors.push(issue("version_mismatch", "/version", "Library version must match metadata.version"));
+  }
+  const ids = new Set();
+  const pattern = library.global_conventions.reinforcement_type_identifier_pattern;
+  if (pattern !== TYPE_ID_PATTERN.source) {
+    errors.push(issue("identifier_pattern", "/global_conventions", "Expected the declared reinforcement identifier pattern"));
+  }
+  for (const [key, definition] of Object.entries(library.reinforcements)) {
+    if (ids.has(definition.reinforcement_type_id)) {
+      errors.push(issue("duplicate_identifier", "/reinforcements/" + key, "Duplicate reinforcement type identifier"));
+    }
+    ids.add(definition.reinforcement_type_id);
+    validateDefinition(definition, key, errors, root);
+  }
+  checkAsset(root, standard.tikz_implementation?.shared_style_path, "tex", "/figure_standard/shared_style_path", errors);
+  return { valid: errors.length === 0, errors };
+}
+
+// Compare decimal sums without rounding a touching interval into an overlap.
+// Inputs are the decimal representations of finite JSON numbers.
+function compareSums(left, right) {
+  const terms = [...left, ...right].map(value => {
+    const [digits, exponent = "0"] = value.toString().split("e");
+    const [whole, fraction = ""] = digits.split(".");
+    return { coefficient: BigInt(whole + fraction), power: Number(exponent) - fraction.length };
+  });
+  const power = Math.min(...terms.map(term => term.power));
+  const balance = terms.reduce((sum, term, index) => {
+    const scaled = term.coefficient * 10n ** BigInt(term.power - power);
+    return index < left.length ? sum + scaled : sum - scaled;
+  }, 0n);
+  return balance < 0n ? -1 : balance > 0n ? 1 : 0;
+}
+
+function checkUnbondedSegments(segments, length, startRadius, endRadius, errors) {
+  const intervals = segments.map((segment, index) => ({ ...segment, index }));
+  intervals.sort((a, b) => a.start_distance - b.start_distance);
+  for (const [position, interval] of intervals.entries()) {
+    const at = "/unbonded_segments/" + interval.index;
+    const { start_distance: start, unbonded_length: extent } = interval;
+    if (start < startRadius || compareSums([start, extent, endRadius], [length]) > 0) {
+      errors.push(issue("unbonded_bounds", at, "Interval must lie within the straight longitudinal portion"));
+    }
+    const previous = intervals[position - 1];
+    if (previous && compareSums([previous.start_distance, previous.unbonded_length], [start]) > 0) {
+      errors.push(issue("unbonded_overlap", at, "Unbonded intervals must have disjoint interiors"));
+    }
+  }
+}
+
+function resolveBarSection(parameters, barDesignations, errors) {
+  const { bar_designation: designation, bar_nominal_diameter: diameter, bar_nominal_area: area } = parameters;
+  if (designation !== undefined) {
+    const entry = barDesignations?.get(designation);
+    if (!entry) {
+      errors.push(issue("unresolved_designation", "/bar_designation", "No authoritative entry for " + designation));
+    } else if (diameter !== entry.bar_nominal_diameter || area !== entry.bar_nominal_area) {
+      errors.push(issue("designation_mismatch", "/bar_designation", "Nominal diameter and area must match the designation entry"));
+    }
+    return { diameter, area };
+  }
+  return {
+    diameter: diameter ?? Math.sqrt(area) * (2 / Math.sqrt(Math.PI)),
+    area: area ?? Math.PI / 4 * diameter ** 2,
+  };
+}
+
+function validateLongitudinalBarLayer(parameters, { barDesignations } = {}) {
+  const errors = [];
+  const { diameter, area } = resolveBarSection(parameters, barDesignations, errors);
+  const { bar_count: count, bar_spacing: spacing, bar_length: length, rebar_bent: bent,
+    bend_location: location, bend_radius: radius, bend_length: leg, unbonded_segments: segments = [] } = parameters;
+  const startBend = bent && (location === "start" || location === "both");
+  const endBend = bent && (location === "end" || location === "both");
+  const ends = Number(startBend) + Number(endBend);
+  const mitered = bent && radius === undefined;
+
+  if (count > 1 && spacing <= diameter) {
+    errors.push(issue("bar_spacing", "/bar_spacing", "Bar spacing must exceed the nominal diameter"));
+  }
+  if (radius !== undefined) {
+    if (radius <= diameter / 2 || radius > leg || ends * radius > length) {
+      errors.push(issue("bend_radius", "/bend_radius", "Radius must exceed half the diameter, fit the leg and fit both longitudinal reference ends"));
+    }
+  }
+  if (mitered && leg < diameter / 2) {
+    errors.push(issue("miter_leg", "/bend_length", "Mitered leg length must be at least half the diameter"));
+  }
+  if ((ends === 2 && length <= diameter) || (mitered && ends === 1 && length < diameter / 2)) {
+    errors.push(issue("bar_length", "/bar_length", "Longitudinal length does not satisfy the applicable bend limit"));
+  }
+  checkUnbondedSegments(segments, length, startBend ? radius ?? 0 : 0, endBend ? radius ?? 0 : 0, errors);
+
+  const developed = bent ? length + ends * (leg - (2 - Math.PI / 2) * (radius ?? 0)) : length;
+  const derived = {
+    number_of_bent_ends: ends,
+    total_nominal_area: count * area,
+    layer_width: count > 1 ? diameter + (count - 1) * spacing : diameter,
+    ...(count > 1 ? { clear_spacing: spacing - diameter } : {}),
+    developed_bar_length: developed,
+    layer_geometric_volume: count * developed * (Math.PI / 4 * diameter ** 2),
+  };
+  for (const [name, value] of Object.entries(derived)) {
+    if (!Number.isFinite(value)) errors.push(issue("nonfinite_derived", "/" + name, "Derived value is not finite"));
+  }
+  if (!Number.isFinite(diameter) || diameter <= 0 || !Number.isFinite(area) || area <= 0) {
+    errors.push(issue("section_range", "/bar_nominal_diameter", "Resolved nominal dimensions must be finite and positive"));
+  }
+  if (errors.length) return { valid: false, errors };
+  return {
+    valid: true,
+    errors,
+    resolved_parameters: { ...parameters, bar_nominal_diameter: diameter, bar_nominal_area: area,
+      unbonded_segments: segments },
+    derived_parameters: derived,
+    idealized_derived_parameters: mitered ? ["developed_bar_length", "layer_geometric_volume"] : [],
+  };
+}
+
+/** Resolve one exact type/version. Inputs are never modified. */
+export function validateReinforcementInstance(library, typeId, version, parameters, options) {
+  const definition = Object.values(library.reinforcements).find(
+    entry => entry.reinforcement_type_id === typeId && entry.version === version);
+  if (!definition) {
+    return { valid: false, errors: [issue("unresolved_type", "/reinforcement_type_id", "Unknown reinforcement type/version")] };
+  }
+  const validate = makeAjv().compile(instanceSchema(definition));
+  if (!validate(parameters)) return { valid: false, errors: schemaIssues(validate.errors) };
+  if (definition.name === "longitudinal_bar_layer") return validateLongitudinalBarLayer(parameters, options);
+  return { valid: false, errors: [issue("unsupported_type", "/reinforcement_type_id", "No semantic validator for the resolved type")] };
+}

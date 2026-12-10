@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - libraries/geometry/**
+      - libraries/reinforcements/**
       - metadata.schema.json
       - scripts/**
       - tests/**
@@ -44,3 +45,5 @@ jobs:
           git update-ref refs/remotes/origin/main "$BASELINE_SHA"
       - run: npm run validate:geometry
       - run: npm run test:geometry
+      - run: npm run validate:reinforcement
+      - run: npm run test:reinforcement
