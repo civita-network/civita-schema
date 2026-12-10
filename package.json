@@ -6,7 +6,9 @@
   },
   "scripts": {
     "validate:geometry": "node scripts/validate_geometry_library.mjs --strict",
-    "test:geometry": "node --test tests/geometry_library_validation.test.mjs tests/standard_geometry_library.test.mjs tests/standard_geometry_library_refinements.test.mjs"
+    "test:geometry": "node --test tests/geometry_library_validation.test.mjs tests/standard_geometry_library.test.mjs tests/standard_geometry_library_refinements.test.mjs",
+    "validate:reinforcement": "node scripts/validate_reinforcement_library.mjs",
+    "test:reinforcement": "node --test tests/reinforcement_library_validation.test.mjs"
   },
   "devDependencies": {
     "ajv": "8.20.0",
