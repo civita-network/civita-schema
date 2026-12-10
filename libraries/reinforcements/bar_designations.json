@@ -1,0 +1,606 @@
+{
+  "metadata": {
+    "id": "civita.common.bar_designations",
+    "title": "CIVITA Standard Bar Designations",
+    "description": "Source-attributed nominal reinforcing bar designations and dimensions for shared CIVITA reinforcement parametrizations.",
+    "type": "vocabulary",
+    "version": "1.0.0",
+    "status": "draft",
+    "repository": "https://github.com/civita-network/civita-schema"
+  },
+  "units": {
+    "bar_nominal_diameter": "mm",
+    "bar_nominal_area": "mm2"
+  },
+  "conventions": {
+    "identifier": "Use the entry key as bar_designation. The displayed designation belongs to the source edition and jurisdiction. The metric_designation, where present, belongs to the ASTM SI designation system.",
+    "nominal_dimensions": "Use the published nominal diameter and nominal area independently. The area may differ from the circular area calculated from the published diameter.",
+    "provenance": "Resolve source_id to the standard, edition, jurisdiction and table reference in sources. Equal dimensions do not make designations interchangeable across standards.",
+    "scope": "A designation resolves nominal geometry only. Steel grade, product conformity and engineering applicability are separate."
+  },
+  "sources": {
+    "astm_a615_a615m_2016": {
+      "organization": "ASTM International",
+      "standard": "ASTM A615/A615M",
+      "edition": "A615/A615M-16",
+      "jurisdiction": "US",
+      "locator": "Table 1, SI columns",
+      "standard_url": "https://store.astm.org/a0615_a0615m-16.html",
+      "table_url": "https://avadocuments2026.com/preview/astm-a615-a615m-16.pdf#page=2",
+      "notes": "The paired US customary and SI designations are from the same table. Both CIVITA dimensions come directly from the SI columns."
+    },
+    "bs_4449_2005_a2_2009": {
+      "organization": "British Standards Institution",
+      "standard": "BS 4449",
+      "edition": "BS 4449:2005+A2:2009",
+      "jurisdiction": "GB",
+      "locator": "Table 7 and its footnote",
+      "table_url": "https://regbar.com/wp-content/uploads/2019/09/BS-4449-2005A2-2009.pdf#page=14",
+      "notes": "This entry set is edition-specific and does not establish a generic EN designation."
+    },
+    "gb_1499_2_2024": {
+      "organization": "State Administration for Market Regulation and Standardization Administration of China",
+      "standard": "GB 1499.2",
+      "edition": "GB 1499.2-2024",
+      "jurisdiction": "CN",
+      "locator": "Clause 5.2, Table 2",
+      "standard_url": "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=B54C4769E4CA87CFF4F0E6D00C20AFF8",
+      "table_url": "https://www.fjsec.com/upload/content/file/2025/20250909092612_4638.pdf#page=7"
+    },
+    "jis_g_3112_2020": {
+      "organization": "Japanese Industrial Standards Committee",
+      "standard": "JIS G 3112",
+      "edition": "JIS G 3112:2020",
+      "jurisdiction": "JP",
+      "locator": "Clause 8.2.2, Table 4",
+      "table_url": "https://nbsteel.vn/uploads/images/document/jis-g-3112-2020-van-fd1d7342-be2f-465c-ad82-747d4d632441.PDF#page=11"
+    },
+    "csa_g30_18_2021": {
+      "organization": "CSA Group",
+      "standard": "CSA G30.18",
+      "edition": "CSA G30.18:21",
+      "jurisdiction": "CA",
+      "locator": "Ontario Ministry of Transportation Structural Manual, December 2025 external-review draft, Design Aid 3.1.1, Properties of Reinforcing Steel Bars",
+      "table_url": "https://tcp.mto.gov.on.ca/sites/default/files/2025-11/Draft%20Structural%20Manual%20Dec%202025%20-%20For%20External%20Review-part-2.pdf#page=168",
+      "corroborating_urls": [
+        "https://www.cbsa-asfc.gc.ca/sima-lmsi/i-e/rb52024/rb52024-fd-eng.pdf#page=8",
+        "https://cdn-v2.icc-es.org/wp-content/uploads/report-directory/ESR-3298.pdf#page=23"
+      ],
+      "notes": "The Ontario table is the public transcription source for diameter and area. CBSA paragraphs 31–32 explicitly identify the standard edition and corroborate all eight diameters. ICC-ES ESR-3298 corroborates both dimensions for 10M through 35M. These are secondary verification sources."
+    },
+    "as_nzs_4671_2019_au": {
+      "organization": "Standards Australia and Standards New Zealand",
+      "standard": "AS/NZS 4671",
+      "edition": "AS/NZS 4671:2019",
+      "jurisdiction": "AU",
+      "locator": "Clause 7.3.1, Table 7.5(A)",
+      "table_url": "https://www.industry.gov.au/sites/default/files/adc/public-record/2025-01/attachment_col-c-1.1_-_as_nzs_4671_2019_-_public_record.pdf#page=20",
+      "notes": "The table is scoped to commonly available sizes and specified grade and ductility classes in this jurisdiction. A size entry does not imply a grade or substitute for product certification."
+    },
+    "as_nzs_4671_2019_nz": {
+      "organization": "Standards Australia and Standards New Zealand",
+      "standard": "AS/NZS 4671",
+      "edition": "AS/NZS 4671:2019",
+      "jurisdiction": "NZ",
+      "locator": "Clause 7.3.1, Table 7.5(B)",
+      "table_url": "https://www.industry.gov.au/sites/default/files/adc/public-record/2025-01/attachment_col-c-1.1_-_as_nzs_4671_2019_-_public_record.pdf#page=20",
+      "notes": "The table is scoped to commonly available sizes and specified grade and ductility classes in this jurisdiction. A size entry does not imply a grade or substitute for product certification."
+    }
+  },
+  "entries": {
+    "astm_a615_a615m_2016_3": {
+      "designation": "#3",
+      "bar_nominal_diameter": 9.5,
+      "bar_nominal_area": 71,
+      "source_id": "astm_a615_a615m_2016",
+      "metric_designation": "#10"
+    },
+    "astm_a615_a615m_2016_4": {
+      "designation": "#4",
+      "bar_nominal_diameter": 12.7,
+      "bar_nominal_area": 129,
+      "source_id": "astm_a615_a615m_2016",
+      "metric_designation": "#13"
+    },
+    "astm_a615_a615m_2016_5": {
+      "designation": "#5",
+      "bar_nominal_diameter": 15.9,
+      "bar_nominal_area": 199,
+      "source_id": "astm_a615_a615m_2016",
+      "metric_designation": "#16"
+    },
+    "astm_a615_a615m_2016_6": {
+      "designation": "#6",
+      "bar_nominal_diameter": 19.1,
+      "bar_nominal_area": 284,
+      "source_id": "astm_a615_a615m_2016",
+      "metric_designation": "#19"
+    },
+    "astm_a615_a615m_2016_7": {
+      "designation": "#7",
+      "bar_nominal_diameter": 22.2,
+      "bar_nominal_area": 387,
+      "source_id": "astm_a615_a615m_2016",
+      "metric_designation": "#22"
+    },
+    "astm_a615_a615m_2016_8": {
+      "designation": "#8",
+      "bar_nominal_diameter": 25.4,
+      "bar_nominal_area": 510,
+      "source_id": "astm_a615_a615m_2016",
+      "metric_designation": "#25"
+    },
+    "astm_a615_a615m_2016_9": {
+      "designation": "#9",
+      "bar_nominal_diameter": 28.7,
+      "bar_nominal_area": 645,
+      "source_id": "astm_a615_a615m_2016",
+      "metric_designation": "#29"
+    },
+    "astm_a615_a615m_2016_10": {
+      "designation": "#10",
+      "bar_nominal_diameter": 32.3,
+      "bar_nominal_area": 819,
+      "source_id": "astm_a615_a615m_2016",
+      "metric_designation": "#32"
+    },
+    "astm_a615_a615m_2016_11": {
+      "designation": "#11",
+      "bar_nominal_diameter": 35.8,
+      "bar_nominal_area": 1006,
+      "source_id": "astm_a615_a615m_2016",
+      "metric_designation": "#36"
+    },
+    "astm_a615_a615m_2016_14": {
+      "designation": "#14",
+      "bar_nominal_diameter": 43.0,
+      "bar_nominal_area": 1452,
+      "source_id": "astm_a615_a615m_2016",
+      "metric_designation": "#43"
+    },
+    "astm_a615_a615m_2016_18": {
+      "designation": "#18",
+      "bar_nominal_diameter": 57.3,
+      "bar_nominal_area": 2581,
+      "source_id": "astm_a615_a615m_2016",
+      "metric_designation": "#57"
+    },
+    "astm_a615_a615m_2016_20": {
+      "designation": "#20",
+      "bar_nominal_diameter": 63.5,
+      "bar_nominal_area": 3167,
+      "source_id": "astm_a615_a615m_2016",
+      "metric_designation": "#64",
+      "notes": "Refer to Note 2 of this edition for the applicability of this bar size."
+    },
+    "bs_4449_2005_a2_2009_6": {
+      "designation": "6",
+      "bar_nominal_diameter": 6,
+      "bar_nominal_area": 28.3,
+      "source_id": "bs_4449_2005_a2_2009",
+      "notes": "The table identifies this as a preferred diameter for manufacturing welded fabric. Consult Clause 7.3.1 for product-specific applicability."
+    },
+    "bs_4449_2005_a2_2009_7": {
+      "designation": "7",
+      "bar_nominal_diameter": 7,
+      "bar_nominal_area": 38.5,
+      "source_id": "bs_4449_2005_a2_2009",
+      "notes": "The table identifies this as a preferred diameter for manufacturing welded fabric. Consult Clause 7.3.1 for product-specific applicability."
+    },
+    "bs_4449_2005_a2_2009_8": {
+      "designation": "8",
+      "bar_nominal_diameter": 8,
+      "bar_nominal_area": 50.3,
+      "source_id": "bs_4449_2005_a2_2009"
+    },
+    "bs_4449_2005_a2_2009_9": {
+      "designation": "9",
+      "bar_nominal_diameter": 9,
+      "bar_nominal_area": 63.6,
+      "source_id": "bs_4449_2005_a2_2009",
+      "notes": "The table identifies this as a preferred diameter for manufacturing welded fabric. Consult Clause 7.3.1 for product-specific applicability."
+    },
+    "bs_4449_2005_a2_2009_10": {
+      "designation": "10",
+      "bar_nominal_diameter": 10,
+      "bar_nominal_area": 78.5,
+      "source_id": "bs_4449_2005_a2_2009"
+    },
+    "bs_4449_2005_a2_2009_12": {
+      "designation": "12",
+      "bar_nominal_diameter": 12,
+      "bar_nominal_area": 113,
+      "source_id": "bs_4449_2005_a2_2009"
+    },
+    "bs_4449_2005_a2_2009_16": {
+      "designation": "16",
+      "bar_nominal_diameter": 16,
+      "bar_nominal_area": 201,
+      "source_id": "bs_4449_2005_a2_2009"
+    },
+    "bs_4449_2005_a2_2009_20": {
+      "designation": "20",
+      "bar_nominal_diameter": 20,
+      "bar_nominal_area": 314,
+      "source_id": "bs_4449_2005_a2_2009"
+    },
+    "bs_4449_2005_a2_2009_25": {
+      "designation": "25",
+      "bar_nominal_diameter": 25,
+      "bar_nominal_area": 491,
+      "source_id": "bs_4449_2005_a2_2009"
+    },
+    "bs_4449_2005_a2_2009_32": {
+      "designation": "32",
+      "bar_nominal_diameter": 32,
+      "bar_nominal_area": 804,
+      "source_id": "bs_4449_2005_a2_2009"
+    },
+    "bs_4449_2005_a2_2009_40": {
+      "designation": "40",
+      "bar_nominal_diameter": 40,
+      "bar_nominal_area": 1257,
+      "source_id": "bs_4449_2005_a2_2009"
+    },
+    "bs_4449_2005_a2_2009_50": {
+      "designation": "50",
+      "bar_nominal_diameter": 50,
+      "bar_nominal_area": 1963,
+      "source_id": "bs_4449_2005_a2_2009"
+    },
+    "gb_1499_2_2024_6": {
+      "designation": "6",
+      "bar_nominal_diameter": 6,
+      "bar_nominal_area": 28.27,
+      "source_id": "gb_1499_2_2024"
+    },
+    "gb_1499_2_2024_8": {
+      "designation": "8",
+      "bar_nominal_diameter": 8,
+      "bar_nominal_area": 50.27,
+      "source_id": "gb_1499_2_2024"
+    },
+    "gb_1499_2_2024_10": {
+      "designation": "10",
+      "bar_nominal_diameter": 10,
+      "bar_nominal_area": 78.54,
+      "source_id": "gb_1499_2_2024"
+    },
+    "gb_1499_2_2024_12": {
+      "designation": "12",
+      "bar_nominal_diameter": 12,
+      "bar_nominal_area": 113.1,
+      "source_id": "gb_1499_2_2024"
+    },
+    "gb_1499_2_2024_14": {
+      "designation": "14",
+      "bar_nominal_diameter": 14,
+      "bar_nominal_area": 153.9,
+      "source_id": "gb_1499_2_2024"
+    },
+    "gb_1499_2_2024_16": {
+      "designation": "16",
+      "bar_nominal_diameter": 16,
+      "bar_nominal_area": 201.1,
+      "source_id": "gb_1499_2_2024"
+    },
+    "gb_1499_2_2024_18": {
+      "designation": "18",
+      "bar_nominal_diameter": 18,
+      "bar_nominal_area": 254.5,
+      "source_id": "gb_1499_2_2024"
+    },
+    "gb_1499_2_2024_20": {
+      "designation": "20",
+      "bar_nominal_diameter": 20,
+      "bar_nominal_area": 314.2,
+      "source_id": "gb_1499_2_2024"
+    },
+    "gb_1499_2_2024_22": {
+      "designation": "22",
+      "bar_nominal_diameter": 22,
+      "bar_nominal_area": 380.1,
+      "source_id": "gb_1499_2_2024"
+    },
+    "gb_1499_2_2024_25": {
+      "designation": "25",
+      "bar_nominal_diameter": 25,
+      "bar_nominal_area": 490.9,
+      "source_id": "gb_1499_2_2024"
+    },
+    "gb_1499_2_2024_28": {
+      "designation": "28",
+      "bar_nominal_diameter": 28,
+      "bar_nominal_area": 615.8,
+      "source_id": "gb_1499_2_2024"
+    },
+    "gb_1499_2_2024_32": {
+      "designation": "32",
+      "bar_nominal_diameter": 32,
+      "bar_nominal_area": 804.2,
+      "source_id": "gb_1499_2_2024"
+    },
+    "gb_1499_2_2024_36": {
+      "designation": "36",
+      "bar_nominal_diameter": 36,
+      "bar_nominal_area": 1018,
+      "source_id": "gb_1499_2_2024"
+    },
+    "gb_1499_2_2024_40": {
+      "designation": "40",
+      "bar_nominal_diameter": 40,
+      "bar_nominal_area": 1257,
+      "source_id": "gb_1499_2_2024"
+    },
+    "gb_1499_2_2024_50": {
+      "designation": "50",
+      "bar_nominal_diameter": 50,
+      "bar_nominal_area": 1964,
+      "source_id": "gb_1499_2_2024"
+    },
+    "jis_g_3112_2020_d4": {
+      "designation": "D4",
+      "bar_nominal_diameter": 4.23,
+      "bar_nominal_area": 14.05,
+      "source_id": "jis_g_3112_2020"
+    },
+    "jis_g_3112_2020_d5": {
+      "designation": "D5",
+      "bar_nominal_diameter": 5.29,
+      "bar_nominal_area": 21.98,
+      "source_id": "jis_g_3112_2020"
+    },
+    "jis_g_3112_2020_d6": {
+      "designation": "D6",
+      "bar_nominal_diameter": 6.35,
+      "bar_nominal_area": 31.67,
+      "source_id": "jis_g_3112_2020"
+    },
+    "jis_g_3112_2020_d8": {
+      "designation": "D8",
+      "bar_nominal_diameter": 7.94,
+      "bar_nominal_area": 49.51,
+      "source_id": "jis_g_3112_2020"
+    },
+    "jis_g_3112_2020_d10": {
+      "designation": "D10",
+      "bar_nominal_diameter": 9.53,
+      "bar_nominal_area": 71.33,
+      "source_id": "jis_g_3112_2020"
+    },
+    "jis_g_3112_2020_d13": {
+      "designation": "D13",
+      "bar_nominal_diameter": 12.7,
+      "bar_nominal_area": 126.7,
+      "source_id": "jis_g_3112_2020"
+    },
+    "jis_g_3112_2020_d16": {
+      "designation": "D16",
+      "bar_nominal_diameter": 15.9,
+      "bar_nominal_area": 198.6,
+      "source_id": "jis_g_3112_2020"
+    },
+    "jis_g_3112_2020_d19": {
+      "designation": "D19",
+      "bar_nominal_diameter": 19.1,
+      "bar_nominal_area": 286.5,
+      "source_id": "jis_g_3112_2020"
+    },
+    "jis_g_3112_2020_d22": {
+      "designation": "D22",
+      "bar_nominal_diameter": 22.2,
+      "bar_nominal_area": 387.1,
+      "source_id": "jis_g_3112_2020"
+    },
+    "jis_g_3112_2020_d25": {
+      "designation": "D25",
+      "bar_nominal_diameter": 25.4,
+      "bar_nominal_area": 506.7,
+      "source_id": "jis_g_3112_2020"
+    },
+    "jis_g_3112_2020_d29": {
+      "designation": "D29",
+      "bar_nominal_diameter": 28.6,
+      "bar_nominal_area": 642.4,
+      "source_id": "jis_g_3112_2020"
+    },
+    "jis_g_3112_2020_d32": {
+      "designation": "D32",
+      "bar_nominal_diameter": 31.8,
+      "bar_nominal_area": 794.2,
+      "source_id": "jis_g_3112_2020"
+    },
+    "jis_g_3112_2020_d35": {
+      "designation": "D35",
+      "bar_nominal_diameter": 34.9,
+      "bar_nominal_area": 956.6,
+      "source_id": "jis_g_3112_2020"
+    },
+    "jis_g_3112_2020_d38": {
+      "designation": "D38",
+      "bar_nominal_diameter": 38.1,
+      "bar_nominal_area": 1140,
+      "source_id": "jis_g_3112_2020"
+    },
+    "jis_g_3112_2020_d41": {
+      "designation": "D41",
+      "bar_nominal_diameter": 41.3,
+      "bar_nominal_area": 1340,
+      "source_id": "jis_g_3112_2020"
+    },
+    "jis_g_3112_2020_d51": {
+      "designation": "D51",
+      "bar_nominal_diameter": 50.8,
+      "bar_nominal_area": 2027,
+      "source_id": "jis_g_3112_2020"
+    },
+    "csa_g30_18_2021_10m": {
+      "designation": "10M",
+      "bar_nominal_diameter": 11.3,
+      "bar_nominal_area": 100,
+      "source_id": "csa_g30_18_2021"
+    },
+    "csa_g30_18_2021_15m": {
+      "designation": "15M",
+      "bar_nominal_diameter": 16.0,
+      "bar_nominal_area": 200,
+      "source_id": "csa_g30_18_2021"
+    },
+    "csa_g30_18_2021_20m": {
+      "designation": "20M",
+      "bar_nominal_diameter": 19.5,
+      "bar_nominal_area": 300,
+      "source_id": "csa_g30_18_2021"
+    },
+    "csa_g30_18_2021_25m": {
+      "designation": "25M",
+      "bar_nominal_diameter": 25.2,
+      "bar_nominal_area": 500,
+      "source_id": "csa_g30_18_2021"
+    },
+    "csa_g30_18_2021_30m": {
+      "designation": "30M",
+      "bar_nominal_diameter": 29.9,
+      "bar_nominal_area": 700,
+      "source_id": "csa_g30_18_2021"
+    },
+    "csa_g30_18_2021_35m": {
+      "designation": "35M",
+      "bar_nominal_diameter": 35.7,
+      "bar_nominal_area": 1000,
+      "source_id": "csa_g30_18_2021"
+    },
+    "csa_g30_18_2021_45m": {
+      "designation": "45M",
+      "bar_nominal_diameter": 43.7,
+      "bar_nominal_area": 1500,
+      "source_id": "csa_g30_18_2021"
+    },
+    "csa_g30_18_2021_55m": {
+      "designation": "55M",
+      "bar_nominal_diameter": 56.4,
+      "bar_nominal_area": 2500,
+      "source_id": "csa_g30_18_2021"
+    },
+    "as_nzs_4671_2019_au_10": {
+      "designation": "10",
+      "bar_nominal_diameter": 10,
+      "bar_nominal_area": 78.5,
+      "source_id": "as_nzs_4671_2019_au"
+    },
+    "as_nzs_4671_2019_au_12": {
+      "designation": "12",
+      "bar_nominal_diameter": 12,
+      "bar_nominal_area": 113,
+      "source_id": "as_nzs_4671_2019_au"
+    },
+    "as_nzs_4671_2019_au_16": {
+      "designation": "16",
+      "bar_nominal_diameter": 16,
+      "bar_nominal_area": 201,
+      "source_id": "as_nzs_4671_2019_au"
+    },
+    "as_nzs_4671_2019_au_20": {
+      "designation": "20",
+      "bar_nominal_diameter": 20,
+      "bar_nominal_area": 314,
+      "source_id": "as_nzs_4671_2019_au"
+    },
+    "as_nzs_4671_2019_au_24": {
+      "designation": "24",
+      "bar_nominal_diameter": 24,
+      "bar_nominal_area": 452,
+      "source_id": "as_nzs_4671_2019_au"
+    },
+    "as_nzs_4671_2019_au_28": {
+      "designation": "28",
+      "bar_nominal_diameter": 28,
+      "bar_nominal_area": 616,
+      "source_id": "as_nzs_4671_2019_au"
+    },
+    "as_nzs_4671_2019_au_32": {
+      "designation": "32",
+      "bar_nominal_diameter": 32,
+      "bar_nominal_area": 804,
+      "source_id": "as_nzs_4671_2019_au"
+    },
+    "as_nzs_4671_2019_au_36": {
+      "designation": "36",
+      "bar_nominal_diameter": 36,
+      "bar_nominal_area": 1020,
+      "source_id": "as_nzs_4671_2019_au"
+    },
+    "as_nzs_4671_2019_au_40": {
+      "designation": "40",
+      "bar_nominal_diameter": 40,
+      "bar_nominal_area": 1260,
+      "source_id": "as_nzs_4671_2019_au"
+    },
+    "as_nzs_4671_2019_au_50": {
+      "designation": "50",
+      "bar_nominal_diameter": 50,
+      "bar_nominal_area": 1960,
+      "source_id": "as_nzs_4671_2019_au"
+    },
+    "as_nzs_4671_2019_nz_6": {
+      "designation": "6",
+      "bar_nominal_diameter": 6,
+      "bar_nominal_area": 28.3,
+      "source_id": "as_nzs_4671_2019_nz"
+    },
+    "as_nzs_4671_2019_nz_8": {
+      "designation": "8",
+      "bar_nominal_diameter": 8,
+      "bar_nominal_area": 50.3,
+      "source_id": "as_nzs_4671_2019_nz"
+    },
+    "as_nzs_4671_2019_nz_10": {
+      "designation": "10",
+      "bar_nominal_diameter": 10,
+      "bar_nominal_area": 78.5,
+      "source_id": "as_nzs_4671_2019_nz"
+    },
+    "as_nzs_4671_2019_nz_12": {
+      "designation": "12",
+      "bar_nominal_diameter": 12,
+      "bar_nominal_area": 113,
+      "source_id": "as_nzs_4671_2019_nz"
+    },
+    "as_nzs_4671_2019_nz_16": {
+      "designation": "16",
+      "bar_nominal_diameter": 16,
+      "bar_nominal_area": 201,
+      "source_id": "as_nzs_4671_2019_nz"
+    },
+    "as_nzs_4671_2019_nz_20": {
+      "designation": "20",
+      "bar_nominal_diameter": 20,
+      "bar_nominal_area": 314,
+      "source_id": "as_nzs_4671_2019_nz"
+    },
+    "as_nzs_4671_2019_nz_25": {
+      "designation": "25",
+      "bar_nominal_diameter": 25,
+      "bar_nominal_area": 491,
+      "source_id": "as_nzs_4671_2019_nz"
+    },
+    "as_nzs_4671_2019_nz_32": {
+      "designation": "32",
+      "bar_nominal_diameter": 32,
+      "bar_nominal_area": 804,
+      "source_id": "as_nzs_4671_2019_nz"
+    },
+    "as_nzs_4671_2019_nz_40": {
+      "designation": "40",
+      "bar_nominal_diameter": 40,
+      "bar_nominal_area": 1260,
+      "source_id": "as_nzs_4671_2019_nz"
+    },
+    "as_nzs_4671_2019_nz_50": {
+      "designation": "50",
+      "bar_nominal_diameter": 50,
+      "bar_nominal_area": 1960,
+      "source_id": "as_nzs_4671_2019_nz"
+    }
+  }
+}
