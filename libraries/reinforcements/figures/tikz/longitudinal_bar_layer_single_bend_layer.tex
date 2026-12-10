@@ -1,0 +1,162 @@
+% CIVITA longitudinal_bar_layer. Layer with a 90-degree bend at the reference start only.
+% Regenerate vector projection paths with python build_bar_paths.py --bend-location start.
+% Build with pdflatex, then convert using pdftocairo -svg.
+\documentclass[border=1pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{tikz}
+\input{civita_geometry_style.tex}
+\input{single_bend_bar_paths.tex}
+\pdfmapfile{+lm.map}
+\pdfinfoomitdate=1
+\definecolor{CivitaBar}{HTML}{263D4C}
+\definecolor{CivitaUnbonded}{HTML}{A05A16}
+\tikzset{
+  civita/host/.style={draw=CivitaConstruction,line width=.35pt,dash pattern=on 2pt off 2pt},
+  civita/far host/.style={civita/host,draw=CivitaConstruction!55!white},
+  civita/bar/.style={draw=CivitaBar,fill=CivitaBar!16!white,line width=.7pt},
+  civita/bar tip/.style={civita/bar,fill=CivitaBar!28!white},
+  civita/bond dimension/.style={civita/dimension,draw=CivitaUnbonded},
+  civita/bond extension/.style={civita/dimension extension,draw=CivitaUnbonded},
+}
+\newcommand{\HostPoints}{%
+  \coordinate (host-o) at (0,0,0);
+  \coordinate (host-x) at (\HostLength,0,0);
+  \coordinate (host-y) at (0,\HostThickness,0);
+  \coordinate (host-z) at (0,0,\HostDepth);
+  \coordinate (host-xy) at (\HostLength,\HostThickness,0);
+  \coordinate (host-xz) at (\HostLength,0,\HostDepth);
+  \coordinate (host-yz) at (0,\HostThickness,\HostDepth);
+  \coordinate (host-xyz) at (\HostLength,\HostThickness,\HostDepth);
+  \coordinate (axis-x) at (20,0,0);
+  \coordinate (axis-y) at (0,20,0);
+  \coordinate (axis-z) at (0,0,20);
+}
+\newcommand{\StartProjection}[1]{%
+  \coordinate (projected-start) at (host-o |- bar-a);
+  \draw[civita/construction] (projected-start) -- (bar-a);
+  \CivitaVerticalDimension{host-o}{projected-start}{31}{left=2pt}{\CivitaParameter{#1}}%
+}
+\newcommand{\StartDot}{\fill[CivitaBar] (bar-a) circle[radius=1.35pt];}
+
+\begin{document}
+\begin{tikzpicture}[civita/figure]
+  \CivitaCanvas
+  \begin{CivitaPanel}{1}{1}{(a) 3D View}
+    \begin{scope}[shift={(111,68)},x={(-\IsoHorizontal pt,-\IsoDown pt)},
+      y={(\IsoHorizontal pt,-\IsoDown pt)},z={(0pt,\IsoUp pt)}]
+      \HostPoints
+      \coordinate (axis-z) at (0,0,8);
+      \draw[civita/far host] (host-o) -- (host-x)
+        (host-o) -- (host-y) (host-o) -- (host-z);
+      \draw[civita/host] (host-x) -- (host-xz) -- (host-z) -- (host-yz)
+        -- (host-y) -- (host-xy) -- cycle
+        (host-xyz) -- (host-xz) (host-xyz) -- (host-yz)
+        (host-xyz) -- (host-xy);
+    \end{scope}
+    \BentViewThree
+    \CivitaAxis{host-o}{axis-x}{north west}{x}
+    \CivitaAxis{host-o}{axis-y}{south west}{y}
+    \CivitaAxis{host-o}{axis-z}{north west}{z}
+    \CivitaOrigin[yshift=-5pt]{host-o}{north}
+    \node[civita/label] at (90,21) {\CivitaParameter{bar_count} = \BarCount
+      \qquad \CivitaParameter{rebar_bent = true}};
+    \node[civita/label] at (90,9) {\CivitaParameter{bend_location = start}};
+  \end{CivitaPanel}
+
+  \begin{CivitaPanel}{1}{2}{(b) x-y View}
+    \begin{scope}[shift={(48,42)},x={(\OrthoScale pt,0pt)},
+      y={(0pt,\OrthoScale pt)},z={(0pt,0pt)}]
+      \HostPoints
+      \coordinate (bar-a) at (\StartX,\StartY,\StartZ);
+      \draw[civita/host] (host-o) rectangle (host-xy);
+    \end{scope}
+    \BentViewTop
+    \StartDot
+    \StartProjection{start_y}
+    \CivitaHorizontalDimension{host-o}{bar-a}{29}{\CivitaParameter{start_x}}
+    \CivitaAxis{host-o}{axis-x}{south west}{x}
+    \CivitaAxis{host-o}{axis-y}{west}{y}
+    \CivitaOrigin{host-o}{north east}
+    \draw[civita/axis] (99,105) -- (133,105)
+      node[civita/axis label,midway,above=1pt] {\CivitaParameter{bar_direction = x}};
+    \node[civita/axis label] at (122,15) {\CivitaParameter{spacing_direction = y}};
+  \end{CivitaPanel}
+
+  \begin{CivitaPanel}{2}{1}{(c) x-z View}
+    \begin{scope}[shift={(48,42)},x={(\OrthoScale pt,0pt)},
+      y={(0pt,0pt)},z={(0pt,\OrthoScale pt)}]
+      \HostPoints
+      \draw[civita/host] (host-o) rectangle (host-xz);
+      \coordinate (bar-a) at (\StartX,\StartY,\StartZ);
+      \coordinate (bar-b) at (\EndX,\StartY,\StartZ);
+      \coordinate (tip-a) at (\StartX,\StartY,\TipZ);
+      \coordinate (radius-center) at ({\StartX+\BendRadius},0,{\StartZ+\BendRadius});
+      \coordinate (radius-hit) at ({\StartX+\BendRadius*(1-1/sqrt(2))},0,{\StartZ+\BendRadius*(1-1/sqrt(2))});
+      \coordinate (bond-a) at ({\StartX+\UnbondedStart},0,\StartZ);
+      \coordinate (bond-b) at ({\StartX+\UnbondedStart+\UnbondedLength},0,\StartZ);
+    \end{scope}
+    \BentViewSide
+    \draw[civita/construction] (bar-a) -- ++(13,0) (bar-a) -- ++(0,13);
+    \StartDot
+
+    \StartProjection{start_z}
+    \CivitaHorizontalDimension{bar-a}{bar-b}{29}{\CivitaParameter{bar_length}}
+    \CivitaVerticalDimension{bar-a}{tip-a}{65}{left=2pt,rotate=90,anchor=south}{\CivitaParameter{bend_length}}
+    \draw[civita/extension,arrows=-CivitaArrow] (radius-center) -- (radius-hit);
+    \fill[CivitaDimension] (radius-center) circle[radius=.85pt];
+    \node[civita/label,anchor=west] at ([xshift=2pt,yshift=3pt]radius-center)
+      {\CivitaParameter{bend_radius}};
+    \draw[CivitaUnbonded,line width=2pt] (bond-a) -- (bond-b);
+    \coordinate (bond-level) at (0,108);
+    \draw[draw=CivitaUnbonded,line width=.35pt,densely dotted]
+      (bar-a) -- (bar-a |- host-xz);
+    \draw[civita/bond extension] (bar-a |- host-xz) -- (bar-a |- bond-level)
+      (bond-a) -- (bond-a |- bond-level) (bond-b) -- (bond-b |- bond-level);
+    \draw[civita/bond dimension] (bar-a |- bond-level) -- (bond-a |- bond-level)
+      node[civita/label,text=CivitaUnbonded,anchor=south east] {\CivitaParameter{start_distance}};
+    \draw[civita/bond dimension] (bond-a |- bond-level) -- (bond-b |- bond-level)
+      node[civita/label,text=CivitaUnbonded,anchor=south west] {\CivitaParameter{unbonded_length}};
+    \CivitaAxis{host-o}{axis-x}{south west}{x}
+    \CivitaAxis{host-o}{axis-z}{west}{z}
+    \CivitaOrigin{host-o}{north east}
+    \node[civita/axis label] at (104,12) {\CivitaParameter{bend_direction = +z}};
+  \end{CivitaPanel}
+
+  \begin{CivitaPanel}{2}{2}{(d) y-z View}
+    \pgfmathsetmacro{\BarRadius}{\BarDiameter/2}
+    \begin{scope}[shift={(51,44)},x={(0pt,0pt)},
+      y={(\OrthoScale pt,0pt)},z={(0pt,\OrthoScale pt)}]
+      \HostPoints
+      \draw[civita/host] (host-o) rectangle (host-yz);
+      \coordinate (bar-a) at (0,\StartY,\StartZ);
+      \coordinate (section-1) at (0,{\StartY+\BarSpacing},\TipZ);
+      \coordinate (section-0) at (0,\StartY,\TipZ);
+      \coordinate (width-left) at (0,{\StartY-\BarRadius},\StartZ);
+      \coordinate (width-right) at (0,{\LastY+\BarRadius},\StartZ);
+      \coordinate (diam-left) at (0,{\LastY-\BarRadius},\TipZ);
+      \coordinate (diam-right) at (0,{\LastY+\BarRadius},\TipZ);
+    \end{scope}
+    \BentViewEnd
+    \StartDot
+    \coordinate (spacing-level) at (0,109);
+    \draw[civita/dimension extension] (section-0) -- (section-0 |- spacing-level)
+      (section-1) -- (section-1 |- spacing-level);
+    \draw[civita/dimension] (section-0 |- spacing-level) -- (section-1 |- spacing-level)
+      node[civita/label,midway,above=1pt] {\CivitaParameter{bar_spacing}};
+    \CivitaHorizontalDimension{width-left}{width-right}{25}{\CivitaParameter{layer_width}}
+    \coordinate (diam-level) at (0,105);
+    \draw[civita/dimension extension] (diam-left) -- (diam-left |- diam-level)
+      (diam-right) -- (diam-right |- diam-level);
+    \draw[civita/extension] (diam-left |- diam-level) -- (diam-right |- diam-level);
+    \draw[civita/dimension,arrows=-CivitaArrow]
+      ([xshift=-7pt]diam-left |- diam-level) -- (diam-left |- diam-level);
+    \draw[civita/dimension,arrows=-CivitaArrow]
+      ([xshift=7pt]diam-right |- diam-level) -- (diam-right |- diam-level);
+    \node[civita/label,anchor=south east] at (176,107) {\CivitaParameter{bar_nominal_diameter}};
+    \CivitaAxis{host-o}{axis-y}{south west}{y}
+    \CivitaAxis{host-o}{axis-z}{west}{z}
+    \CivitaOrigin{host-o}{north east}
+  \end{CivitaPanel}
+\end{tikzpicture}
+\end{document}

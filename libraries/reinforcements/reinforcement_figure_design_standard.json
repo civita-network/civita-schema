@@ -210,14 +210,15 @@
     "initial_variants": [
       "single_straight",
       "straight_layer",
-      "bent_layer"
+      "bent_layer",
+      "single_bend_layer"
     ],
     "requirement": "Record the exact library, figure standard, and source revision when publishing reference figures."
   },
   "scope": {
     "applies_to": "CIVITA reinforcement parametrization reference figures",
     "initial_entry": "longitudinal_bar_layer",
-    "radius_conventions": "The bent-layer figure illustrates the known-radius case. The library separately defines the mitered reconstruction when the radius is unspecified."
+    "radius_conventions": "The bent-layer figures illustrate the known-radius case. The library separately defines the mitered reconstruction when the radius is unspecified."
   },
   "versioning": {
     "standard_version": "metadata.version",
