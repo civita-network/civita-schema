@@ -56,6 +56,16 @@
               "libraries/reinforcements/figures/tikz/bent_bar_paths.tex",
               "libraries/reinforcements/figures/tikz/build_bar_paths.py"
             ]
+          },
+          "single_bend_layer": {
+            "title": "Layer with a rounded bend at the reference start only",
+            "path": "libraries/reinforcements/figures/generated/longitudinal_bar_layer_single_bend_layer.svg",
+            "pdf_path": "libraries/reinforcements/figures/generated/longitudinal_bar_layer_single_bend_layer.pdf",
+            "source_path": "libraries/reinforcements/figures/tikz/longitudinal_bar_layer_single_bend_layer.tex",
+            "supporting_sources": [
+              "libraries/reinforcements/figures/tikz/single_bend_bar_paths.tex",
+              "libraries/reinforcements/figures/tikz/build_bar_paths.py"
+            ]
           }
         }
       },
