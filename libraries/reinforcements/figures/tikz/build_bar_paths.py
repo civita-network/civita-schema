@@ -110,6 +110,9 @@ for y in ys:
     perimeter = radial(y,z0,pi,2*pi)+[(y+r,zt),(y-r,zt)]
     end.append(path([(51+scale*q,44+scale*z) for q,z in perimeter],'civita/bar'))
     end.append(path([(51+scale*y,44+scale*z) for z in [z0,zt]],'civita/centerline',False))
+    if not bend_at_end:
+        disk = radial(y,z0,0,2*pi)
+        end.append(path([(51+scale*q,44+scale*z) for q,z in disk],'civita/bar tip'))
 parts.append(define('BentViewEnd',end))
 output = 'bent_bar_paths.tex' if bend_at_end else 'single_bend_bar_paths.tex'
 Path(__file__).with_name(output).write_text('\n'.join(parts)+'\n')
