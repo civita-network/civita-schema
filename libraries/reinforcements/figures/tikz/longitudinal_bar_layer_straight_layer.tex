@@ -20,6 +20,9 @@
 \pgfmathsetmacro{\StartX}{(\HostLength-\BarLength)/2}
 \pgfmathsetmacro{\StartY}{(\HostThickness-\LastBar*\BarSpacing)/2}
 \pgfmathsetmacro{\StartZ}{\HostDepth/2}
+% Figures illustrate one unbonded interval on each bar.
+\newcommand{\UnbondedStart}{29}
+\newcommand{\UnbondedLength}{24}
 \newcommand{\BarDiameter}{9}
 \newcommand{\OrthoScale}{.81}
 \pgfmathsetmacro{\IsoHorizontal}{.63/sqrt(2)}
@@ -35,12 +38,15 @@
 \pgfmathsetmacro{\ZHigh}{\StartZ+\BarRadius}
 
 \definecolor{CivitaBar}{HTML}{263D4C}
+\definecolor{CivitaUnbonded}{HTML}{A05A16}
 \colorlet{CivitaBarFill}{CivitaBar!16!white}
 \tikzset{
   civita/host/.style={draw=CivitaConstruction,line width=.35pt,dash pattern=on 2pt off 2pt},
   civita/far host/.style={civita/host,draw=CivitaConstruction!55!white},
   civita/bar/.style={draw=CivitaBar,fill=CivitaBarFill,line width=.7pt},
   civita/bar outline/.style={draw=CivitaBar,line width=.7pt},
+  civita/bond dimension/.style={civita/dimension,draw=CivitaUnbonded},
+  civita/bond extension/.style={civita/dimension extension,draw=CivitaUnbonded},
 }
 \newcommand{\HostPoints}{%
   \coordinate (host-o) at (0,0,0);
@@ -149,8 +155,19 @@
       \draw[civita/host] (host-o) rectangle (host-xz);
       \coordinate (lower-edge) at (0,0,\ZLow);
       \coordinate (upper-edge) at (0,0,\ZHigh);
+      \coordinate (bond-a) at ({\StartX+\UnbondedStart},0,\StartZ);
+      \coordinate (bond-b) at ({\StartX+\UnbondedStart+\UnbondedLength},0,\StartZ);
     \end{scope}
     \ProjectedBar{lower-edge}{upper-edge}
+    \draw[CivitaUnbonded,line width=2pt] (bond-a) -- (bond-b);
+    \coordinate (bond-level) at (0,109);
+    \draw[civita/bond extension] (bar-a) -- (bar-a |- bond-level)
+      (bond-a) -- (bond-a |- bond-level) (bond-b) -- (bond-b |- bond-level);
+    \draw[civita/bond dimension] (bar-a |- bond-level) -- (bond-a |- bond-level)
+      node[civita/label,text=CivitaUnbonded,anchor=south east] {\CivitaParameter{start_distance}};
+    \draw[civita/bond dimension] (bond-a |- bond-level) -- (bond-b |- bond-level)
+      node[civita/label,text=CivitaUnbonded,anchor=south west] {\CivitaParameter{unbonded_length}};
+    \BarStart
     \StartProjection{start_z}
     \CivitaHorizontalDimension{bar-a}{bar-b}{30}{\CivitaParameter{bar_length}}
     \node[civita/label] at (111,13) {Bars coincide in this projection};
