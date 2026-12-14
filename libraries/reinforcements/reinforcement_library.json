@@ -1018,7 +1018,7 @@
       "version": "1.0.0",
       "status": "draft",
       "display_name": "Crosstie Set",
-      "description": "One planar crosstie or a uniform set of identical crossties. Each piece is a continuous bar with independent end details.",
+      "description": "A planar cross-tie with a straight central segment and two independently specified hooks engaging two longitudinal bars, or a uniform set of identical cross-ties.",
       "reference_system": {
         "type": "right_handed_cartesian",
         "source": "Right-handed Cartesian axes of the host geometry. start_x, start_y and start_z locate the first nominal reference point. The positive spacing axis is n.",
@@ -1038,21 +1038,21 @@
       "parameters": [
         {
           "name": "start_x",
-          "description": "Signed host coordinate of the reference point of the first piece along x.",
+          "description": "Host x coordinate of the midpoint of the two outer bend projections on the straight centerline of the first piece.",
           "required": true,
           "type": "number",
           "unit": "mm"
         },
         {
           "name": "start_y",
-          "description": "Signed host coordinate of the reference point of the first piece along y.",
+          "description": "Host y coordinate of the midpoint of the two outer bend projections on the straight centerline of the first piece.",
           "required": true,
           "type": "number",
           "unit": "mm"
         },
         {
           "name": "start_z",
-          "description": "Signed host coordinate of the reference point of the first piece along z.",
+          "description": "Host z coordinate of the midpoint of the two outer bend projections on the straight centerline of the first piece.",
           "required": true,
           "type": "number",
           "unit": "mm"
@@ -1108,15 +1108,15 @@
           "exclusiveMinimum": 0
         },
         {
-          "name": "span",
-          "description": "Nominal centerline distance between the two crosstie end reference points.",
+          "name": "length",
+          "description": "Overall projected centerline length L along the rotated direction u between the outermost points of the two bends. Exclude bar thickness and free tails.",
           "required": true,
           "type": "number",
           "unit": "mm",
           "exclusiveMinimum": 0
         },
         {
-          "name": "span_direction",
+          "name": "length_direction",
           "description": "Signed host axis transverse to n before rotation, directed from end 1 to end 2.",
           "required": true,
           "type": "string",
@@ -1136,125 +1136,85 @@
           "required": false,
           "minimum": 0,
           "exclusiveMaximum": 360,
-          "description": "Right-handed rotation of the signed reference span about n in degrees. Default 0."
+          "description": "Right-handed rotation of the signed reference direction about n in degrees. Default 0."
+        },
+        {
+          "name": "long_bar_nominal_diameter",
+          "type": "number",
+          "unit": "mm",
+          "required": true,
+          "exclusiveMinimum": 0,
+          "description": "Common nominal diameter B of the two engaged longitudinal bars. Both hooks have centerline radius R=(D+B)/2."
         },
         {
           "name": "end_1",
-          "description": "End detail. Omission means unreported. kind=none records a confirmed unhooked end. kind=hook requires hook_angle in degrees, hook_turn, and hook_tail_length in mm. Supply the centerline hook_radius in mm when reported.",
-          "required": false,
+          "description": "Independent hook at end_1. Specify hook_angle (90, 135 or 180 degrees), hook_turn from the main segment toward the tip viewed from +n, and positive straight hook_tail_length from outgoing tangency to tip (mm).",
+          "required": true,
           "type": "object"
         },
         {
           "name": "end_2",
-          "description": "End detail. Omission means unreported. kind=none records a confirmed unhooked end. kind=hook requires hook_angle in degrees, hook_turn, and hook_tail_length in mm. Supply the centerline hook_radius in mm when reported.",
-          "required": false,
+          "description": "Independent hook at end_2. Specify hook_angle (90, 135 or 180 degrees), hook_turn from the main segment toward the tip viewed from +n, and positive straight hook_tail_length from outgoing tangency to tip (mm).",
+          "required": true,
           "type": "object"
         }
       ],
       "parameter_constraints": {
         "properties": {
           "end_1": {
-            "oneOf": [
-              {
-                "type": "object",
-                "additionalProperties": false,
-                "properties": {
-                  "kind": {
-                    "const": "none"
-                  }
-                },
-                "required": [
-                  "kind"
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "hook_angle": {
+                "enum": [
+                  90,
+                  135,
+                  180
                 ]
               },
-              {
-                "type": "object",
-                "additionalProperties": false,
-                "properties": {
-                  "kind": {
-                    "const": "hook"
-                  },
-                  "hook_angle": {
-                    "enum": [
-                      90,
-                      135,
-                      180
-                    ]
-                  },
-                  "hook_turn": {
-                    "enum": [
-                      "clockwise",
-                      "counterclockwise"
-                    ]
-                  },
-                  "hook_tail_length": {
-                    "type": "number",
-                    "minimum": 0
-                  },
-                  "hook_radius": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  }
-                },
-                "required": [
-                  "kind",
-                  "hook_angle",
-                  "hook_turn",
-                  "hook_tail_length"
+              "hook_turn": {
+                "enum": [
+                  "clockwise",
+                  "counterclockwise"
                 ]
+              },
+              "hook_tail_length": {
+                "type": "number",
+                "exclusiveMinimum": 0
               }
+            },
+            "required": [
+              "hook_angle",
+              "hook_turn",
+              "hook_tail_length"
             ]
           },
           "end_2": {
-            "oneOf": [
-              {
-                "type": "object",
-                "additionalProperties": false,
-                "properties": {
-                  "kind": {
-                    "const": "none"
-                  }
-                },
-                "required": [
-                  "kind"
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "hook_angle": {
+                "enum": [
+                  90,
+                  135,
+                  180
                 ]
               },
-              {
-                "type": "object",
-                "additionalProperties": false,
-                "properties": {
-                  "kind": {
-                    "const": "hook"
-                  },
-                  "hook_angle": {
-                    "enum": [
-                      90,
-                      135,
-                      180
-                    ]
-                  },
-                  "hook_turn": {
-                    "enum": [
-                      "clockwise",
-                      "counterclockwise"
-                    ]
-                  },
-                  "hook_tail_length": {
-                    "type": "number",
-                    "minimum": 0
-                  },
-                  "hook_radius": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  }
-                },
-                "required": [
-                  "kind",
-                  "hook_angle",
-                  "hook_turn",
-                  "hook_tail_length"
+              "hook_turn": {
+                "enum": [
+                  "clockwise",
+                  "counterclockwise"
                 ]
+              },
+              "hook_tail_length": {
+                "type": "number",
+                "exclusiveMinimum": 0
               }
+            },
+            "required": [
+              "hook_angle",
+              "hook_turn",
+              "hook_tail_length"
             ]
           }
         },
@@ -1321,7 +1281,7 @@
             },
             "then": {
               "properties": {
-                "span_direction": {
+                "length_direction": {
                   "not": {
                     "enum": [
                       "+x",
@@ -1345,7 +1305,7 @@
             },
             "then": {
               "properties": {
-                "span_direction": {
+                "length_direction": {
                   "not": {
                     "enum": [
                       "+y",
@@ -1369,7 +1329,7 @@
             },
             "then": {
               "properties": {
-                "span_direction": {
+                "length_direction": {
                   "not": {
                     "enum": [
                       "+z",
@@ -1385,11 +1345,13 @@
       "validation_conventions": "Validate only declared fields with Draft 2020-12 and the catalog instance rules. Resolve D and A from the nominal section. Reject nonfinite inputs or results. N denotes piece_count and p denotes piece_spacing. For N=1 omit p. Keep unavailable geometry checks unevaluated.",
       "reconstruction": [
         "Let n be the unit vector along the positive host spacing_direction. Translate piece i from the first piece by i * piece_spacing along n for i=0 through piece_count-1. A single piece needs no translation.",
-        "Rotate the reference span_direction about n by in_plane_angle before placing either end.",
-        "The crosstie reference point is the midpoint of the nominal span. Its end references are at minus and plus span/2 along the rotated signed span direction.",
-        "Sweep the circular section of diameter D with flat free ends.",
-        "At an unhooked end the reference point is the center of the terminal section. For a 90- or 135-degree hook it is the virtual intersection of the extended incoming and outgoing centerlines. For a 180-degree hook it is the incoming arc tangency point. The hook tail extends from the outgoing tangency point to the free tip along the outgoing centerline.",
-        "For a crosstie, each end is independent. Omission means the end detail is unreported. For a hook, follow the bar from the main segment toward the free tip and apply hook_turn as viewed from the positive side of n. Construct a tangent circular arc when hook_radius is reported. Use a miter only for an unreported 90-degree hook radius and measure the tail from the virtual corner in that idealization."
+        "Let u0 be the unit vector of signed length_direction, perpendicular to n. Set alpha to in_plane_angle (default zero) in radians after conversion from degrees. Define u=cos(alpha)u0+sin(alpha)(n cross u0) and v=n cross u. All pieces have identical orientation.",
+        "Let L=length, B=long_bar_nominal_diameter and R=(D+B)/2. The origin O of each piece is midway between the projections of the outermost bend centerline points onto the extended main straight centerline. With t1=-u and t2=u, the projected points are O+(L/2)ti. The incoming tangencies are Ti=O+(L/2-R)ti. Join T1 to T2 by a straight segment of length L-2R.",
+        "Follow each hook from Ti toward its free tip. Set si=+1 for counterclockwise and -1 for clockwise, viewed from +n looking along -n. Let wi=si(n cross ti). The longitudinal bar axis through Ci=Ti+R wi is parallel to n.",
+        "With theta_i=pi*end_i.hook_angle/180, use Xi(phi)=Ti+R[sin(phi)ti+(1-cos(phi))wi] for 0<=phi<=theta_i. The outgoing unit tangent is ai=cos(theta_i)ti+sin(theta_i)wi. The straight tail is Xi(theta_i)+s ai for 0<=s<=Li=end_i.hook_tail_length.",
+        "All permitted arcs include phi=pi/2. Their outermost centerline points along ti are Xi(pi/2)=O+(L/2)ti+R wi. Project onto the main line before measuring length, even when the hooks turn to opposite sides. Do not use the chord between those points or the overall solid width.",
+        "Traverse tail 1 and arc 1 in reverse, then the straight segment, arc 2 and tail 2. Sweep disks of diameter D normal to the continuous centerline with flat terminal sections. No out-of-plane offsets. Ignore ribs.",
+        "For unit direction e=u or v, at centerline X with unit tangent t the section limits are e dot X plus or minus (D/2)*sqrt(1-(e dot t)^2). Subtract the global minimum lower limit from the global maximum upper limit over all segments and arcs. Include endpoints and interior extrema."
       ],
       "section_resolution": [
         "With bar_designation, both supplied nominal values must match the authoritative designation entry. Use those values directly without imposing circular area consistency.",
@@ -1399,33 +1361,66 @@
       ],
       "derived_parameters": [
         {
+          "name": "hook_radius",
+          "unit": "mm",
+          "definition": "R=(D+B)/2 for both hook centerlines."
+        },
+        {
+          "name": "straight_length",
+          "unit": "mm",
+          "definition": "L-2R between incoming tangencies T1 and T2."
+        },
+        {
+          "name": "overall_width",
+          "unit": "mm",
+          "definition": "Full nominal solid extent along u, including flat tips."
+        },
+        {
+          "name": "overall_height",
+          "unit": "mm",
+          "definition": "Full nominal solid extent along v, including flat tips."
+        },
+        {
+          "name": "overall_thickness",
+          "unit": "mm",
+          "definition": "D along n for one planar piece."
+        },
+        {
           "name": "developed_piece_length",
           "unit": "mm",
-          "definition": "Sum the complete three-dimensional centerline lengths, including both ends. Use the virtual corner for a miter and flag the length as idealized. Leave unresolved lengths unevaluated."
+          "definition": "L_dev=(L-2R)+R*(theta_1+theta_2)+L1+L2 with both angles in radians."
         },
         {
           "name": "total_developed_length",
           "unit": "mm",
-          "definition": "N*L where L is developed_piece_length."
+          "definition": "N*L_dev."
+        },
+        {
+          "name": "set_extent",
+          "unit": "mm",
+          "definition": "D for N=1. Otherwise (N-1)*p+D along n."
         },
         {
           "name": "reinforcement_volume",
           "unit": "mm3",
-          "definition": "N*L*A. Nominal material volume of this component alone. Exclude longitudinal bars. Leave unevaluated when L is unknown."
+          "definition": "N*L_dev*A, using resolved nominal area A for this component alone."
         }
       ],
       "geometric_constraints": [
-        "Require p>D for multiple pieces. Supplied radii must exceed D/2. Check straight runs, end details, self-interference and adjacent pieces. An unreported end or missing 135- or 180-degree radius leaves dependent results unevaluated."
+        "Require L>2R, B>0, L1>0, L2>0 and p>D for N>1. For N=1 omit p. All pieces share the same orientation and end assignments. Represent alternating orientations with separate sets.",
+        "Require norm(C2-C1)>=B. Check both longitudinal cylinders against the entire cross-tie, allowing intended tangency along their respective arcs including the tangency points. Reject penetration or unintended contact.",
+        "Check the swept solid for interference among nonlocal portions, including both returns, the main segment, both arcs and flat tips. Allow continuous joins. Check neighboring pieces. Use independent curve parameters and account for flat sections at free ends."
       ],
       "cross_record_constraints": [
         "Resolve standard bar designation values against the approved designation vocabulary and verify stored values.",
         "Resolve the component geometry and material links and require matching geometry_id in the containing layout and any specimen using the layout.",
         "When full geometry is available, check fit against the host solid using the outer bar surface. Evaluate clear cover from the governing reinforcement surface at layout level.",
-        "A specimen referencing a layout must share its geometry_id. Verify containment in the complete host solid including voids and check interactions with all other layout components. Report missing layout checks as unchecked."
+        "A specimen referencing a layout must share its geometry_id. Verify containment in the complete host solid including voids and check interactions with all other layout components. Report missing layout checks as unchecked.",
+        "For each end verify the actual longitudinal bar diameter B and axis through Ci parallel to n, with axial coverage across all pieces. Exclude these separate bars from cross-tie volume. If the layout is unavailable, report the actual bar checks as unchecked."
       ],
       "draft_review_notes": [
-        "Separate draft entry. Independent end details remain subject to scientific review.",
-        "The current repository instance validator requires additional semantic implementation for this entry."
+        "Reconstruct historic tangencies before converting earlier draft dimensions and origins. Check the common diameter and both end details explicitly.",
+        "The instance API requires separate semantic implementation."
       ]
     }
   },

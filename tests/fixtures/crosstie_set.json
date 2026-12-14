@@ -1,0 +1,38 @@
+{
+  "reinforcement_type_id": "GLOB-REINF0003",
+  "reinforcement_type_version": "1.0.0",
+  "parameters": {
+    "start_x": 34,
+    "start_y": 52,
+    "start_z": 57,
+    "spacing_direction": "x",
+    "piece_count": 3,
+    "piece_spacing": 35,
+    "bar_nominal_diameter": 6,
+    "length": 72,
+    "length_direction": "+y",
+    "in_plane_angle": 0,
+    "end_1": {
+      "hook_angle": 90,
+      "hook_turn": "clockwise",
+      "hook_tail_length": 17
+    },
+    "end_2": {
+      "hook_angle": 135,
+      "hook_turn": "counterclockwise",
+      "hook_tail_length": 20
+    },
+    "long_bar_nominal_diameter": 12
+  },
+  "expected_derived_parameters": {
+    "hook_radius": 9,
+    "straight_length": 54,
+    "overall_width": 78,
+    "overall_height": 34.62741699796952,
+    "overall_thickness": 6,
+    "developed_piece_length": 126.34291735288517,
+    "total_developed_length": 379.0287520586555,
+    "set_extent": 76,
+    "reinforcement_volume": 10716.785486701014
+  }
+}
