@@ -1,4 +1,4 @@
-"""Generate four-view CIVITA reference drawings for the three planar profiles."""
+"""Generate four-view CIVITA reference drawings for the planar crosstie."""
 from math import atan2, cos, degrees, hypot, pi, sin, sqrt, tan
 from pathlib import Path
 
@@ -33,7 +33,7 @@ PITCH = 35
 STATIONS = (34, 34+PITCH, 34+2*PITCH)
 HOST = (146, 104, 110)
 S = .82
-CORNERS = (8, 8, 8)
+
 
 
 def tail_end(q, direction, radius, angle, tail):
@@ -69,23 +69,7 @@ def round_path(vertices, radii):
     return samples,marks
 
 
-def make_profile(name):
-    if name == "closed_rectangular":
-        yl,yh,zl,zh = 20,84,20,84
-        setback = D/sqrt(2)
-        q1,q2 = (yh-setback,zh),(yh,zh-setback)
-        e1=tail_end(q1,(-1,-1),6,135,17)
-        e2=tail_end(q2,(-1,-1),6,135,17)
-        assert abs(abs(cross(sub(q1,q2),unit((-1,-1))))-D) < 1e-10
-        assert abs(sum(x*y for x,y in zip(sub(q1,q2),unit((-1,-1))))) < 1e-10
-        vertices=[e1,q1,(yl,zh),(yl,zl),(yh,zl),q2,e2]
-        return ((52,52),vertices, [6,*CORNERS,6])
-    if name == "open_u":
-        yl,yh,zl = 20,84,22
-        q1,q2=(yl,79),(yh,91)
-        e1=tail_end(q1,(1,0),6,90,12)
-        e2=tail_end(q2,(-1,0),6,90,12)
-        return ((52,zl),[e1,q1,(yl,zl),(yh,zl),q2,e2],[6,8,8,6])
+def make_profile():
     q1,q2=(18,49),(87,49)
     e1=tail_end(q1,(0,1),6,90,14)
     e2=tail_end(q2,(-1,1),6,135,18)
@@ -165,7 +149,7 @@ def dim(a,b,level,name,vertical=False,placement="left=1pt,rotate=90,anchor=south
     return t
 
 
-def panel_3d(name,samples,reference):
+def panel_3d(samples,reference):
     def project(x,y,z):
         return (116-.48*x+.46*y, 62-.135*(x+y)+.58*z)
     edges=[]
@@ -193,7 +177,7 @@ def panel_3d(name,samples,reference):
                 lines.append(path(end_disk(endpoint,station,project),"civita/tip",True))
         lines.append(rf"\fill[CivitaBar] {coord(project(station,*reference))} circle[radius=.85pt];")
     return panel("(a) 3D View",1,1,lines+axes(project,"xyz")+
-        [label((106,23),"profile = "+name),label((106,11),"piece_count = 3")])
+        [label((106,23),"Crosstie set"),label((106,11),"piece_count = 3")])
 
 
 def projected_station(samples,station,which,project):
@@ -243,7 +227,7 @@ def panel_side(samples, reference, which):
     return panel(title,*position,lines+axes(project,"xy" if which==0 else "xz"))
 
 
-def panel_end(name,samples,reference,vertices,marks):
+def panel_end(samples,reference,vertices,marks):
     def points(y,z):
         return (58+S*y,38+S*z)
     def project(x,y,z):
@@ -254,43 +238,25 @@ def panel_end(name,samples,reference,vertices,marks):
     for q,start,end,_,_,_ in marks:
         lines.append(path([points(*start),points(*q),points(*end)],"civita/construction"))
     lines.append(rf"\fill[CivitaBar] {coord(points(*reference))} circle[radius=1.35pt];")
-    if name=="closed_rectangular":
-        lines+=dim(points(20,20),points(84,20),27,"width")
-        lines+=dim(points(84,20),points(84,84),155,"height",True,"right=1pt,rotate=90,anchor=north")
-        c=points(84,84)
-        lines += [rf"\fill[CivitaBar] {coord(c)} circle[radius=1.1pt];"]
-        lines += leader(c,(143,134),"closure_corner")
-        lines += leader(points(67,66),(159,109),"135 deg hooks")
-        lines += leader(points(*marks[2][4]),(15,72),"corner_radius")
-        lines += [label((107,13),"width_direction = y",extra=",text=CivitaAxes")]
-        lines += [label((123,146),"Tail centerline separation = bar_nominal_diameter")]
-    elif name=="open_u":
-        lines+=dim(points(20,22),points(84,22),26,"base_width")
-        lines+=dim(points(20,22),points(20,79),64,"leg_1_length",True)
-        lines+=dim(points(84,22),points(84,91),152,"leg_2_length",True,"right=1pt,rotate=90,anchor=north")
-        lines+=leader(points(*marks[2][4]),(168,43),"corner_radius")
-        lines += [label((74,116),"end_1"),label((125,126),"end_2"),
-                  label((105,13),"opening_direction = +z",extra=",text=CivitaAxes")]
-    else:
-        q1,q2 = vertices[1:3]
-        lines+=dim(points(*q1),points(*q2),53,"span")
-        lines+=leader(points(*marks[0][4]),(32,111),"end_1")
-        lines+=leader(points(*marks[-1][4]),(151,115),"end_2")
-        lines+=leader(points(*marks[-1][3]),(152,92),"hook_radius")
-        a,b=points(*marks[-1][2]),points(*vertices[-1])
-        q=mul(add(a,b),.5)
-        lines+=leader(q,(135,137),"hook_tail_length")
-        lines += [label((111,23),"span_direction = +y",extra=",text=CivitaAxes"),
-                  label((111,11),"End hooks shown at 90 and 135 degrees")]
+    q1,q2 = vertices[1:3]
+    lines+=dim(points(*q1),points(*q2),53,"span")
+    lines+=leader(points(*marks[0][4]),(32,111),"end_1")
+    lines+=leader(points(*marks[-1][4]),(151,115),"end_2")
+    lines+=leader(points(*marks[-1][3]),(152,92),"hook_radius")
+    a,b=points(*marks[-1][2]),points(*vertices[-1])
+    q=mul(add(a,b),.5)
+    lines+=leader(q,(135,137),"hook_tail_length")
+    lines += [label((111,23),"span_direction = +y",extra=",text=CivitaAxes"),
+              label((111,11),"End hooks shown at 90 and 135 degrees")]
     return panel("(d) y-z View",2,2,lines+axes(project,"yz"))
 
 
-def generate(name):
-    reference,vertices,radii=make_profile(name)
+def generate():
+    reference,vertices,radii=make_profile()
     samples,marks=round_path(vertices,radii)
     for (y,z),t in samples:
         assert R<y<HOST[1]-R and R<z<HOST[2]-R
-    preamble=r"""% Generated by build_stirrup_paths.py. All dimensions in the source are illustrative.
+    preamble=r"""% Generated by build_crosstie_paths.py. All dimensions in the source are illustrative.
 \documentclass[border=1pt]{standalone}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -313,13 +279,12 @@ def generate(name):
 \CivitaCanvas
 """
     # Path outlines are closed before a separate centerline is drawn.
-    text="\n".join([preamble,panel_3d(name,samples,reference),
+    text="\n".join([preamble,panel_3d(samples,reference),
                     panel_side(samples,reference,0),panel_side(samples,reference,1),
-                    panel_end(name,samples,reference,vertices,marks),
+                    panel_end(samples,reference,vertices,marks),
                     r"\end{tikzpicture}",r"\end{document}"])+"\n"
-    Path(__file__).with_name(f"stirrup_or_crosstie_set_{name}.tex").write_text(text)
+    Path(__file__).with_name("crosstie_set.tex").write_text(text)
 
 
 if __name__=="__main__":
-    for profile in ("closed_rectangular","open_u","crosstie"):
-        generate(profile)
+    generate()
