@@ -1,4 +1,7 @@
 """Generate four-view CIVITA reference drawings for the planar crosstie."""
+
+import argparse
+import json
 from math import atan2, cos, degrees, hypot, pi, sin, sqrt, tan
 from pathlib import Path
 
@@ -24,20 +27,19 @@ def left(a):
 
 
 def cross(a, b):
-    return a[0]*b[1] - a[1]*b[0]
+    return a[0] * b[1] - a[1] * b[0]
 
 
 D = 6
 R = D / 2
 PITCH = 35
-STATIONS = (34, 34+PITCH, 34+2*PITCH)
+STATIONS = (34, 34 + PITCH, 34 + 2 * PITCH)
 HOST = (146, 104, 110)
-S = .82
-
+S = 0.82
 
 
 def tail_end(q, direction, radius, angle, tail):
-    return add(q, mul(unit(direction), radius*tan(abs(angle)*pi/360) + tail))
+    return add(q, mul(unit(direction), radius * tan(abs(angle) * pi / 360) + tail))
 
 
 def round_path(vertices, radii):
@@ -45,35 +47,51 @@ def round_path(vertices, radii):
     samples = [(vertices[0], unit(sub(vertices[1], vertices[0])))]
     marks = []
     for i, radius in enumerate(radii, 1):
-        a, b, c = vertices[i-1:i+2]
+        a, b, c = vertices[i - 1 : i + 2]
         t, w = unit(sub(b, a)), unit(sub(c, b))
-        delta = atan2(cross(t,w), sum(x*y for x,y in zip(t,w)))
+        delta = atan2(cross(t, w), sum(x * y for x, y in zip(t, w)))
         sign = 1 if delta > 0 else -1
-        trim = radius * tan(abs(delta)/2)
-        start = sub(b,mul(t,trim))
-        end = add(b,mul(w,trim))
-        center = add(start,mul(left(t),sign*radius))
-        if sum(x*y for x,y in zip(sub(start,samples[-1][0]),t)) < -1e-8:
+        trim = radius * tan(abs(delta) / 2)
+        start = sub(b, mul(t, trim))
+        end = add(b, mul(w, trim))
+        center = add(start, mul(left(t), sign * radius))
+        if sum(x * y for x, y in zip(sub(start, samples[-1][0]), t)) < -1e-8:
             raise ValueError(f"Adjacent bends consume the straight segment at {b}")
-        angle = atan2(start[1]-center[1],start[0]-center[0])
-        for j in range(25):
-            q = angle + delta*j/24
-            samples.append((add(center,mul((cos(q),sin(q)),radius)),
-                            mul((-sin(q),cos(q)),sign)))
-        middle = samples[-13][0]
-        marks.append((b,start,end,center,middle,degrees(delta)))
-    final_direction = unit(sub(vertices[-1],vertices[-2]))
-    if sum(x*y for x,y in zip(sub(vertices[-1],samples[-1][0]),final_direction)) < -1e-8:
+        angle = atan2(start[1] - center[1], start[0] - center[0])
+        for j in range(97):
+            q = angle + delta * j / 96
+            samples.append(
+                (
+                    add(center, mul((cos(q), sin(q)), radius)),
+                    mul((-sin(q), cos(q)), sign),
+                )
+            )
+        middle = samples[-49][0]
+        marks.append((b, start, end, center, middle, degrees(delta)))
+    final_direction = unit(sub(vertices[-1], vertices[-2]))
+    if (
+        sum(x * y for x, y in zip(sub(vertices[-1], samples[-1][0]), final_direction))
+        < -1e-8
+    ):
         raise ValueError("The final hook tail is too short")
-    samples.append((vertices[-1],final_direction))
-    return samples,marks
+    samples.append((vertices[-1], final_direction))
+    return samples, marks
+
+
+# Illustrated example only. R is the section radius, not the bend radius.
+B, LENGTH = 12, 72
+RB = (D + B) / 2
+Y, Z = 52, 57
+T1, T2 = (Y - LENGTH / 2 + RB, Z), (Y + LENGTH / 2 - RB, Z)
+L1, L2 = 17, 20
 
 
 def make_profile():
-    q1,q2=(18,49),(87,49)
-    e1=tail_end(q1,(0,1),6,90,14)
-    e2=tail_end(q2,(-1,1),6,135,18)
-    return ((52.5,49),[e1,q1,q2,e2],[6,6])
+    q1 = sub(T1, (RB, 0))
+    q2 = add(T2, (RB * tan(135 * pi / 360), 0))
+    e1 = tail_end(q1, (0, 1), RB, 90, L1)
+    e2 = tail_end(q2, (-1, 1), RB, 135, L2)
+    return (mul(add(T1, T2), 0.5), [e1, q1, q2, e2], [RB, RB])
 
 
 def coord(p):
@@ -81,7 +99,13 @@ def coord(p):
 
 
 def path(points, style, closed=False):
-    return r"\path["+style+"] "+" -- ".join(map(coord,points))+(" -- cycle;" if closed else ";")
+    return (
+        r"\path["
+        + style
+        + "] "
+        + " -- ".join(map(coord, points))
+        + (" -- cycle;" if closed else ";")
+    )
 
 
 def named(name, point):
@@ -93,170 +117,331 @@ def label(point, words, anchor="center", extra=""):
 
 
 def leader(start, elbow, text, anchor="west"):
-    return [rf"\draw[civita/callout] {coord(elbow)} -- {coord(start)};",
-            label(elbow,text,anchor,",fill=white")]
+    return [
+        rf"\draw[civita/callout] {coord(elbow)} -- {coord(start)};",
+        label(elbow, text, anchor, ",fill=white"),
+    ]
 
 
 def projected_solid(samples, station, projection):
-    a,b = [],[]
-    centerlines=[]
-    for (y,z), (ty,tz) in samples:
-        point = projection(station,y,z)
-        along = sub(projection(station,y+ty,z+tz),point)
-        ex = sub(projection(station+1,y,z),point)
-        transverse = left((ty,tz))
-        ev = sub(projection(station,y+transverse[0],z+transverse[1]),point)
-        j,k = cross(along,ex),cross(along,ev)
-        norm = hypot(j,k)
-        offset = mul(add(mul(ex,j),mul(ev,k)),R/norm)
-        a.append(add(point,offset))
-        b.append(sub(point,offset))
+    a, b = [], []
+    centerlines = []
+    for (y, z), (ty, tz) in samples:
+        point = projection(station, y, z)
+        along = sub(projection(station, y + ty, z + tz), point)
+        ex = sub(projection(station + 1, y, z), point)
+        transverse = left((ty, tz))
+        ev = sub(projection(station, y + transverse[0], z + transverse[1]), point)
+        j, k = cross(along, ex), cross(along, ev)
+        norm = hypot(j, k)
+        offset = mul(add(mul(ex, j), mul(ev, k)), R / norm)
+        a.append(add(point, offset))
+        b.append(sub(point, offset))
         centerlines.append(point)
-    return a+b[::-1],centerlines
+    return a + b[::-1], centerlines
 
 
 def end_disk(sample, station, projection):
-    (y,z), tangent = sample
-    ny,nz=left(tangent)
-    return [projection(station+R*cos(a),y+R*ny*sin(a),z+R*nz*sin(a))
-            for a in (2*pi*i/32 for i in range(32))]
+    (y, z), tangent = sample
+    ny, nz = left(tangent)
+    return [
+        projection(station + R * cos(a), y + R * ny * sin(a), z + R * nz * sin(a))
+        for a in (2 * pi * i / 32 for i in range(32))
+    ]
 
 
 def axes(projection, names):
-    o=projection(0,0,0)
-    lines=[named("origin",o)]
-    for j,key in enumerate("xyz"):
+    o = projection(0, 0, 0)
+    lines = [named("origin", o)]
+    for j, key in enumerate("xyz"):
         if key in names:
-            vector=[0,0,0]
-            vector[j]=15
-            p=projection(*vector)
-            alignment={"x":"north west","y":"south west","z":"west"}[key]
-            lines.extend([named("axis-"+key,p),rf"\CivitaAxis{{origin}}{{axis-{key}}}{{{alignment}}}{{{key}}}"])
-    return lines+[r"\CivitaOrigin{origin}{north east}"]
+            vector = [0, 0, 0]
+            vector[j] = 15
+            p = projection(*vector)
+            alignment = {
+                "x": "north east" if names == "xyz" else "north west",
+                "y": "south west",
+                "z": "west",
+            }[key]
+            lines.extend(
+                [
+                    named("axis-" + key, p),
+                    rf"\CivitaAxis{{origin}}{{axis-{key}}}{{{alignment}}}{{{key}}}",
+                ]
+            )
+    return lines + [
+        (
+            r"\CivitaOrigin{origin}{east}"
+            if names == "xyz"
+            else r"\CivitaOrigin{origin}{north east}"
+        )
+    ]
 
 
-def panel(title,row,column,lines):
-    return rf"\begin{{CivitaPanel}}{{{row}}}{{{column}}}{{{title}}}"+"\n  "+"\n  ".join(lines)+"\n"+r"\end{CivitaPanel}"
+def panel(title, row, column, lines):
+    return (
+        rf"\begin{{CivitaPanel}}{{{row}}}{{{column}}}{{{title}}}"
+        + "\n  "
+        + "\n  ".join(lines)
+        + "\n"
+        + r"\end{CivitaPanel}"
+    )
 
 
-def dim(a,b,level,name,vertical=False,placement="left=1pt,rotate=90,anchor=south"):
-    t=[named("dim-a",a), named("dim-b",b)]
-    param=rf"{{\CivitaParameter{{{name}}}}}"
+def dim(a, b, level, name, vertical=False, placement="left=1pt,rotate=90,anchor=south"):
+    t = [named("dim-a", a), named("dim-b", b)]
+    param = rf"{{\CivitaParameter{{{name}}}}}"
     if vertical:
-        t.append(rf"\CivitaVerticalDimension{{dim-a}}{{dim-b}}{{{level}}}{{{placement}}}"+param)
+        t.append(
+            rf"\CivitaVerticalDimension{{dim-a}}{{dim-b}}{{{level}}}{{{placement}}}"
+            + param
+        )
     else:
-        t.append(rf"\CivitaHorizontalDimension{{dim-a}}{{dim-b}}{{{level}}}"+param)
+        t.append(rf"\CivitaHorizontalDimension{{dim-a}}{{dim-b}}{{{level}}}" + param)
     return t
 
 
-def panel_3d(samples,reference):
-    def project(x,y,z):
-        return (116-.48*x+.46*y, 62-.135*(x+y)+.58*z)
-    edges=[]
+def panel_3d(samples, reference):
+    def project(x, y, z):
+        return (116 - 0.48 * x + 0.46 * y, 62 - 0.135 * (x + y) + 0.58 * z)
+
+    edges = []
     for axis in range(3):
-        others=[j for j in range(3) if j!=axis]
-        for j in (0,1):
-            for k in (0,1):
-                p=[0,0,0]
-                p[others[0]]=HOST[others[0]]*j
-                p[others[1]]=HOST[others[1]]*k
-                q=p.copy()
-                q[axis]=HOST[axis]
-                edges.append((p,q,"civita/far host" if not any(p) else "civita/host"))
-    lines=[path([project(*p),project(*q)],style,False) for p,q,style in edges]
+        others = [j for j in range(3) if j != axis]
+        for j in (0, 1):
+            for k in (0, 1):
+                p = [0, 0, 0]
+                p[others[0]] = HOST[others[0]] * j
+                p[others[1]] = HOST[others[1]] * k
+                q = p.copy()
+                q[axis] = HOST[axis]
+                edges.append((p, q, "civita/far host" if not any(p) else "civita/host"))
+    lines = [path([project(*p), project(*q)], style, False) for p, q, style in edges]
     for station in STATIONS:
-        solid,_=projected_solid(samples,station,project)
-        lines.append(path(solid,"civita/bar",True))
-        for endpoint,sign in [(samples[0],-1),(samples[-1],1)]:
-            ty,tz=endpoint[1]
+        solid, _ = projected_solid(samples, station, project)
+        lines.append(path(solid, "civita/bar", True))
+        for endpoint, sign in [(samples[0], -1), (samples[-1], 1)]:
+            ty, tz = endpoint[1]
             # The positive x direction is toward the observer. The null
             # direction of this axonometric projection also has positive y,z.
-            ny=.48/.46
-            nz=.135*(1+ny)/.58
-            if sign*(ny*ty+nz*tz)>0:
-                lines.append(path(end_disk(endpoint,station,project),"civita/tip",True))
-        lines.append(rf"\fill[CivitaBar] {coord(project(station,*reference))} circle[radius=.85pt];")
-    return panel("(a) 3D View",1,1,lines+axes(project,"xyz")+
-        [label((106,23),"Crosstie set"),label((106,11),"piece_count = 3")])
+            ny = 0.48 / 0.46
+            nz = 0.135 * (1 + ny) / 0.58
+            if sign * (ny * ty + nz * tz) > 0:
+                lines.append(
+                    path(end_disk(endpoint, station, project), "civita/tip", True)
+                )
+        lines.append(
+            rf"\fill[CivitaBar] {coord(project(station,*reference))} circle[radius=.85pt];"
+        )
+    return panel(
+        "(a) 3D View",
+        1,
+        1,
+        lines
+        + axes(project, "xyz")
+        + [
+            r"\node[civita/label] at (106,23) {\CivitaParameter{in_plane_angle} $=0^\circ$};",
+            label((106, 11), "piece_count = 3"),
+        ],
+    )
 
 
-def projected_station(samples,station,which,project):
+def projected_station(samples, station, which, project):
     # At axial offset dx, the projected ordinate extends by the remaining
     # disk radius times the relevant transverse normal component.
-    lo,hi=[],[]
+    lo, hi = [], []
     for i in range(25):
-        dx=R*cos(pi*i/24)
-        radial=sqrt(max(0,R**2-dx**2))
-        bounds=[(point[which]-radial*abs(left(tangent)[which]),
-                 point[which]+radial*abs(left(tangent)[which]))
-                for point,tangent in samples]
-        x=station+dx
-        lo.append(project(x,min(p for p,q in bounds)))
-        hi.append(project(x,max(q for p,q in bounds)))
-    return lo+hi[::-1]
+        dx = R * cos(pi * i / 24)
+        radial = sqrt(max(0, R**2 - dx**2))
+        bounds = [
+            (
+                point[which] - radial * abs(left(tangent)[which]),
+                point[which] + radial * abs(left(tangent)[which]),
+            )
+            for point, tangent in samples
+        ]
+        x = station + dx
+        lo.append(project(x, min(p for p, q in bounds)))
+        hi.append(project(x, max(q for p, q in bounds)))
+    return lo + hi[::-1]
 
 
 def panel_side(samples, reference, which):
-    host=HOST[which+1]
-    def points(x,ordinate):
-        return (44+S*x,38+S*ordinate)
-    def project(x,y,z):
-        return points(x,(y,z)[which])
-    lines=[path([points(0,0),points(HOST[0],0),points(HOST[0],host),points(0,host)],"civita/host",True)]
-    lines.extend(path(projected_station(samples,x,which,points),"civita/bar",True) for x in STATIONS)
-    p=points(STATIONS[0],reference[which])
+    host = HOST[which + 1]
+
+    def points(x, ordinate):
+        return (44 + S * x, 38 + S * ordinate)
+
+    def project(x, y, z):
+        return points(x, (y, z)[which])
+
+    lines = [
+        path(
+            [points(0, 0), points(HOST[0], 0), points(HOST[0], host), points(0, host)],
+            "civita/host",
+            True,
+        )
+    ]
+    lines.extend(
+        path(projected_station(samples, x, which, points), "civita/bar", True)
+        for x in STATIONS
+    )
+    for station in STATIONS:
+        low = min(pt[which] for pt, t in samples)
+        high = max(pt[which] for pt, t in samples)
+        lines.append(
+            path([points(station, low), points(station, high)], "civita/centerline")
+        )
+    p = points(STATIONS[0], reference[which])
     lines.append(rf"\fill[CivitaBar] {coord(p)} circle[radius=1.3pt];")
-    lines+=dim(points(0,0),p,23,"start_y" if which==0 else "start_z",True,placement="left=2pt")
-    if which==0:
-        lines+=dim(points(0,0),p,29,"start_x")
-        top=max(point[which]+R*abs(left(t)[which]) for point,t in samples)
-        lines+=dim(points(STATIONS[0],top),points(STATIONS[1],top),145,"piece_spacing")
-        lines.append(label((122,15),"spacing_direction = x",extra=",text=CivitaAxes"))
-        title,position="(b) x-y View",(1,2)
+    lines += dim(
+        points(0, 0),
+        p,
+        31,
+        "start_y" if which == 0 else "start_z",
+        True,
+        placement="left=2pt",
+    )
+    if which == 0:
+        lines += dim(points(0, 0), p, 29, "start_x")
+        top = max(point[which] + R * abs(left(t)[which]) for point, t in samples)
+        lines += dim(
+            points(STATIONS[0], top), points(STATIONS[1], top), 145, "piece_spacing"
+        )
+        lines.append(
+            label((122, 15), "spacing_direction = x", extra=",text=CivitaAxes")
+        )
+        title, position = "(b) x-y View", (1, 2)
     else:
-        x=STATIONS[-1]
-        bottom=min(point[1]-R*abs(left(t)[1]) for point,t in samples)
-        a,b=points(x-R,bottom),points(x+R,bottom)
-        lines += [named("bar-left",a),named("bar-right",b),named("diam-level",(0,29)),
+        x = STATIONS[-1]
+        bottom = min(point[1] - R * abs(left(t)[1]) for point, t in samples)
+        a, b = points(x - R, bottom), points(x + R, bottom)
+        lines += [
+            named("bar-left", a),
+            named("bar-right", b),
+            named("diam-level", (0, 29)),
             r"\draw[civita/dimension extension] (bar-left) -- (bar-left |- diam-level) (bar-right) -- (bar-right |- diam-level);",
             r"\draw[civita/extension] (bar-left |- diam-level) -- (bar-right |- diam-level);",
             r"\draw[civita/dimension,arrows=-CivitaArrow] ([xshift=-8pt]bar-left |- diam-level) -- (bar-left |- diam-level);",
             r"\draw[civita/dimension,arrows=-CivitaArrow] ([xshift=8pt]bar-right |- diam-level) -- (bar-right |- diam-level);",
-            label((132,15),"bar_nominal_diameter")]
-        title,position="(c) x-z View",(2,1)
-    return panel(title,*position,lines+axes(project,"xy" if which==0 else "xz"))
+            r"\node[civita/label] at (132,15) {$D=$ \CivitaParameter{bar_nominal_diameter}};",
+        ]
+        top = max(point[1] + R * abs(left(t)[1]) for point, t in samples)
+        lines += dim(
+            points(STATIONS[0] - R, top),
+            points(STATIONS[-1] + R, top),
+            143,
+            "set_extent",
+        )
+        title, position = "(c) x-z View", (2, 1)
+    return panel(title, *position, lines + axes(project, "xy" if which == 0 else "xz"))
 
 
-def panel_end(samples,reference,vertices,marks):
-    def points(y,z):
-        return (58+S*y,38+S*z)
-    def project(x,y,z):
-        return points(y,z)
-    lines=[path([points(0,0),points(HOST[1],0),points(HOST[1],HOST[2]),points(0,HOST[2])],"civita/host",True)]
-    outline,centerline=projected_solid(samples,STATIONS[0],project)
-    lines += [path(outline,"civita/bar",True),path(centerline,"civita/centerline",False)]
-    for q,start,end,_,_,_ in marks:
-        lines.append(path([points(*start),points(*q),points(*end)],"civita/construction"))
-    lines.append(rf"\fill[CivitaBar] {coord(points(*reference))} circle[radius=1.35pt];")
-    q1,q2 = vertices[1:3]
-    lines+=dim(points(*q1),points(*q2),53,"span")
-    lines+=leader(points(*marks[0][4]),(32,111),"end_1")
-    lines+=leader(points(*marks[-1][4]),(151,115),"end_2")
-    lines+=leader(points(*marks[-1][3]),(152,92),"hook_radius")
-    a,b=points(*marks[-1][2]),points(*vertices[-1])
-    q=mul(add(a,b),.5)
-    lines+=leader(q,(135,137),"hook_tail_length")
-    lines += [label((111,23),"span_direction = +y",extra=",text=CivitaAxes"),
-              label((111,11),"End hooks shown at 90 and 135 degrees")]
-    return panel("(d) y-z View",2,2,lines+axes(project,"yz"))
+def panel_end(samples, reference, vertices, marks):
+    def points(y, z):
+        return (70.86 + S * y, 38 + S * z)
+
+    def project(x, y, z):
+        return points(y, z)
+
+    lines = [
+        path(
+            [
+                points(0, 0),
+                points(HOST[1], 0),
+                points(HOST[1], HOST[2]),
+                points(0, HOST[2]),
+            ],
+            "civita/host",
+            True,
+        )
+    ]
+    outline, centerline = projected_solid(samples, STATIONS[0], project)
+    lines += [
+        path(outline, "civita/bar", True),
+        path(centerline, "civita/centerline", False),
+    ]
+    for m in marks:
+        center = points(*m[3])
+        lines.append(
+            rf"\draw[draw=brown!80!black,fill=brown!19,line width=.55pt] {coord(center)} circle[radius={B*S/2}pt];"
+        )
+        lines.append(rf"\fill[CivitaBar] {coord(center)} circle[radius=.65pt];")
+    lines.append(
+        rf"\fill[CivitaBar] {coord(points(*reference))} circle[radius=1.35pt];"
+    )
+    outer = [(Y - LENGTH / 2, Z + RB), (Y + LENGTH / 2, Z + RB)]
+    lines += dim(points(*outer[0]), points(*outer[1]), 54, "length")
+    for pt in outer:
+        lines.append(rf"\fill[CivitaBar] {coord(points(*pt))} circle[radius=.8pt];")
+    lines += [
+        r"\tikzset{detail/.style={civita/label,font=\sffamily\fontsize{7}{8}\selectfont},"
+        r"turn/.style={draw=CivitaAxes,line width=.6pt,-{Latex[length=3.4pt,width=2.8pt]}},"
+        r"tail/.style={draw=CivitaDimension,line width=.45pt,{Latex[length=3pt,width=2.3pt]}-{Latex[length=3pt,width=2.3pt]}}}",
+    ]
+    # Draw a directed angle from the incoming radius to the outgoing radius.
+    for i, (angle, distance) in enumerate([(-90, 21), (135, 17)]):
+        center = points(*marks[i][3])
+        start, tip = (
+            (marks[0][1], vertices[0]) if i == 0 else (marks[1][2], vertices[-1])
+        )
+        a, b = points(*start), points(*tip)
+        normal = unit(sub(a, center))
+        for deg in [-90, -90 + angle]:
+            ray = (cos(deg * pi / 180), sin(deg * pi / 180))
+            lines.append(
+                path(
+                    [
+                        add(center, mul(ray, S * (RB + R) + 0.7)),
+                        add(center, mul(ray, 16)),
+                    ],
+                    "civita/extension",
+                )
+            )
+        lines.append(
+            rf"\draw[turn] {coord(add(center,(0,-14)))} arc[start angle=-90,delta angle={angle},radius=14pt];"
+        )
+        # Offset both tail endpoints normal to the straight centerline.
+        for point in [a, b]:
+            lines.append(
+                path(
+                    [
+                        add(point, mul(normal, R * S + 1)),
+                        add(point, mul(normal, distance + 2)),
+                    ],
+                    "civita/extension",
+                )
+            )
+        d1, d2 = [add(pt, mul(normal, distance)) for pt in (a, b)]
+        lines.append(path([d1, d2], "tail"))
+        place = add(mul(add(d1, d2), 0.5), mul(normal, 5))
+        lines.append(rf"\node[detail] at {coord(place)} {{$L_{i+1}$}};")
+    lines += [
+        r"\node[detail] at (113.5,145) {$B=$ \CivitaParameter{long_bar_nominal_diameter} \qquad $R=(D+B)/2$};",
+        r"\node[civita/label] at (113.5,108) {$B$};",
+        rf"\draw[civita/extension] (113.5,103) -- {coord(points(*marks[0][3]))};",
+        rf"\draw[civita/extension] (113.5,103) -- {coord(points(*marks[1][3]))};",
+        r"\node[detail] at (41,84) {\CivitaParameter{end_1}};",
+        r"\node[detail,text=CivitaAxes] at (41,74) {$90^\circ$};",
+        r"\node[detail,text=CivitaAxes] at (41,65) {clockwise};",
+        r"\node[detail] at (188,84) {\CivitaParameter{end_2}};",
+        r"\node[detail,text=CivitaAxes] at (188,74) {$135^\circ$};",
+        r"\node[detail,text=CivitaAxes] at (188,65) {counterclockwise};",
+        r"\draw[draw=CivitaAxes,line width=.35pt] (53,82) -- (77.5,82) -- (80.8,83);",
+        r"\draw[draw=CivitaAxes,line width=.35pt] (176,82) -- (152,82) -- (148,86);",
+        label((113.5, 23), "length_direction = +y", extra=",text=CivitaAxes"),
+        r"\node[detail] at (55,10) {$L_1=$ \CivitaParameter{end_1.hook_tail_length}};",
+        r"\node[detail] at (172,10) {$L_2=$ \CivitaParameter{end_2.hook_tail_length}};",
+    ]
+    return panel("(d) y-z View", 2, 2, lines + axes(project, "yz"))
 
 
 def generate():
-    reference,vertices,radii=make_profile()
-    samples,marks=round_path(vertices,radii)
-    for (y,z),t in samples:
-        assert R<y<HOST[1]-R and R<z<HOST[2]-R
-    preamble=r"""% Generated by build_crosstie_paths.py. All dimensions in the source are illustrative.
+    reference, vertices, radii = make_profile()
+    samples, marks = round_path(vertices, radii)
+    for (y, z), t in samples:
+        assert R < y < HOST[1] - R and R < z < HOST[2] - R
+    preamble = r"""% Generated by build_crosstie_paths.py. All dimensions in the source are illustrative.
 \documentclass[border=1pt]{standalone}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -279,12 +464,67 @@ def generate():
 \CivitaCanvas
 """
     # Path outlines are closed before a separate centerline is drawn.
-    text="\n".join([preamble,panel_3d(samples,reference),
-                    panel_side(samples,reference,0),panel_side(samples,reference,1),
-                    panel_end(samples,reference,vertices,marks),
-                    r"\end{tikzpicture}",r"\end{document}"])+"\n"
-    Path(__file__).with_name("crosstie_set.tex").write_text(text)
+    text = (
+        "\n".join(
+            [
+                preamble,
+                panel_3d(samples, reference),
+                panel_side(samples, reference, 0),
+                panel_side(samples, reference, 1),
+                panel_end(samples, reference, vertices, marks),
+                r"\end{tikzpicture}",
+                r"\end{document}",
+            ]
+        )
+        + "\n"
+    )
+    return text
 
 
-if __name__=="__main__":
-    generate()
+def check_example():
+    """Check the fixed drawing and its labels against the repository example."""
+    fixture = Path(__file__).resolve().parents[4] / "tests/fixtures/crosstie_set.json"
+    values = json.loads(fixture.read_text(encoding="utf-8"))["parameters"]
+    illustrated = {
+        "start_x": STATIONS[0],
+        "start_y": Y,
+        "start_z": Z,
+        "spacing_direction": "x",
+        "piece_count": len(STATIONS),
+        "piece_spacing": PITCH,
+        "bar_nominal_diameter": D,
+        "long_bar_nominal_diameter": B,
+        "length": LENGTH,
+        "length_direction": "+y",
+        "in_plane_angle": 0,
+        "end_1": {"hook_angle": 90, "hook_turn": "clockwise", "hook_tail_length": L1},
+        "end_2": {
+            "hook_angle": 135,
+            "hook_turn": "counterclockwise",
+            "hook_tail_length": L2,
+        },
+    }
+    if values != illustrated:
+        raise SystemExit(
+            "Crosstie fixture differs from the illustrated geometry. Review the drawing and labels."
+        )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify fixture and TikZ without writing files",
+    )
+    args = parser.parse_args()
+    output = Path(__file__).with_name("crosstie_set.tex")
+    text = generate()
+    if args.check:
+        check_example()
+        if output.read_text(encoding="utf-8") != text:
+            raise SystemExit(
+                "Crosstie TikZ is stale. Regenerate and review all four views."
+            )
+    else:
+        output.write_text(text, encoding="utf-8")

@@ -1,3 +1,4 @@
+import crossTie from "./fixtures/crosstie_set.json" with { type: "json" };
 import closed from "./fixtures/stirrup_set_closed_rectangular.json" with { type: "json" };
 import openU from "./fixtures/stirrup_set_open_u.json" with { type: "json" };
 import assert from "node:assert/strict";
@@ -251,13 +252,82 @@ test("closed stirrups and planar U stirrups enforce distinct inputs", () => {
 test("crossties have a dedicated type and independent end details", () => {
   const type = library.reinforcements.crosstie_set;
   assert.equal(type.reinforcement_type_id, "GLOB-REINF0003");
-  const tie = { start_x: 0, start_y: 1, start_z: 2, spacing_direction: "x", bar_nominal_diameter: 10,
-    span: 130, span_direction: "+z", piece_count: 2, piece_spacing: 80, end_1: { kind: "none" },
-    end_2: { kind: "hook", hook_angle: 180, hook_turn: "clockwise", hook_tail_length: 20 } };
+  const tie = crossTie.parameters;
+  assert.equal(type.reinforcement_type_id, crossTie.reinforcement_type_id);
   reject(checkSet(tie, type), "unsupported_type");
   reject(checkSet(tie), "schema");
   reject(checkSet(openU.parameters, type), "schema");
-  for (const input of [{ ...tie, profile: "crosstie" }, { ...tie, span_direction: "+x" },
-    { ...tie, end_1: { kind: "none", hook_radius: 9 } }, { ...tie, end_2: omit(tie.end_2, "hook_turn") },
+  for (const input of [{ ...tie, profile: "crosstie" }, { ...tie, length_direction: "+x" },
+    { ...tie, end_1: { kind: "none" } }, { ...tie, end_2: omit(tie.end_2, "hook_turn") },
+    { ...tie, end_1: { ...tie.end_1, hook_radius: 9 } }, omit(tie, "end_1"),
+    omit(tie, "length"), { ...tie, length: 0 }, { ...tie, span: tie.length },
+    omit(tie, "length_direction"), { ...tie, span_direction: tie.length_direction },
+    omit(tie, "long_bar_nominal_diameter"), { ...tie, long_bar_nominal_diameter: 0 },
+    { ...tie, end_2: { ...tie.end_2, long_bar_nominal_diameter: 12 } },
     omit(tie, "piece_spacing")]) reject(checkSet(input, type), "schema");
+});
+
+test("crosstie schema permits independent hook choices at both ends", () => {
+  const type = library.reinforcements.crosstie_set;
+  const tie = crossTie.parameters;
+  const choices = [90, 135, 180].flatMap(hook_angle =>
+    ["clockwise", "counterclockwise"].map(hook_turn => ({ hook_angle, hook_turn })));
+  // A schema pass still reaches unsupported_type until the geometry validator exists.
+  for (const first of choices) {
+    for (const second of choices) {
+      reject(checkSet({ ...tie, end_1: { ...tie.end_1, ...first },
+        end_2: { ...tie.end_2, ...second } }, type), "unsupported_type");
+    }
+  }
+  for (const end of ["end_1", "end_2"]) {
+    reject(checkSet(omit(tie, end), type), "schema");
+    for (const key of ["hook_angle", "hook_turn", "hook_tail_length"]) {
+      reject(checkSet({ ...tie, [end]: omit(tie[end], key) }, type), "schema");
+    }
+    for (const patch of [{ hook_angle: 45 }, { hook_turn: "left" }, { hook_tail_length: 0 },
+      { hook_radius: 9 }, { long_bar_nominal_diameter: 12 }]) {
+      reject(checkSet({ ...tie, [end]: { ...tie[end], ...patch } }, type), "schema");
+    }
+  }
+});
+
+test("crosstie orientation uses a signed transverse axis and single pieces omit pitch", () => {
+  const type = library.reinforcements.crosstie_set;
+  const single = omit({ ...crossTie.parameters, piece_count: 1 }, "piece_spacing");
+  for (const axis of ["x", "y", "z"]) {
+    for (const direction of ["+x", "-x", "+y", "-y", "+z", "-z"]) {
+      reject(checkSet({ ...single, spacing_direction: axis, length_direction: direction }, type),
+        direction[1] === axis ? "schema" : "unsupported_type");
+    }
+  }
+  reject(checkSet({ ...single, piece_spacing: 35 }, type), "schema");
+  reject(checkSet({ ...single, in_plane_angle: 360 }, type), "schema");
+  reject(checkSet(omit(single, "in_plane_angle"), type), "unsupported_type");
+});
+
+test("illustrated crosstie dimensions, flat tips and nominal volume agree with the fixture", () => {
+  const type = library.reinforcements.crosstie_set;
+  assert.equal(type.version, crossTie.reinforcement_type_version);
+  const { parameters: p, expected_derived_parameters: expected } = crossTie;
+  const { end_1: left, end_2: right, piece_count: count, bar_nominal_diameter: d } = p;
+  assert.deepEqual([left.hook_angle, left.hook_turn, right.hook_angle, right.hook_turn],
+    [90, "clockwise", 135, "counterclockwise"]);
+  const r = (d + p.long_bar_nominal_diameter) / 2;
+  const straight = p.length - 2 * r;
+  assert.ok(straight >= p.long_bar_nominal_diameter && p.piece_spacing > d);
+  const developed = straight + 5 * Math.PI * r / 4 + left.hook_tail_length + right.hook_tail_length;
+  // The straight tails in this example stay inside the lateral bounds of the bends.
+  // The upper right tip projects only the normal component of the section radius.
+  const topLeft = r + left.hook_tail_length;
+  const topRight = r + (r + right.hook_tail_length + d / 2) / Math.SQRT2;
+  const values = {
+    hook_radius: r, straight_length: straight, overall_width: p.length + d,
+    overall_height: Math.max(topLeft, topRight) + d / 2, overall_thickness: d,
+    developed_piece_length: developed, total_developed_length: count * developed,
+    set_extent: (count - 1) * p.piece_spacing + d,
+    reinforcement_volume: count * developed * Math.PI * d ** 2 / 4,
+  };
+  assert.deepEqual(Object.keys(values).sort(), type.derived_parameters.map(p => p.name).sort());
+  assert.deepEqual(Object.keys(expected).sort(), Object.keys(values).sort());
+  for (const [key, value] of Object.entries(values)) assert.ok(Math.abs(value - expected[key]) < 1e-8, key);
 });

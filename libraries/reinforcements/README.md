@@ -27,6 +27,24 @@ Both stirrup profiles use two inward 135° hooks with one straight tail length. 
 - The [closed rectangular example](../../tests/fixtures/stirrup_set_closed_rectangular.json) uses distributed inclination, closure offsets of ±D/2 and b = R. Each geometry still requires a clearance check.
 - The [open U example](../../tests/fixtures/stirrup_set_open_u.json) is planar. One `leg_length` measures both legs from the base centerline to the hook crown centerline.
 
+## Crossties
+
+The [synthetic example](../../tests/fixtures/crosstie_set.json) corresponds to the four views above. The signed `length_direction` points from end 1 toward end 2 before rotation. Project the two outermost bend centerline points onto the extended main straight centerline. Their separation is `length` and their midpoint locates the piece. This also applies when the hooks return on opposite sides.
+
+Both hooks use the same centerline radius R = (D + B)/2, where D is the crosstie diameter and B is `long_bar_nominal_diameter` for both engaged bars. In the example, `length` is 72 mm and `straight_length` is 54 mm. Each end specifies a 90°, 135° or 180° angle, turn viewed from the positive spacing axis while tracing toward the tip, and positive straight tail length. The two longitudinal bars belong to the layout and contribute no volume to this component.
+
+### Earlier draft inputs
+
+Check the reference convention before migrating any record. The draft ID and version alone cannot distinguish the conventions.
+
+- For the draft already using projected bend extrema, rename `span` to `length` and `span_direction` to `length_direction`.
+- For virtual intersections, recover each incoming tangency by moving toward the central segment by R tan(θ/2) for 90° and 135° hooks. The old 180° reference was already at tangency. Use the midpoint between tangencies for the start coordinates and add 2R to their separation to obtain `length`.
+- Verify both hooks, longitudinal diameters, radii, turns and tail lengths before conversion. The new schema excludes `kind`, radius overrides and per-end diameters. Missing details, unhooked ends, zero tails or incompatible radii require review.
+
+### Updating the drawing
+
+The Python generator illustrates the fixed 90° and 135° example. It uses Python 3.10+ and the standard library. From `figures/tikz/`, run `python3 build_crosstie_paths.py --check` to compare the illustrated inputs with the fixture and the generated TikZ with the tracked source without writing files. After an intentional change, regenerate the TikZ, PDF and SVG as described above, rerun the check and inspect all four views. Check the centerline projections, hook arrows, tail tangencies and labels against the updated fixture. The source check does not render the PDF or SVG.
+
 ## Validation
 
 From the repository root, run:
@@ -43,6 +61,6 @@ Applications can call `validateReinforcementInstance(library, typeId, version, p
 
 For a standard bar, pass `options.barDesignations` as a map from the designation to its authoritative `bar_nominal_diameter` and `bar_nominal_area`. See the [designation vocabulary](bar_designations.json). The validator reports unresolved designations until the caller supplies the corresponding entry.
 
-For `stirrup_set` and `crosstie_set`, the API checks the input schema and returns `unsupported_type` for structurally valid submissions. The fixture outputs are reference values. Implementing stirrup section resolution, spacing and fit checks, three-dimensional clearance checks, and evaluation of the nine derived quantities remains pending. Verification of the four longitudinal bars requires the assembled layout.
+For `stirrup_set` and `crosstie_set`, the API checks the input schema and returns `unsupported_type` for structurally valid submissions. The fixture outputs are reference values. Both entries still need executable section resolution, spacing, fit and interference checks, and calculation of their nine derived quantities. For crossties this includes positive straight length, separation of the two longitudinal cylinders, and clearance of both returns and flat tips. Verifying actual longitudinal bars requires the assembled layout (four for each stirrup, two for each crosstie).
 
 Host-solid containment, layout and material relationships, and the scientific accuracy of figure annotations require separate checks.
