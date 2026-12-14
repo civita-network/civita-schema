@@ -195,7 +195,6 @@
         },
         "figures": {
           "type": "object",
-          "minProperties": 1,
           "propertyNames": {
             "$ref": "#/$defs/identifier"
           },
@@ -373,6 +372,30 @@
               "$ref": "https://json-schema.org/draft/2020-12/schema"
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "required",
+            "description",
+            "type"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/identifier"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "description": {
+              "$ref": "#/$defs/nonempty_string"
+            },
+            "type": {
+              "const": "object"
+            }
+          }
         }
       ]
     },
@@ -505,7 +528,32 @@
             "$ref": "#/$defs/nonempty_string"
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "released",
+                  "deprecated"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reference_system": {
+                "properties": {
+                  "figures": {
+                    "minProperties": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }
