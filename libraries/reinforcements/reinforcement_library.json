@@ -544,6 +544,684 @@
         "Resolve the component geometry_id and material reference. A layout may assemble only components with its geometry_id. A specimen referencing the layout must use the same geometry_id.",
         "When the host solid is available for geometric validation, check transverse fit using layer_width and test containment of the complete nominal bar solids against the host boundary and voids. A bounding box alone is insufficient. Report the containment status as unchecked when the host solid is unavailable. Label containment based on an unspecified bend radius as idealized."
       ]
+    },
+    "stirrup_or_crosstie_set": {
+      "reinforcement_type_id": "GLOB-REINF0002",
+      "name": "stirrup_or_crosstie_set",
+      "reinforcement_category": "internal",
+      "version": "1.0.0",
+      "status": "draft",
+      "display_name": "Stirrup or Crosstie Set",
+      "description": "One planar stirrup or crosstie piece, or a uniformly spaced set of identical pieces. Each piece is one reinforcing bar. The profiles are closed rectangular, open U, and crosstie.",
+      "reference_system": {
+        "type": "right_handed_cartesian",
+        "source": "Use the associated host geometry's coordinate system. The first piece lies in the plane normal to spacing_direction through its reference point.",
+        "figures": {}
+      },
+      "parameters": [
+        {
+          "name": "profile",
+          "description": "Nominal shape of one piece in the set.",
+          "required": true,
+          "type": "string",
+          "enum": [
+            "closed_rectangular",
+            "open_u",
+            "crosstie"
+          ]
+        },
+        {
+          "name": "start_x",
+          "description": "Signed host coordinate of the reference point of the first piece along x.",
+          "required": true,
+          "type": "number",
+          "unit": "mm"
+        },
+        {
+          "name": "start_y",
+          "description": "Signed host coordinate of the reference point of the first piece along y.",
+          "required": true,
+          "type": "number",
+          "unit": "mm"
+        },
+        {
+          "name": "start_z",
+          "description": "Signed host coordinate of the reference point of the first piece along z.",
+          "required": true,
+          "type": "number",
+          "unit": "mm"
+        },
+        {
+          "name": "spacing_direction",
+          "description": "Positive host axis normal to each piece plane and along the repetition direction.",
+          "required": true,
+          "type": "string",
+          "enum": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "name": "piece_count",
+          "description": "Number of identical pieces in the set.",
+          "required": true,
+          "type": "integer",
+          "unit": "1",
+          "minimum": 1
+        },
+        {
+          "name": "piece_spacing",
+          "description": "Center-plane distance between successive pieces. Required for multiple pieces.",
+          "required": false,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "bar_designation",
+          "type": "string",
+          "minLength": 1,
+          "required": false,
+          "description": "Controlled designation of a standard bar. When supplied, populate both nominal dimensions from the referenced designation entry."
+        },
+        {
+          "name": "bar_nominal_diameter",
+          "description": "Nominal diameter of one bar. For a standard designation use the authoritative library value. For a custom bar supply this field or bar_nominal_area, exactly one.",
+          "required": false,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "bar_nominal_area",
+          "description": "Nominal area of one bar. For a standard designation use the authoritative library value. For a custom bar supply this field or bar_nominal_diameter, exactly one.",
+          "required": false,
+          "type": "number",
+          "unit": "mm2",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "width",
+          "description": "Nominal distance between the side centerlines parallel to the height direction.",
+          "required": false,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "height",
+          "description": "Nominal distance between the side centerlines parallel to the width direction.",
+          "required": false,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "width_direction",
+          "description": "Positive host axis along the rectangular profile width.",
+          "required": false,
+          "type": "string",
+          "enum": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "name": "closure_corner",
+          "description": "Nominal corner containing the hooked closure, identified by signs along the width and height directions.",
+          "required": false,
+          "type": "string",
+          "enum": [
+            "negative_width_negative_height",
+            "positive_width_negative_height",
+            "positive_width_positive_height",
+            "negative_width_positive_height"
+          ]
+        },
+        {
+          "name": "width_side_hook",
+          "description": "Inward 135-degree closure hook reached from the width-parallel side. Record hook_tail_length and, when reported, hook_radius in mm.",
+          "required": false,
+          "type": "object"
+        },
+        {
+          "name": "height_side_hook",
+          "description": "Inward 135-degree closure hook reached from the height-parallel side. Record hook_tail_length and, when reported, hook_radius in mm.",
+          "required": false,
+          "type": "object"
+        },
+        {
+          "name": "base_width",
+          "description": "Nominal centerline distance between the virtual base corners of the U.",
+          "required": false,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "leg_1_length",
+          "description": "Distance along the first U leg from its virtual base corner to its end reference point.",
+          "required": false,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "leg_2_length",
+          "description": "Distance along the second U leg from its virtual base corner to its end reference point.",
+          "required": false,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "opening_direction",
+          "description": "Signed host axis from the U base toward its opening.",
+          "required": false,
+          "type": "string",
+          "enum": [
+            "+x",
+            "-x",
+            "+y",
+            "-y",
+            "+z",
+            "-z"
+          ]
+        },
+        {
+          "name": "span",
+          "description": "Nominal centerline distance between the two crosstie end reference points.",
+          "required": false,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "span_direction",
+          "description": "Signed host axis from crosstie end 1 to end 2.",
+          "required": false,
+          "type": "string",
+          "enum": [
+            "+x",
+            "-x",
+            "+y",
+            "-y",
+            "+z",
+            "-z"
+          ]
+        },
+        {
+          "name": "corner_radius",
+          "description": "Centerline radius common to the ordinary 90-degree profile corners. Omit for the mitered idealization.",
+          "required": false,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "end_1",
+          "description": "End detail. Omission means unreported. kind=none records a confirmed unhooked end. kind=hook requires hook_angle in degrees, hook_turn, and hook_tail_length in mm. Supply the centerline hook_radius in mm when reported.",
+          "required": false,
+          "type": "object"
+        },
+        {
+          "name": "end_2",
+          "description": "End detail. Omission means unreported. kind=none records a confirmed unhooked end. kind=hook requires hook_angle in degrees, hook_turn, and hook_tail_length in mm. Supply the centerline hook_radius in mm when reported.",
+          "required": false,
+          "type": "object"
+        }
+      ],
+      "parameter_constraints": {
+        "properties": {
+          "end_1": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "none"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "hook"
+                  },
+                  "hook_angle": {
+                    "enum": [
+                      90,
+                      135,
+                      180
+                    ]
+                  },
+                  "hook_turn": {
+                    "enum": [
+                      "clockwise",
+                      "counterclockwise"
+                    ]
+                  },
+                  "hook_tail_length": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "hook_radius": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "kind",
+                  "hook_angle",
+                  "hook_turn",
+                  "hook_tail_length"
+                ]
+              }
+            ]
+          },
+          "end_2": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "none"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "hook"
+                  },
+                  "hook_angle": {
+                    "enum": [
+                      90,
+                      135,
+                      180
+                    ]
+                  },
+                  "hook_turn": {
+                    "enum": [
+                      "clockwise",
+                      "counterclockwise"
+                    ]
+                  },
+                  "hook_tail_length": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "hook_radius": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "kind",
+                  "hook_angle",
+                  "hook_turn",
+                  "hook_tail_length"
+                ]
+              }
+            ]
+          },
+          "width_side_hook": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "hook_tail_length": {
+                "type": "number",
+                "minimum": 0
+              },
+              "hook_radius": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "hook_tail_length"
+            ]
+          },
+          "height_side_hook": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "hook_tail_length": {
+                "type": "number",
+                "minimum": 0
+              },
+              "hook_radius": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "hook_tail_length"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "bar_designation"
+              ]
+            },
+            "then": {
+              "required": [
+                "bar_nominal_diameter",
+                "bar_nominal_area"
+              ]
+            },
+            "else": {
+              "oneOf": [
+                {
+                  "required": [
+                    "bar_nominal_diameter"
+                  ]
+                },
+                {
+                  "required": [
+                    "bar_nominal_area"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "piece_count": {
+                  "minimum": 2
+                }
+              },
+              "required": [
+                "piece_count"
+              ]
+            },
+            "then": {
+              "required": [
+                "piece_spacing"
+              ]
+            },
+            "else": {
+              "properties": {
+                "piece_spacing": false
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "profile": {
+                  "const": "closed_rectangular"
+                }
+              },
+              "required": [
+                "profile"
+              ]
+            },
+            "then": {
+              "required": [
+                "width",
+                "height",
+                "width_direction",
+                "closure_corner",
+                "width_side_hook",
+                "height_side_hook"
+              ],
+              "properties": {
+                "base_width": false,
+                "end_1": false,
+                "end_2": false,
+                "leg_1_length": false,
+                "leg_2_length": false,
+                "opening_direction": false,
+                "span": false,
+                "span_direction": false
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "profile": {
+                  "const": "open_u"
+                }
+              },
+              "required": [
+                "profile"
+              ]
+            },
+            "then": {
+              "required": [
+                "base_width",
+                "leg_1_length",
+                "leg_2_length",
+                "opening_direction"
+              ],
+              "properties": {
+                "closure_corner": false,
+                "height": false,
+                "height_side_hook": false,
+                "span": false,
+                "span_direction": false,
+                "width": false,
+                "width_direction": false,
+                "width_side_hook": false
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "profile": {
+                  "const": "crosstie"
+                }
+              },
+              "required": [
+                "profile"
+              ]
+            },
+            "then": {
+              "required": [
+                "span",
+                "span_direction"
+              ],
+              "properties": {
+                "base_width": false,
+                "closure_corner": false,
+                "corner_radius": false,
+                "height": false,
+                "height_side_hook": false,
+                "leg_1_length": false,
+                "leg_2_length": false,
+                "opening_direction": false,
+                "width": false,
+                "width_direction": false,
+                "width_side_hook": false
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "spacing_direction": {
+                  "const": "x"
+                }
+              },
+              "required": [
+                "spacing_direction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "width_direction": {
+                  "not": {
+                    "const": "x"
+                  }
+                },
+                "opening_direction": {
+                  "not": {
+                    "enum": [
+                      "+x",
+                      "-x"
+                    ]
+                  }
+                },
+                "span_direction": {
+                  "not": {
+                    "enum": [
+                      "+x",
+                      "-x"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "spacing_direction": {
+                  "const": "y"
+                }
+              },
+              "required": [
+                "spacing_direction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "width_direction": {
+                  "not": {
+                    "const": "y"
+                  }
+                },
+                "opening_direction": {
+                  "not": {
+                    "enum": [
+                      "+y",
+                      "-y"
+                    ]
+                  }
+                },
+                "span_direction": {
+                  "not": {
+                    "enum": [
+                      "+y",
+                      "-y"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "spacing_direction": {
+                  "const": "z"
+                }
+              },
+              "required": [
+                "spacing_direction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "width_direction": {
+                  "not": {
+                    "const": "z"
+                  }
+                },
+                "opening_direction": {
+                  "not": {
+                    "enum": [
+                      "+z",
+                      "-z"
+                    ]
+                  }
+                },
+                "span_direction": {
+                  "not": {
+                    "enum": [
+                      "+z",
+                      "-z"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "validation_conventions": "Validate independent inputs and the profile-specific schema conditions. The geometric constraints and derived quantities below are the requirements for semantic reconstruction. If a necessary end detail is unreported or a 135- or 180-degree hook radius is unavailable, preserve the reported data and mark dependent geometric results unevaluated.",
+      "reconstruction": [
+        "Let n be the unit vector along the positive host spacing_direction. Translate piece i from the first piece by i * piece_spacing along n for i=0 through piece_count-1. A single piece needs no translation.",
+        "The rectangular reference point is the center of the nominal rectangle. Let u be the positive host width_direction and v=n cross u be the positive height direction. The side centerlines define nominal corners at signed half-width and half-height offsets from the reference point.",
+        "The U reference point is the midpoint between its virtual base corners. Let v point along opening_direction and u=v cross n be the ordered base direction. The first leg starts at the negative u end and the second leg starts at the positive u end. Both legs extend toward v.",
+        "The crosstie reference point is the midpoint of the nominal span. Its end references are at minus and plus span/2 along the signed span_direction.",
+        "Use straight bar centerlines and nominal circular bar sections with flat terminal faces. Use the specified centerline corner_radius for the ordinary 90-degree corners or the same 45-degree mitered idealization used for longitudinal reinforcement when the radius is omitted.",
+        "At an unhooked end the reference point is the center of the terminal section. For a 90- or 135-degree hook it is the virtual intersection of the extended incoming and outgoing centerlines. For a 180-degree hook it is the incoming arc tangency point. The hook tail extends from the outgoing tangency point to the free tip along the outgoing centerline.",
+        "For an open U or crosstie, each end is independent. Omission means the end detail is unreported. For a hook, follow the bar from the main segment toward the free tip and apply hook_turn as viewed from the positive side of n. Construct a tangent circular arc when hook_radius is reported. Use a miter only for an unreported 90-degree hook radius and measure the tail from the virtual corner in that idealization.",
+        "Close the rectangular stirrup with two inward 135-degree hooks at the selected nominal corner. Move each hook reference point D/sqrt(2) from that corner along its adjoining side centerline toward the next corner. The width-side and height-side hooks belong to the sides parallel to u and v, respectively. Their outgoing straight tails are parallel to the corner diagonal, point into the rectangle, and have perpendicular centerline separation D."
+      ],
+      "section_resolution": [
+        "With bar_designation, both supplied nominal values must match the authoritative designation entry. Use those values directly without imposing circular area consistency.",
+        "With no designation, derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Store only the supplied value.",
+        "Use resolved nominal diameter D for geometry, and resolved nominal area for nominal section properties."
+      ],
+      "derived_parameters": [
+        {
+          "name": "clear_spacing",
+          "unit": "mm",
+          "definition": "For multiple pieces, piece_spacing - D."
+        },
+        {
+          "name": "developed_length_per_piece",
+          "unit": "mm",
+          "definition": "Sum of the lengths of the reconstructed centerline segments and arcs, including the end details. For a miter, sum to and from the virtual corner. Flag the result as idealized when it depends on a miter."
+        },
+        {
+          "name": "total_developed_length",
+          "unit": "mm",
+          "definition": "piece_count times developed_length_per_piece. Carry forward any idealization flag."
+        },
+        {
+          "name": "geometric_volume",
+          "unit": "mm3",
+          "definition": "Total developed length times pi * D^2 / 4. Carry forward any idealization flag."
+        }
+      ],
+      "geometric_constraints": [
+        "All numerical inputs and evaluated derived values must be finite. For multiple pieces, require piece_spacing > D.",
+        "For a supplied centerline corner_radius or hook_radius, require a radius greater than D/2. Every rounded or mitered bend must fit the adjoining straight runs. Validate the full bar geometry for interference, allowing the prescribed surface contact between rectangular return tails.",
+        "If both rectangular hook radii are known, project each straight tail onto the common diagonal direction and require overlap of positive length. The one-diameter tail separation represents surface contact. An omitted radius at either 135-degree closure hook leaves the overlap check unevaluated.",
+        "An omitted open-end detail or an omitted 135- or 180-degree hook radius prevents complete reconstruction. Do not assign dependent geometric values in that case."
+      ],
+      "cross_record_constraints": [
+        "Resolve standard bar designation values against the approved designation vocabulary and verify stored values.",
+        "Resolve the component geometry and material links and require matching geometry_id in the containing layout and any specimen using the layout.",
+        "When full geometry is available, check fit against the host solid using the outer bar surface. Evaluate clear cover from the governing reinforcement surface at layout level."
+      ],
+      "draft_review_notes": [
+        "Reference figures and executable semantic validation for this entry are pending."
+      ]
     }
   },
   "validation_conventions": {

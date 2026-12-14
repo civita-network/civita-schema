@@ -13,11 +13,11 @@ The [TikZ sources](figures/tikz/) include the shared drawing style. Run `python3
 
 ## JSON specifications
 
-- [Reinforcement Library](reinforcement_library.json) defines the first parametrization, `longitudinal_bar_layer`.
+- [Reinforcement Library](reinforcement_library.json) defines `longitudinal_bar_layer` and the draft `stirrup_or_crosstie_set` for closed rectangular stirrups, open U-stirrups, and crossties.
 - [Reinforcement Library Schema](reinforcement_library.schema.json) validates the catalog structure using the shared CIVITA metadata schema.
 - [Reinforcement Figure Design Standard](reinforcement_figure_design_standard.json) specifies the four-view presentation, dimensioning, and source and output formats.
 
-These specifications are drafts.
+These specifications are drafts. The stirrup and crosstie entry defines the input shape and reconstruction rules. Its reference figures and executable semantic validation are pending.
 
 ## Validation
 

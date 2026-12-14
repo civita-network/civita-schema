@@ -172,3 +172,41 @@ test("decimal interval endpoints compare without binary addition artifacts", () 
 test("nonfinite derived quantities fail instance validation", () => {
   reject(validate({ ...bar, bar_length: 1e308 }), "nonfinite_derived");
 });
+
+test("a draft reinforcement may omit figure assets, while a released entry requires them", () => {
+  const copy = structuredClone(library);
+  const draft = copy.reinforcements.stirrup_or_crosstie_set;
+  assert.deepEqual(draft.reference_system.figures, {});
+  assert.equal(validateReinforcementLibrary(copy).valid, true);
+  draft.status = "released";
+  reject(validateReinforcementLibrary(copy), "schema");
+});
+
+test("stirrup input conditions distinguish the three profiles and their end details", () => {
+  const draft = library.reinforcements.stirrup_or_crosstie_set;
+  const validateDraft = input => validateReinforcementInstance(
+    library, draft.reinforcement_type_id, draft.version, input);
+  const base = { start_x: 0, start_y: 1, start_z: 2, spacing_direction: "x", piece_count: 1, bar_nominal_diameter: 10 };
+  const rect = { ...base, profile: "closed_rectangular", width: 100, height: 150,
+    width_direction: "y", closure_corner: "positive_width_positive_height",
+    width_side_hook: { hook_tail_length: 20 }, height_side_hook: { hook_tail_length: 25, hook_radius: 10 } };
+  const u = { ...base, profile: "open_u", base_width: 120, leg_1_length: 75, leg_2_length: 85,
+    opening_direction: "-z" };
+  const tie = { ...base, profile: "crosstie", span: 130, span_direction: "+z",
+    piece_count: 2, piece_spacing: 80, end_1: { kind: "none" },
+    end_2: { kind: "hook", hook_angle: 180, hook_turn: "clockwise", hook_tail_length: 20 } };
+  // The declared component schema accepts these records. Geometric checks are
+  // intentionally deferred for this draft and the API reports unsupported_type.
+  for (const input of [rect, u, tie]) reject(validateDraft(input), "unsupported_type");
+  for (const input of [
+    { ...rect, width_direction: "x" },
+    { ...rect, width_side_hook: { hook_tail_length: 20, hook_angle: 90 } },
+    { ...u, opening_direction: "+x" },
+    { ...u, piece_spacing: 25 },
+    { ...u, end_1: { kind: "none", hook_radius: 9 } },
+    { ...u, end_1: { kind: "hook", hook_angle: 135, hook_tail_length: 20 } },
+    { ...u, unbonded_segments: [] },
+    { ...tie, corner_radius: 8 },
+    omit(tie, "piece_spacing"),
+  ]) reject(validateDraft(input), "schema");
+});
