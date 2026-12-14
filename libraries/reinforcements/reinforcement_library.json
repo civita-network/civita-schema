@@ -556,7 +556,35 @@
       "reference_system": {
         "type": "right_handed_cartesian",
         "source": "Use the associated host geometry's coordinate system. The first piece lies in the plane normal to spacing_direction through its reference point.",
-        "figures": {}
+        "figures": {
+          "closed_rectangular": {
+            "title": "Closed rectangular stirrup set",
+            "path": "libraries/reinforcements/figures/generated/stirrup_or_crosstie_set_closed_rectangular.svg",
+            "pdf_path": "libraries/reinforcements/figures/generated/stirrup_or_crosstie_set_closed_rectangular.pdf",
+            "source_path": "libraries/reinforcements/figures/tikz/stirrup_or_crosstie_set_closed_rectangular.tex",
+            "supporting_sources": [
+              "libraries/reinforcements/figures/tikz/build_stirrup_paths.py"
+            ]
+          },
+          "open_u": {
+            "title": "Open U-stirrup set",
+            "path": "libraries/reinforcements/figures/generated/stirrup_or_crosstie_set_open_u.svg",
+            "pdf_path": "libraries/reinforcements/figures/generated/stirrup_or_crosstie_set_open_u.pdf",
+            "source_path": "libraries/reinforcements/figures/tikz/stirrup_or_crosstie_set_open_u.tex",
+            "supporting_sources": [
+              "libraries/reinforcements/figures/tikz/build_stirrup_paths.py"
+            ]
+          },
+          "crosstie": {
+            "title": "Crosstie set",
+            "path": "libraries/reinforcements/figures/generated/stirrup_or_crosstie_set_crosstie.svg",
+            "pdf_path": "libraries/reinforcements/figures/generated/stirrup_or_crosstie_set_crosstie.pdf",
+            "source_path": "libraries/reinforcements/figures/tikz/stirrup_or_crosstie_set_crosstie.tex",
+            "supporting_sources": [
+              "libraries/reinforcements/figures/tikz/build_stirrup_paths.py"
+            ]
+          }
+        }
       },
       "parameters": [
         {
@@ -1220,7 +1248,7 @@
         "When full geometry is available, check fit against the host solid using the outer bar surface. Evaluate clear cover from the governing reinforcement surface at layout level."
       ],
       "draft_review_notes": [
-        "Reference figures and executable semantic validation for this entry are pending."
+        "Executable semantic validation for this entry is pending."
       ]
     }
   },

@@ -166,7 +166,7 @@
   "geometry_representation": {
     "host": "Illustrate the host with thin dashed outline edges and no face fill. Use lighter dashed strokes where appropriate for far edges.",
     "reinforcement": "Show nominal bar solids with solid outlines and distinguish visible end faces in the 3D view.",
-    "example_host": "The longitudinal_bar_layer series uses a prism as an example host."
+    "example_host": "The longitudinal_bar_layer and stirrup_or_crosstie_set series use a prism as an example host."
   },
   "parameter_labels": {
     "naming": "Use the JSON parameter names and explicitly indicate direction values where helpful.",
@@ -177,7 +177,8 @@
     "spacing": "Dimension bar_spacing center to center and layer_width between the outside surfaces of the outer bars.",
     "bends": "Dimension bar_length between the reference ends, bend_length from the longitudinal centerline to the bent tip, and bend_radius to the centerline arc. Show the sign of bend_direction.",
     "bond": "When shown, locate the unbonded interval from the reference start along bar_direction. Draw the interval on the straight longitudinal portion.",
-    "cover": "When illustrated in a layout, measure clear cover between reinforcement and concrete surfaces."
+    "cover": "When illustrated in a layout, measure clear cover between reinforcement and concrete surfaces.",
+    "stirrups_and_crossties": "Locate the first piece from its profile-specific reference point and show piece_spacing along the host axis normal to the piece plane. Dimension the nominal profile using its centerlines and virtual intersections. Measure a hook tail along its centerline from the outgoing tangency point to the free tip."
   },
   "graphical_style": {
     "shared_style": "Reuse CIVITA geometry figure typography, axis arrows, and dimensioning conventions.",
@@ -213,7 +214,12 @@
       "bent_layer",
       "single_bend_layer"
     ],
-    "requirement": "Record the exact library, figure standard, and source revision when publishing reference figures."
+    "requirement": "Record the exact library, figure standard, and source revision when publishing reference figures.",
+    "stirrup_or_crosstie_set_variants": [
+      "closed_rectangular",
+      "open_u",
+      "crosstie"
+    ]
   },
   "scope": {
     "applies_to": "CIVITA reinforcement parametrization reference figures",

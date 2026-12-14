@@ -176,7 +176,10 @@ test("nonfinite derived quantities fail instance validation", () => {
 test("a draft reinforcement may omit figure assets, while a released entry requires them", () => {
   const copy = structuredClone(library);
   const draft = copy.reinforcements.stirrup_or_crosstie_set;
-  assert.deepEqual(draft.reference_system.figures, {});
+  assert.deepEqual(Object.keys(draft.reference_system.figures).sort(), [
+    "closed_rectangular", "crosstie", "open_u",
+  ]);
+  draft.reference_system.figures = {};
   assert.equal(validateReinforcementLibrary(copy).valid, true);
   draft.status = "released";
   reject(validateReinforcementLibrary(copy), "schema");
