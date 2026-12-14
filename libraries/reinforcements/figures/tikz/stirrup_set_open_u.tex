@@ -1,0 +1,84 @@
+\documentclass[border=1pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,tikz}
+\input{civita_geometry_style.tex}
+\pdfmapfile{+lm.map}
+\definecolor{CivitaBar}{HTML}{263D4C}
+\tikzset{host/.style={draw=CivitaConstruction,line width=.35pt,dash pattern=on 2pt off 2pt},bar/.style={draw=CivitaBar,fill=CivitaBar!16!white,line width=.62pt},face/.style={bar,fill=CivitaBar!35!white},longbar/.style={draw=brown!82!black,fill=brown!24!white,line width=.55pt},cl/.style={civita/centerline,line width=.32pt},lab/.style={civita/label}}
+\input{open_u_paths.tex}
+\newcommand{\prm}{\CivitaParameter}
+\newcommand{\axes}[2]{\CivitaAxis{origin}{axis-#1}{north}{#1}\CivitaAxis{origin}{axis-#2}{east}{#2}\CivitaOrigin{origin}{north east}}
+\newcommand{\locate}[1]{
+\coordinate (proj) at (origin |- refpt);
+\CivitaVerticalDimension{origin}{proj}{32}{left=1pt}{\prm{#1}}
+\fill[CivitaBar] (refpt) circle[radius=1.35pt];}
+\tikzset{smallnote/.style={lab,font=\sffamily\fontsize{7}{8}\selectfont},dimarrow/.style={draw=CivitaDimension,line width=.4pt,-{Latex[length=3pt,width=2.2pt]}}}
+\begin{document}
+\begin{tikzpicture}[civita/figure]
+\CivitaCanvas
+\begin{CivitaPanel}{1}{1}{(a) 3D View}
+\IsoPaths
+\CivitaAxis{origin}{axis-x}{north east}{x}
+\CivitaAxis{origin}{axis-y}{north west}{y}
+\coordinate (zt) at (100,44.5);\draw[civita/axis] (origin)--(zt);\node[civita/axis label] at (111,42) {$z$};
+\CivitaOrigin[yshift=-1pt]{origin}{north}
+\node[lab] at (90,9) {\prm{piece_count} = 3\qquad \prm{profile = open_u}};
+\end{CivitaPanel}
+\begin{CivitaPanel}{1}{2}{(b) x-y View}
+\PlanPaths
+\locate{start_y}
+\CivitaHorizontalDimension{origin}{refpt}{14}{\prm{start_x}}
+\axes{x}{y}
+% Upper branch of the third stirrup, x=104 mm and diameter 6 mm.
+\draw[civita/dimension extension] (128.8,39.1)--(128.8,17) (133.6,39.1)--(133.6,17);
+\draw[dimarrow] (118,17)--(128.8,17);
+\draw[dimarrow] (139.6,17)--(133.6,17);
+\node[smallnote] at (131.2,9) {$d=$ \prm{bar_nominal_diameter}};
+\draw[civita/axis] (96,116)--(132,116) node[civita/axis label,midway,above] {\prm{spacing_direction = x}};
+\end{CivitaPanel}
+\begin{CivitaPanel}{2}{1}{(c) x-z View}
+\SidePaths
+\locate{start_z}
+\axes{x}{z}
+\draw[civita/dimension extension] (75.2,101)--(75.2,115) (103.2,101)--(103.2,115);
+\draw[civita/dimension] (75.2,115)--(103.2,115) node[lab,midway,above] {\prm{piece_spacing}};
+\coordinate (extA) at (72.8,42);
+\coordinate (extB) at (133.6,42);
+\CivitaHorizontalDimension{extA}{extB}{14}{\prm{set_extent}}
+\end{CivitaPanel}
+\begin{CivitaPanel}{2}{2}{(d) y-z View}
+\EndPaths
+\axes{y}{z}
+\fill[CivitaBar] (refpt) circle[radius=1.35pt];
+\coordinate (L) at (60,41.8);
+\coordinate (R) at (119.2,41.8);
+\coordinate (A) at (67.2,97.8);
+\coordinate (B) at (112,97.8);
+\CivitaHorizontalDimension{L}{R}{14}{\prm{base_width}}
+\coordinate (baseT) at (67.2,41.8);
+\CivitaVerticalDimension{baseT}{A}{39}{rotate=90,above=1pt}{\prm{leg_length}}
+\draw[civita/axis] (11,43)--(11,78) node[civita/axis label,font=\fontsize{6.5}{7}\selectfont,rotate=90,midway,below=1pt] {\prm{opening_direction = +z}};
+
+% Actual bar centers. Crown centerline is one radius above each hook center.
+\pgfmathsetmacro{\setback}{7.2}
+\coordinate (COne) at (67.2,{97.8-\setback});
+\coordinate (CTwo) at (112,{97.8-\setback});
+\coordinate (BaseOne) at (67.2,{41.8+\setback});
+\coordinate (BaseTwo) at (112,{41.8+\setback});
+\foreach \c in {COne,CTwo,BaseOne,BaseTwo}{\draw[longbar] (\c) circle[radius=4.8pt];}
+\path (COne) ++(45:7.2pt) coordinate (t1) ++(-45:13.6pt) coordinate (e1);
+\path (CTwo) ++(135:7.2pt) coordinate (t2);
+\coordinate (ta) at ([xshift=7pt,yshift=7pt]t1);
+\coordinate (tb) at ([xshift=7pt,yshift=7pt]e1);
+\draw[civita/dimension extension] (t1)--(ta) (e1)--(tb);
+\draw[civita/dimension] (ta)--(tb);
+\draw[civita/extension] (70,109)--(ta);
+\node[smallnote,anchor=east,fill=white] at (70,109) {\prm{hook_tail_length}};
+\draw[dimarrow] (107.2,{97.8-\setback})--(116.8,{97.8-\setback});
+\draw[dimarrow] (116.8,{97.8-\setback})--(107.2,{97.8-\setback});
+\draw[civita/extension] (116.8,{97.8-\setback})--(124,119)--(127,119);
+\node[smallnote,anchor=west,fill=white,align=left] at (127,119) {\prm{corner_long_}\\\prm{bar_nominal_}\\\prm{diameter}};
+\node[lab] at (89,117) {$2\times135^\circ$};
+\end{CivitaPanel}
+\end{tikzpicture}
+\end{document}

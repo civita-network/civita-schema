@@ -545,43 +545,39 @@
         "When the host solid is available for geometric validation, check transverse fit using layer_width and test containment of the complete nominal bar solids against the host boundary and voids. A bounding box alone is insufficient. Report the containment status as unchecked when the host solid is unavailable. Label containment based on an unspecified bend radius as idealized."
       ]
     },
-    "stirrup_or_crosstie_set": {
+    "stirrup_set": {
       "reinforcement_type_id": "GLOB-REINF0002",
-      "name": "stirrup_or_crosstie_set",
+      "name": "stirrup_set",
       "reinforcement_category": "internal",
       "version": "1.0.0",
       "status": "draft",
-      "display_name": "Stirrup or Crosstie Set",
-      "description": "One planar stirrup or crosstie piece, or a uniformly spaced set of identical pieces. Each piece is one reinforcing bar. The profiles are closed rectangular, open U, and crosstie.",
+      "display_name": "Stirrup Set",
+      "description": "One planar open U or three-dimensional closed rectangular stirrup per piece. Both profiles use two inward 135-degree hooks with a common radius and straight tail length. The open U has two legs of equal length.",
       "reference_system": {
         "type": "right_handed_cartesian",
-        "source": "Use the associated host geometry's coordinate system. The first piece lies in the plane normal to spacing_direction through its reference point.",
+        "source": "Right-handed Cartesian axes of the host geometry. start_x, start_y and start_z locate the first nominal reference point. The positive spacing axis is n.",
         "figures": {
           "closed_rectangular": {
             "title": "Closed rectangular stirrup set",
-            "path": "libraries/reinforcements/figures/generated/stirrup_or_crosstie_set_closed_rectangular.svg",
-            "pdf_path": "libraries/reinforcements/figures/generated/stirrup_or_crosstie_set_closed_rectangular.pdf",
-            "source_path": "libraries/reinforcements/figures/tikz/stirrup_or_crosstie_set_closed_rectangular.tex",
+            "path": "libraries/reinforcements/figures/generated/stirrup_set_closed_rectangular.svg",
+            "pdf_path": "libraries/reinforcements/figures/generated/stirrup_set_closed_rectangular.pdf",
+            "source_path": "libraries/reinforcements/figures/tikz/stirrup_set_closed_rectangular.tex",
             "supporting_sources": [
-              "libraries/reinforcements/figures/tikz/build_stirrup_paths.py"
+              "libraries/reinforcements/figures/tikz/civita_geometry_style.tex",
+              "libraries/reinforcements/figures/tikz/build_closed_stirrup.py",
+              "libraries/reinforcements/figures/tikz/stirrup_paths.tex",
+              "libraries/reinforcements/figures/tikz/stirrup_overlay.tex"
             ]
           },
           "open_u": {
-            "title": "Open U-stirrup set",
-            "path": "libraries/reinforcements/figures/generated/stirrup_or_crosstie_set_open_u.svg",
-            "pdf_path": "libraries/reinforcements/figures/generated/stirrup_or_crosstie_set_open_u.pdf",
-            "source_path": "libraries/reinforcements/figures/tikz/stirrup_or_crosstie_set_open_u.tex",
+            "title": "Open U-stirrup set with equal legs and inward 135-degree hooks",
+            "path": "libraries/reinforcements/figures/generated/stirrup_set_open_u.svg",
+            "pdf_path": "libraries/reinforcements/figures/generated/stirrup_set_open_u.pdf",
+            "source_path": "libraries/reinforcements/figures/tikz/stirrup_set_open_u.tex",
             "supporting_sources": [
-              "libraries/reinforcements/figures/tikz/build_stirrup_paths.py"
-            ]
-          },
-          "crosstie": {
-            "title": "Crosstie set",
-            "path": "libraries/reinforcements/figures/generated/stirrup_or_crosstie_set_crosstie.svg",
-            "pdf_path": "libraries/reinforcements/figures/generated/stirrup_or_crosstie_set_crosstie.pdf",
-            "source_path": "libraries/reinforcements/figures/tikz/stirrup_or_crosstie_set_crosstie.tex",
-            "supporting_sources": [
-              "libraries/reinforcements/figures/tikz/build_stirrup_paths.py"
+              "libraries/reinforcements/figures/tikz/build_open_u.py",
+              "libraries/reinforcements/figures/tikz/open_u_paths.tex",
+              "libraries/reinforcements/figures/tikz/civita_geometry_style.tex"
             ]
           }
         }
@@ -589,13 +585,12 @@
       "parameters": [
         {
           "name": "profile",
-          "description": "Nominal shape of one piece in the set.",
+          "description": "Shape of each stirrup in the set.",
           "required": true,
           "type": "string",
           "enum": [
             "closed_rectangular",
-            "open_u",
-            "crosstie"
+            "open_u"
           ]
         },
         {
@@ -621,7 +616,7 @@
         },
         {
           "name": "spacing_direction",
-          "description": "Positive host axis normal to each piece plane and along the repetition direction.",
+          "description": "Positive host axis normal to the nominal reference plane, also defined for a single piece.",
           "required": true,
           "type": "string",
           "enum": [
@@ -670,6 +665,15 @@
           "exclusiveMinimum": 0
         },
         {
+          "name": "in_plane_angle",
+          "type": "number",
+          "unit": "deg",
+          "required": false,
+          "minimum": 0,
+          "exclusiveMaximum": 360,
+          "description": "Right-handed rotation about the positive spacing axis in degrees. Default 0. Excluded for open_u."
+        },
+        {
           "name": "width",
           "description": "Nominal distance between the side centerlines parallel to the height direction.",
           "required": false,
@@ -686,15 +690,12 @@
           "exclusiveMinimum": 0
         },
         {
-          "name": "width_direction",
-          "description": "Positive host axis along the rectangular profile width.",
-          "required": false,
-          "type": "string",
-          "enum": [
-            "x",
-            "y",
-            "z"
-          ]
+          "name": "corner_long_bar_nominal_diameter",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0,
+          "description": "Common nominal diameter B of the four longitudinal bars, one at each corner. For open_u the same B governs both 90-degree base bends and both 135-degree hooks."
         },
         {
           "name": "closure_corner",
@@ -709,16 +710,12 @@
           ]
         },
         {
-          "name": "width_side_hook",
-          "description": "Inward 135-degree closure hook reached from the width-parallel side. Record hook_tail_length and, when reported, hook_radius in mm.",
-          "required": false,
-          "type": "object"
-        },
-        {
-          "name": "height_side_hook",
-          "description": "Inward 135-degree closure hook reached from the height-parallel side. Record hook_tail_length and, when reported, hook_radius in mm.",
-          "required": false,
-          "type": "object"
+          "name": "hook_tail_length",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0,
+          "description": "Common positive straight centerline length from each outgoing tangency point to the center of its flat end face."
         },
         {
           "name": "base_width",
@@ -729,16 +726,8 @@
           "exclusiveMinimum": 0
         },
         {
-          "name": "leg_1_length",
-          "description": "Distance along the first U leg from its virtual base corner to its end reference point.",
-          "required": false,
-          "type": "number",
-          "unit": "mm",
-          "exclusiveMinimum": 0
-        },
-        {
-          "name": "leg_2_length",
-          "description": "Distance along the second U leg from its virtual base corner to its end reference point.",
+          "name": "leg_length",
+          "description": "Common projected distance H along opening_direction from the straight base centerline to the crown of each 135-degree hook centerline. The crown is the point of maximum projection on the opening axis.",
           "required": false,
           "type": "number",
           "unit": "mm",
@@ -746,7 +735,7 @@
         },
         {
           "name": "opening_direction",
-          "description": "Signed host axis from the U base toward its opening.",
+          "description": "Signed host axis perpendicular to spacing_direction. Both legs extend from the base in this direction. It fixes the U orientation.",
           "required": false,
           "type": "string",
           "enum": [
@@ -757,19 +746,379 @@
             "+z",
             "-z"
           ]
+        }
+      ],
+      "parameter_constraints": {
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "bar_designation"
+              ]
+            },
+            "then": {
+              "required": [
+                "bar_nominal_diameter",
+                "bar_nominal_area"
+              ]
+            },
+            "else": {
+              "oneOf": [
+                {
+                  "required": [
+                    "bar_nominal_diameter"
+                  ]
+                },
+                {
+                  "required": [
+                    "bar_nominal_area"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "piece_count": {
+                  "minimum": 2
+                }
+              },
+              "required": [
+                "piece_count"
+              ]
+            },
+            "then": {
+              "required": [
+                "piece_spacing"
+              ]
+            },
+            "else": {
+              "properties": {
+                "piece_spacing": false
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "profile": {
+                  "const": "closed_rectangular"
+                }
+              },
+              "required": [
+                "profile"
+              ]
+            },
+            "then": {
+              "required": [
+                "width",
+                "height",
+                "closure_corner"
+              ],
+              "properties": {
+                "base_width": false,
+                "leg_length": false,
+                "opening_direction": false
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "profile": {
+                  "const": "open_u"
+                }
+              },
+              "required": [
+                "profile"
+              ]
+            },
+            "then": {
+              "required": [
+                "base_width",
+                "leg_length",
+                "opening_direction"
+              ],
+              "properties": {
+                "width": false,
+                "height": false,
+                "closure_corner": false,
+                "in_plane_angle": false
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "spacing_direction": {
+                  "const": "x"
+                }
+              },
+              "required": [
+                "spacing_direction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "opening_direction": {
+                  "not": {
+                    "enum": [
+                      "+x",
+                      "-x"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "spacing_direction": {
+                  "const": "y"
+                }
+              },
+              "required": [
+                "spacing_direction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "opening_direction": {
+                  "not": {
+                    "enum": [
+                      "+y",
+                      "-y"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "spacing_direction": {
+                  "const": "z"
+                }
+              },
+              "required": [
+                "spacing_direction"
+              ]
+            },
+            "then": {
+              "properties": {
+                "opening_direction": {
+                  "not": {
+                    "enum": [
+                      "+z",
+                      "-z"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "validation_conventions": "Validate only declared fields with Draft 2020-12 and the catalog instance rules. Resolve D and A from the nominal section. Reject nonfinite inputs or results. N denotes piece_count and p denotes piece_spacing. For N=1 omit p. Keep unavailable geometry checks unevaluated.",
+      "reconstruction": [
+        "Let n be the unit vector along the positive host spacing_direction. Translate piece i from the first piece by i * piece_spacing along n for i=0 through piece_count-1. A single piece needs no translation.",
+        "Closed rectangular profile. The origin of each piece is the center of the nominal rectangle midway between the two hook planes. For n along x, y or z, respectively, use (u0,v0)=(y,z),(z,x) or (x,y). With angle alpha in degrees, u=cos(alpha)u0+sin(alpha)v0 and v=-sin(alpha)u0+cos(alpha)v0.",
+        "Let su and sv be the width and height signs of closure_corner. Use U=su*u and V=sv*v. A point with coordinates (a,h,delta) is at the piece origin plus a*U+h*V+delta*n. Reflections leave the offset signs unchanged. W=width, H=height, B=corner_long_bar_nominal_diameter, R=(B+D)/2, Lh=hook_tail_length.",
+        "In this reflected frame the closure is at (+W/2,+H/2). The four longitudinal axes parallel to n pass through (±(W/2-R),±(H/2-R)). The three ordinary corners use projected 90-degree arcs of radius R about these axes tangent to adjacent sides. The fourth axis is common to both hooks.",
+        "Relative to the closure axis, use projected radii R(cos(phi)U+sin(phi)V). From the width side traverse phi from 90 to -45 degrees at delta=-D/2. From the height side traverse 0 to 135 degrees at delta=+D/2. Both outgoing tangents are -(U+V)/sqrt(2). Extend each by Lh. The tails are parallel to the inward angle bisector. The shared projected arc from 0 to 90 degrees has centerline separation D.",
+        "The side at h=-H/2 is at delta=0. The side at h=+H/2 is at -D/2. Follow both lateral branches toward increasing h. Begin both ramps at the midpoints of the lower quarter bends. At the negative-width branch, finish at the midpoint of the upper ordinary quarter bend. Each midpoint lies on the outward 45-degree bisector.",
+        "At the positive-width branch finish the ramp on the straight leg b=R before incoming hook tangency, at (W/2,H/2-R-b). Continue at +D/2 over b and the entire hook. This distance is derived and cannot be overridden.",
+        "Let q=pi*R/4. The negative-width ramp has projected length S=H-2R+2q. The positive-width ramp has projected length Sc=H-2R+q-b. Measure s from each ramp start along projected arclength. Use delta=-D*s/(2*S) or +D*s/(2*Sc), respectively. All other portions retain their adjacent constant offsets. Inclined arc portions are helical. The idealized changes of tangent are atan(D/(2*S)) and atan(D/(2*Sc)).",
+        "Sweep circular disks of diameter D normal to the centerline. Use flat free ends. At a slope junction join adjacent sweeps at their common section using the tangent bisector plane. Ignore ribs. Treat the two hooks as distinct portions of the same bar.",
+        "Open U only. The U reference point is the midpoint between its virtual base corners. Let v point along opening_direction and u=v cross n be the ordered base direction. The first leg starts at the negative u end and the second leg starts at the positive u end. Both legs extend toward v.",
+        "Open U only. Use W=base_width, H=leg_length, D=resolved stirrup diameter, B=corner_long_bar_nominal_diameter, R=(D+B)/2 and Lh=hook_tail_length. All centerline points lie in the nominal plane of the piece. Both hooks are mandatory and each wraps around a different longitudinal bar. There is no closure ramp or out-of-plane displacement. All four bends wrap around longitudinal bars of diameter B with centerline radius R.",
+        "At base midpoint O let C1=O-W*u/2, C2=O+W*u/2, g1=u and g2=-u. Connect the base tangencies Ci+R*gi by a straight segment of length W-2R. The 90-degree base arcs are centered at Bi=Ci+R*(gi+v) on the two lower longitudinal bar axes parallel to n. They end at Ci+R*v.",
+        "For each leg the incoming tangency is Pi=Ci+(H-R)*v. The hook center Hi=Pi+R*gi lies on the longitudinal bar axis parallel to n. The crown Hi+R*v is at distance H along v from the base centerline. Each straight leg between tangencies has length H-2R.",
+        "Follow the hook from Pi along Pi+R*((1-cos(phi))*gi+sin(phi)*v) for 0<=phi<=3*pi/4. As viewed from +n toward the plane, leg 1 turns clockwise and leg 2 counterclockwise. From the outgoing tangency extend Lh along (gi-v)/sqrt(2) to the flat end. Sweep sections of diameter D normal to the centerline."
+      ],
+      "section_resolution": [
+        "With bar_designation, both supplied nominal values must match the authoritative designation entry. Use those values directly without imposing circular area consistency.",
+        "With no designation, derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Store only the supplied value.",
+        "Use resolved nominal diameter D for geometry, and resolved nominal area for nominal section properties.",
+        "Resolve bar_designation by entry key in libraries/reinforcements/bar_designations.json. D is the nominal diameter for geometry and A the nominal area for material volume. Never replace a tabulated area with a circular approximation."
+      ],
+      "derived_parameters": [
+        {
+          "name": "corner_radius",
+          "unit": "mm",
+          "definition": "Both profiles. R=(D+B)/2 is the centerline radius of the 90-degree bends in transverse projection. For open_u it is the radius of both planar base bends."
+        },
+        {
+          "name": "hook_radius",
+          "unit": "mm",
+          "definition": "Both profiles. R=(B+D)/2 for both 135-degree hooks."
+        },
+        {
+          "name": "overall_width",
+          "unit": "mm",
+          "definition": "Closed rectangular. W+D along u. Open U: Maximum minus minimum coordinate along u over the complete nominal solid including hooks and flat tips."
+        },
+        {
+          "name": "overall_height",
+          "unit": "mm",
+          "definition": "H+D along v for both profiles. H is height for closed_rectangular and leg_length for open_u."
+        },
+        {
+          "name": "overall_thickness",
+          "unit": "mm",
+          "definition": "Closed rectangular. 2D along n. Open U: D along n."
+        },
+        {
+          "name": "developed_piece_length",
+          "unit": "mm",
+          "definition": "Closed rectangular: L=2*(W-2R)+2*(H-2R)+3*pi*R+2*Lh+(sqrt(S^2+D^2/4)-S)+(sqrt(Sc^2+D^2/4)-Sc). Open U: L=(W-2R)+2*(H-2R)+5*pi*R/2+2*Lh. The two base arcs contribute pi*R and the two hooks contribute 3*pi*R/2."
+        },
+        {
+          "name": "total_developed_length",
+          "unit": "mm",
+          "definition": "N*L where L is developed_piece_length."
+        },
+        {
+          "name": "set_extent",
+          "unit": "mm",
+          "definition": "Closed rectangular. 2D for N=1, otherwise (N-1)*p+2D. Open U: D for N=1, otherwise (N-1)*p+D."
+        },
+        {
+          "name": "reinforcement_volume",
+          "unit": "mm3",
+          "definition": "N*L*A. Nominal material volume of this component alone. Exclude longitudinal bars. Leave unevaluated when L is unknown."
+        }
+      ],
+      "geometric_constraints": [
+        "Closed rectangular: W>2R and H-2R>b=R for positive straight runs. Require W-2R>=B and H-2R>=B to prevent overlap of corner longitudinal bars. Verify that both tails fit inside the local outer envelope and avoid all unintended collisions.",
+        "Closed rectangular: for N>1 require p>2D. Check interference between adjacent pieces. For every geometry check the full three-dimensional swept volumes, including both tails, both bends and the inclined closing branch. Allow intended surface contact along the shared arc. Reject interpenetration. Test all independent pairs of curve parameters, including endpoints, with flat-end and local junction checks. Equality of projected angles alone is insufficient. Never adjust b to force a fit.",
+        "Open U: for N>1 require p>D. Require W-2R>=B and H-2R>=B for nonoverlapping longitudinal bars and positive straight runs. Verify a clear opening between returns. Reject unintended interference among legs, bends, base and tails, including flat tips. Check adjacent pieces.",
+        "Open U: verify intended tangency at both base bends and both hooks. Check every other portion of the stirrup against all four nominal longitudinal cylinders. Require clearance from all unintended contacts."
+      ],
+      "cross_record_constraints": [
+        "Resolve standard bar designation values against the approved designation vocabulary and verify stored values.",
+        "Resolve the component geometry and material links and require matching geometry_id in the containing layout and any specimen using the layout.",
+        "When full geometry is available, check fit against the host solid using the outer bar surface. Evaluate clear cover from the governing reinforcement surface at layout level.",
+        "A specimen referencing a layout must share its geometry_id. Verify containment in the complete host solid including voids and check interactions with all other layout components. Report missing layout checks as unchecked.",
+        "Closed rectangular: verify the four independent longitudinal bars against the reconstructed axes, common nominal diameter B and required axial coverage at each piece. Allow intended tangency. Do not add their volume to this component.",
+        "Open U: verify four separate longitudinal bars of the same nominal diameter B on axes through B1, B2, H1 and H2 parallel to n, with adequate coverage at every piece. Allow intended tangency and exclude the four bars from the stirrup volume."
+      ],
+      "draft_review_notes": [
+        "Closed rectangular uses b=R with mandatory clearance checks. Open U uses one derived radius for the base and hooks. Review legacy records for consistency with the four longitudinal bars before migration.",
+        "The current repository instance validator requires additional semantic implementation for this entry."
+      ]
+    },
+    "crosstie_set": {
+      "reinforcement_type_id": "GLOB-REINF0003",
+      "name": "crosstie_set",
+      "reinforcement_category": "internal",
+      "version": "1.0.0",
+      "status": "draft",
+      "display_name": "Crosstie Set",
+      "description": "One planar crosstie or a uniform set of identical crossties. Each piece is a continuous bar with independent end details.",
+      "reference_system": {
+        "type": "right_handed_cartesian",
+        "source": "Right-handed Cartesian axes of the host geometry. start_x, start_y and start_z locate the first nominal reference point. The positive spacing axis is n.",
+        "figures": {
+          "crosstie": {
+            "title": "Crosstie set",
+            "path": "libraries/reinforcements/figures/generated/crosstie_set.svg",
+            "pdf_path": "libraries/reinforcements/figures/generated/crosstie_set.pdf",
+            "source_path": "libraries/reinforcements/figures/tikz/crosstie_set.tex",
+            "supporting_sources": [
+              "libraries/reinforcements/figures/tikz/build_crosstie_paths.py",
+              "libraries/reinforcements/figures/tikz/civita_geometry_style.tex"
+            ]
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "start_x",
+          "description": "Signed host coordinate of the reference point of the first piece along x.",
+          "required": true,
+          "type": "number",
+          "unit": "mm"
+        },
+        {
+          "name": "start_y",
+          "description": "Signed host coordinate of the reference point of the first piece along y.",
+          "required": true,
+          "type": "number",
+          "unit": "mm"
+        },
+        {
+          "name": "start_z",
+          "description": "Signed host coordinate of the reference point of the first piece along z.",
+          "required": true,
+          "type": "number",
+          "unit": "mm"
+        },
+        {
+          "name": "spacing_direction",
+          "description": "Positive host axis normal to the nominal reference plane, also defined for a single piece.",
+          "required": true,
+          "type": "string",
+          "enum": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "name": "piece_count",
+          "description": "Number of identical pieces in the set.",
+          "required": true,
+          "type": "integer",
+          "unit": "1",
+          "minimum": 1
+        },
+        {
+          "name": "piece_spacing",
+          "description": "Center-plane distance between successive pieces. Required for multiple pieces.",
+          "required": false,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "bar_designation",
+          "type": "string",
+          "minLength": 1,
+          "required": false,
+          "description": "Controlled designation of a standard bar. When supplied, populate both nominal dimensions from the referenced designation entry."
+        },
+        {
+          "name": "bar_nominal_diameter",
+          "description": "Nominal diameter of one bar. For a standard designation use the authoritative library value. For a custom bar supply this field or bar_nominal_area, exactly one.",
+          "required": false,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "bar_nominal_area",
+          "description": "Nominal area of one bar. For a standard designation use the authoritative library value. For a custom bar supply this field or bar_nominal_diameter, exactly one.",
+          "required": false,
+          "type": "number",
+          "unit": "mm2",
+          "exclusiveMinimum": 0
         },
         {
           "name": "span",
           "description": "Nominal centerline distance between the two crosstie end reference points.",
-          "required": false,
+          "required": true,
           "type": "number",
           "unit": "mm",
           "exclusiveMinimum": 0
         },
         {
           "name": "span_direction",
-          "description": "Signed host axis from crosstie end 1 to end 2.",
-          "required": false,
+          "description": "Signed host axis transverse to n before rotation, directed from end 1 to end 2.",
+          "required": true,
           "type": "string",
           "enum": [
             "+x",
@@ -781,12 +1130,13 @@
           ]
         },
         {
-          "name": "corner_radius",
-          "description": "Centerline radius common to the ordinary 90-degree profile corners. Omit for the mitered idealization.",
-          "required": false,
+          "name": "in_plane_angle",
           "type": "number",
-          "unit": "mm",
-          "exclusiveMinimum": 0
+          "unit": "deg",
+          "required": false,
+          "minimum": 0,
+          "exclusiveMaximum": 360,
+          "description": "Right-handed rotation of the signed reference span about n in degrees. Default 0."
         },
         {
           "name": "end_1",
@@ -906,40 +1256,6 @@
                 ]
               }
             ]
-          },
-          "width_side_hook": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "hook_tail_length": {
-                "type": "number",
-                "minimum": 0
-              },
-              "hook_radius": {
-                "type": "number",
-                "exclusiveMinimum": 0
-              }
-            },
-            "required": [
-              "hook_tail_length"
-            ]
-          },
-          "height_side_hook": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "hook_tail_length": {
-                "type": "number",
-                "minimum": 0
-              },
-              "hook_radius": {
-                "type": "number",
-                "exclusiveMinimum": 0
-              }
-            },
-            "required": [
-              "hook_tail_length"
-            ]
           }
         },
         "allOf": [
@@ -995,99 +1311,6 @@
           {
             "if": {
               "properties": {
-                "profile": {
-                  "const": "closed_rectangular"
-                }
-              },
-              "required": [
-                "profile"
-              ]
-            },
-            "then": {
-              "required": [
-                "width",
-                "height",
-                "width_direction",
-                "closure_corner",
-                "width_side_hook",
-                "height_side_hook"
-              ],
-              "properties": {
-                "base_width": false,
-                "end_1": false,
-                "end_2": false,
-                "leg_1_length": false,
-                "leg_2_length": false,
-                "opening_direction": false,
-                "span": false,
-                "span_direction": false
-              }
-            }
-          },
-          {
-            "if": {
-              "properties": {
-                "profile": {
-                  "const": "open_u"
-                }
-              },
-              "required": [
-                "profile"
-              ]
-            },
-            "then": {
-              "required": [
-                "base_width",
-                "leg_1_length",
-                "leg_2_length",
-                "opening_direction"
-              ],
-              "properties": {
-                "closure_corner": false,
-                "height": false,
-                "height_side_hook": false,
-                "span": false,
-                "span_direction": false,
-                "width": false,
-                "width_direction": false,
-                "width_side_hook": false
-              }
-            }
-          },
-          {
-            "if": {
-              "properties": {
-                "profile": {
-                  "const": "crosstie"
-                }
-              },
-              "required": [
-                "profile"
-              ]
-            },
-            "then": {
-              "required": [
-                "span",
-                "span_direction"
-              ],
-              "properties": {
-                "base_width": false,
-                "closure_corner": false,
-                "corner_radius": false,
-                "height": false,
-                "height_side_hook": false,
-                "leg_1_length": false,
-                "leg_2_length": false,
-                "opening_direction": false,
-                "width": false,
-                "width_direction": false,
-                "width_side_hook": false
-              }
-            }
-          },
-          {
-            "if": {
-              "properties": {
                 "spacing_direction": {
                   "const": "x"
                 }
@@ -1098,19 +1321,6 @@
             },
             "then": {
               "properties": {
-                "width_direction": {
-                  "not": {
-                    "const": "x"
-                  }
-                },
-                "opening_direction": {
-                  "not": {
-                    "enum": [
-                      "+x",
-                      "-x"
-                    ]
-                  }
-                },
                 "span_direction": {
                   "not": {
                     "enum": [
@@ -1135,19 +1345,6 @@
             },
             "then": {
               "properties": {
-                "width_direction": {
-                  "not": {
-                    "const": "y"
-                  }
-                },
-                "opening_direction": {
-                  "not": {
-                    "enum": [
-                      "+y",
-                      "-y"
-                    ]
-                  }
-                },
                 "span_direction": {
                   "not": {
                     "enum": [
@@ -1172,19 +1369,6 @@
             },
             "then": {
               "properties": {
-                "width_direction": {
-                  "not": {
-                    "const": "z"
-                  }
-                },
-                "opening_direction": {
-                  "not": {
-                    "enum": [
-                      "+z",
-                      "-z"
-                    ]
-                  }
-                },
                 "span_direction": {
                   "not": {
                     "enum": [
@@ -1198,57 +1382,50 @@
           }
         ]
       },
-      "validation_conventions": "Validate independent inputs and the profile-specific schema conditions. The geometric constraints and derived quantities below are the requirements for semantic reconstruction. If a necessary end detail is unreported or a 135- or 180-degree hook radius is unavailable, preserve the reported data and mark dependent geometric results unevaluated.",
+      "validation_conventions": "Validate only declared fields with Draft 2020-12 and the catalog instance rules. Resolve D and A from the nominal section. Reject nonfinite inputs or results. N denotes piece_count and p denotes piece_spacing. For N=1 omit p. Keep unavailable geometry checks unevaluated.",
       "reconstruction": [
         "Let n be the unit vector along the positive host spacing_direction. Translate piece i from the first piece by i * piece_spacing along n for i=0 through piece_count-1. A single piece needs no translation.",
-        "The rectangular reference point is the center of the nominal rectangle. Let u be the positive host width_direction and v=n cross u be the positive height direction. The side centerlines define nominal corners at signed half-width and half-height offsets from the reference point.",
-        "The U reference point is the midpoint between its virtual base corners. Let v point along opening_direction and u=v cross n be the ordered base direction. The first leg starts at the negative u end and the second leg starts at the positive u end. Both legs extend toward v.",
-        "The crosstie reference point is the midpoint of the nominal span. Its end references are at minus and plus span/2 along the signed span_direction.",
-        "Use straight bar centerlines and nominal circular bar sections with flat terminal faces. Use the specified centerline corner_radius for the ordinary 90-degree corners or the same 45-degree mitered idealization used for longitudinal reinforcement when the radius is omitted.",
+        "Rotate the reference span_direction about n by in_plane_angle before placing either end.",
+        "The crosstie reference point is the midpoint of the nominal span. Its end references are at minus and plus span/2 along the rotated signed span direction.",
+        "Sweep the circular section of diameter D with flat free ends.",
         "At an unhooked end the reference point is the center of the terminal section. For a 90- or 135-degree hook it is the virtual intersection of the extended incoming and outgoing centerlines. For a 180-degree hook it is the incoming arc tangency point. The hook tail extends from the outgoing tangency point to the free tip along the outgoing centerline.",
-        "For an open U or crosstie, each end is independent. Omission means the end detail is unreported. For a hook, follow the bar from the main segment toward the free tip and apply hook_turn as viewed from the positive side of n. Construct a tangent circular arc when hook_radius is reported. Use a miter only for an unreported 90-degree hook radius and measure the tail from the virtual corner in that idealization.",
-        "Close the rectangular stirrup with two inward 135-degree hooks at the selected nominal corner. Move each hook reference point D/sqrt(2) from that corner along its adjoining side centerline toward the next corner. The width-side and height-side hooks belong to the sides parallel to u and v, respectively. Their outgoing straight tails are parallel to the corner diagonal, point into the rectangle, and have perpendicular centerline separation D."
+        "For a crosstie, each end is independent. Omission means the end detail is unreported. For a hook, follow the bar from the main segment toward the free tip and apply hook_turn as viewed from the positive side of n. Construct a tangent circular arc when hook_radius is reported. Use a miter only for an unreported 90-degree hook radius and measure the tail from the virtual corner in that idealization."
       ],
       "section_resolution": [
         "With bar_designation, both supplied nominal values must match the authoritative designation entry. Use those values directly without imposing circular area consistency.",
         "With no designation, derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Store only the supplied value.",
-        "Use resolved nominal diameter D for geometry, and resolved nominal area for nominal section properties."
+        "Use resolved nominal diameter D for geometry, and resolved nominal area for nominal section properties.",
+        "Resolve bar_designation by entry key in libraries/reinforcements/bar_designations.json. D is the nominal diameter for geometry and A the nominal area for material volume. Never replace a tabulated area with a circular approximation."
       ],
       "derived_parameters": [
         {
-          "name": "clear_spacing",
+          "name": "developed_piece_length",
           "unit": "mm",
-          "definition": "For multiple pieces, piece_spacing - D."
-        },
-        {
-          "name": "developed_length_per_piece",
-          "unit": "mm",
-          "definition": "Sum of the lengths of the reconstructed centerline segments and arcs, including the end details. For a miter, sum to and from the virtual corner. Flag the result as idealized when it depends on a miter."
+          "definition": "Sum the complete three-dimensional centerline lengths, including both ends. Use the virtual corner for a miter and flag the length as idealized. Leave unresolved lengths unevaluated."
         },
         {
           "name": "total_developed_length",
           "unit": "mm",
-          "definition": "piece_count times developed_length_per_piece. Carry forward any idealization flag."
+          "definition": "N*L where L is developed_piece_length."
         },
         {
-          "name": "geometric_volume",
+          "name": "reinforcement_volume",
           "unit": "mm3",
-          "definition": "Total developed length times pi * D^2 / 4. Carry forward any idealization flag."
+          "definition": "N*L*A. Nominal material volume of this component alone. Exclude longitudinal bars. Leave unevaluated when L is unknown."
         }
       ],
       "geometric_constraints": [
-        "All numerical inputs and evaluated derived values must be finite. For multiple pieces, require piece_spacing > D.",
-        "For a supplied centerline corner_radius or hook_radius, require a radius greater than D/2. Every rounded or mitered bend must fit the adjoining straight runs. Validate the full bar geometry for interference, allowing the prescribed surface contact between rectangular return tails.",
-        "If both rectangular hook radii are known, project each straight tail onto the common diagonal direction and require overlap of positive length. The one-diameter tail separation represents surface contact. An omitted radius at either 135-degree closure hook leaves the overlap check unevaluated.",
-        "An omitted open-end detail or an omitted 135- or 180-degree hook radius prevents complete reconstruction. Do not assign dependent geometric values in that case."
+        "Require p>D for multiple pieces. Supplied radii must exceed D/2. Check straight runs, end details, self-interference and adjacent pieces. An unreported end or missing 135- or 180-degree radius leaves dependent results unevaluated."
       ],
       "cross_record_constraints": [
         "Resolve standard bar designation values against the approved designation vocabulary and verify stored values.",
         "Resolve the component geometry and material links and require matching geometry_id in the containing layout and any specimen using the layout.",
-        "When full geometry is available, check fit against the host solid using the outer bar surface. Evaluate clear cover from the governing reinforcement surface at layout level."
+        "When full geometry is available, check fit against the host solid using the outer bar surface. Evaluate clear cover from the governing reinforcement surface at layout level.",
+        "A specimen referencing a layout must share its geometry_id. Verify containment in the complete host solid including voids and check interactions with all other layout components. Report missing layout checks as unchecked."
       ],
       "draft_review_notes": [
-        "Executable semantic validation for this entry is pending."
+        "Separate draft entry. Independent end details remain subject to scientific review.",
+        "The current repository instance validator requires additional semantic implementation for this entry."
       ]
     }
   },
