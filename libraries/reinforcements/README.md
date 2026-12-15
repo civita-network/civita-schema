@@ -2,6 +2,14 @@
 
 The figures use the CIVITA prism coordinate system and the four-view presentation of the [Geometry Library](../geometry/README.md).
 
+## Host geometry and reference system
+
+The reinforcement types are global parametrizations. A reinforcement component is a local record of the database or application that uses it, and it references a host geometry: a geometry record defined within the same database. The component is defined in the right-handed Cartesian reference system of its host geometry. The corresponding global geometry type in the Geometry Library establishes the origin, coordinate axes and positive directions. The Reinforcement Library introduces no independent coordinate system, and it does not prescribe the field names or identifier formats that a database uses for host geometry and material references.
+
+The figures draw a prism as an illustrative host geometry to communicate each parametrization. The reinforcement definitions also apply to other compatible host geometries. Geometric compatibility, including containment and cover, is evaluated when a component or layout is associated with a specific geometry record.
+
+## Figures
+
 | Configuration | PDF | SVG |
 | --- | --- | --- |
 | Single straight bar | [PDF](figures/generated/longitudinal_bar_layer_single_straight.pdf) | [SVG](figures/generated/longitudinal_bar_layer_single_straight.svg) |
@@ -111,7 +119,7 @@ Call `validateReinforcementInstance(library, typeId, version, parameters, option
 
 Persist only the submitted component parameters. The API returns an independent `resolved_parameters` object for computation, including applicable defaults and the complete nominal section. Keep this object and derived values separate from the original submission.
 
-A component pass covers intrinsic checks only. Specimen assembly must check material and geometry links, containment including voids, cover, actual engaged bars and interactions with other components.
+A component pass covers intrinsic checks only. When a layout is assembled and assigned to a geometry, cross-record validation by the consuming database or application must check the material and host geometry references, containment including voids, cover, actual engaged bars and interactions with other components.
 
 ## Draft compatibility
 

@@ -16,7 +16,7 @@
     "reinforcement_library_guidance": "README.md"
   },
   "coordinate_system": {
-    "source": "Host geometry resolved by component geometry_id",
+    "source": "The illustrated reinforcement uses the right-handed Cartesian coordinate system of its host geometry, the geometry record referenced by the reinforcement component.",
     "type": "right_handed_cartesian",
     "axis_order": [
       "x",

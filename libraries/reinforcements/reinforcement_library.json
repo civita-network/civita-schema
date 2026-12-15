@@ -17,8 +17,8 @@
     "dimensionless_unit": "1",
     "naming_convention": "lowercase_with_underscores",
     "reinforcement_type_identifier_pattern": "^GLOB-REINF[0-9]{4}$",
-    "reinforcement_type_references": "Consumers resolve the exact reinforcement_type_id and reinforcement_type_version. The database component records the geometry, material and independent inputs.",
-    "reference_system_convention": "Resolve the coordinate system of the geometry referenced by the component. A reference figure may use a prism as an illustrative host.",
+    "reinforcement_type_references": "Each reinforcement type is a global parametrization identified by reinforcement_type_id and reinforcement_type_version. A reinforcement component is a local record of the consuming database. It references the exact global type and version, a local host geometry record of the same database and a database-specific material, and stores the independent input values. The consuming database schema defines the field names and identifier formats of these references.",
+    "reference_system_convention": "Every reinforcement component is defined in the right-handed Cartesian reference system of its associated host geometry. The host geometry is the geometry record referenced by the reinforcement component within the database in which both records are defined. The origin, coordinate axes, and positive directions are established by the corresponding global geometry type in the CIVITA Geometry Library. All reinforcement component coordinates, orientations, and signed directions are expressed in this reference system. The Reinforcement Library introduces no independent coordinate system.",
     "figure_path_base": "Repository root. Resolve the figures and the definition at the same immutable revision.",
     "versioning_policy": "Draft definitions may be corrected before release. Changes that affect the interpretation of a released parametrization require a new type version. For each component persist only submitted parameters. Keep computed defaults and derived results out of the submitted inputs. Record the full library Git commit SHA once in dataset or submission metadata for draft-dependent records."
   },
@@ -33,7 +33,7 @@
       "description": "One bar or a uniformly spaced row of identical parallel longitudinal segments with aligned ends. Optional 90-degree end legs extend out of the row plane. All bars share section, material and bend configuration. Both bent ends use the same leg projection, radius and signed direction. Every bar has the same unbonded segments along its straight longitudinal portion.",
       "reference_system": {
         "type": "right_handed_cartesian",
-        "source": "Geometry referenced directly by the component geometry_id supplies the origin and right-handed Cartesian axes. Coordinates locate centerlines.",
+        "source": "The host geometry referenced directly by the component supplies the origin and right-handed Cartesian axes. Coordinates locate centerlines.",
         "figures": {
           "single_straight": {
             "title": "Single straight bar",
@@ -94,7 +94,7 @@
         },
         {
           "name": "bar_direction",
-          "description": "Positive specimen axis along the longitudinal segment.",
+          "description": "Positive host geometry axis along the longitudinal segment.",
           "required": true,
           "type": "string",
           "enum": [
@@ -134,7 +134,7 @@
         },
         {
           "name": "spacing_direction",
-          "description": "Positive specimen axis of repetition. Required only for multiple bars.",
+          "description": "Positive host geometry axis of repetition. Required only for multiple bars.",
           "required": false,
           "type": "string",
           "enum": [
@@ -193,7 +193,7 @@
         },
         {
           "name": "bend_direction",
-          "description": "Signed specimen axis from longitudinal centerline toward each bent tip. Required for bent bars.",
+          "description": "Signed host geometry axis from longitudinal centerline toward each bent tip. Required for bent bars.",
           "required": false,
           "type": "string",
           "enum": [
@@ -495,7 +495,7 @@
           }
         ]
       },
-      "validation_conventions": "Build a Draft 2020-12 object schema using parameter names as property keys. Collect required=true names, remove name, required and unit from each property schema, reject undeclared inputs and apply parameter_constraints to the same object. Apply shared CIVITA numerical finiteness checks and enforce the semantic rules below. Validate intrinsic geometry independently of the specimen. For signed gap g, use tau=max(1e-8 mm, 1e-6 * D). Treat abs(g)<=tau as contact, g < -tau as penetration. Permit incidental contact within a piece and reject penetration. Apply strict spacing inequalities without tolerance. Use flat terminal disks normal to the centerline.",
+      "validation_conventions": "Build a Draft 2020-12 object schema using parameter names as property keys. Collect required=true names, remove name, required and unit from each property schema, reject undeclared inputs and apply parameter_constraints to the same object. Apply shared CIVITA numerical finiteness checks and enforce the semantic rules below. Validate intrinsic component geometry independently of the host geometry, layouts and consuming records. For signed gap g, use tau=max(1e-8 mm, 1e-6 * D). Treat abs(g)<=tau as contact, g < -tau as penetration. Permit incidental contact within a piece and reject penetration. Apply strict spacing inequalities without tolerance. Use flat terminal disks normal to the centerline.",
       "reconstruction": [
         "Use positive unit vectors u and v for bar_direction and spacing_direction. For a single bar use the supplied start directly and omit repetition. Otherwise translate the supplied start by i * bar_spacing * v for i from zero through bar_count minus one.",
         "For each reference start A, set B = A + bar_length * u. An unbent end terminates at its reference point.",
@@ -551,7 +551,7 @@
       ],
       "draft_review_notes": [
         "The reinforcement type identifier and entry structure are provisional until the first release.",
-        "Component identity, material and geometry links, and experimental provenance belong in database records. Verify cover at specimen level."
+        "Component identity, material and host geometry references, and provenance belong in the records of the consuming database. Verify cover during cross-record validation against the host solid."
       ],
       "section_resolution": [
         "With bar_designation, both supplied nominal values must match the authoritative designation entry. Use those values directly without imposing circular area consistency.",
@@ -560,8 +560,8 @@
         "Resolve bar_designation by key in libraries/reinforcements/bar_designations.json. Use D for the nominal solid and the tabulated area for nominal volume."
       ],
       "cross_record_constraints": [
-        "At specimen validation: Resolve the component geometry_id and material reference. A layout may assemble only components with its geometry_id. A specimen referencing the layout must use the same geometry_id.",
-        "At specimen validation: When the host solid is available for geometric validation, check transverse fit using layer_width and test containment of the complete nominal bar solids against the host boundary and voids. A bounding box alone is insufficient. Label containment based on an unspecified bend radius as idealized."
+        "During cross-record validation: Resolve the host geometry and material references of the component. A layout may assemble only components that reference the same host geometry as the layout. A consuming record that assigns the layout to a geometry must assign it to the host geometry of the layout.",
+        "During cross-record validation: When the host solid is available for geometric validation, check transverse fit using layer_width and test containment of the complete nominal bar solids against the host boundary and voids. A bounding box alone is insufficient. Label containment based on an unspecified bend radius as idealized."
       ]
     },
     "stirrup_set": {
@@ -574,7 +574,7 @@
       "description": "One planar open U or three-dimensional closed rectangular stirrup per piece. Both profiles use two inward 135-degree hooks with a common radius and straight tail length. The open U has two legs of equal length.",
       "reference_system": {
         "type": "right_handed_cartesian",
-        "source": "Right-handed Cartesian axes of the host geometry. start_x, start_y and start_z locate the first nominal reference point. The positive spacing axis is n.",
+        "source": "Right-handed Cartesian axes of the host geometry referenced by the component. start_x, start_y and start_z locate the first nominal reference point. The positive spacing axis is n.",
         "figures": {
           "closed_rectangular": {
             "title": "Closed rectangular stirrup set",
@@ -637,7 +637,7 @@
         },
         {
           "name": "spacing_direction",
-          "description": "Positive host axis normal to the nominal reference plane, also defined for a single piece.",
+          "description": "Positive host geometry axis normal to the nominal reference plane, also defined for a single piece.",
           "required": true,
           "type": "string",
           "enum": [
@@ -756,7 +756,7 @@
         },
         {
           "name": "opening_direction",
-          "description": "Signed host axis perpendicular to spacing_direction. Both legs extend from the base in this direction. It fixes the U orientation.",
+          "description": "Signed host geometry axis perpendicular to spacing_direction. Both legs extend from the base in this direction. It fixes the U orientation.",
           "required": false,
           "type": "string",
           "enum": [
@@ -943,7 +943,7 @@
           }
         ]
       },
-      "validation_conventions": "Validate only declared fields with Draft 2020-12 and the catalog instance rules. Resolve D and A from the nominal section. Reject nonfinite inputs or results. N denotes piece_count and p denotes piece_spacing. For N=1 omit p. Validate intrinsic geometry independently of the specimen. For signed gap g, use tau=max(1e-8 mm, 1e-6 * D). Treat abs(g)<=tau as contact, g < -tau as penetration. Permit incidental contact within a piece and reject penetration. Apply strict spacing inequalities without tolerance. Use flat terminal disks normal to the centerline. The local extents overall_width, overall_height and overall_thickness are measured along u, v and n respectively. Rotation preserves these extents.",
+      "validation_conventions": "Validate only declared fields with Draft 2020-12 and the catalog instance rules. Resolve D and A from the nominal section. Reject nonfinite inputs or results. N denotes piece_count and p denotes piece_spacing. For N=1 omit p. Validate intrinsic component geometry independently of the host geometry, layouts and consuming records. For signed gap g, use tau=max(1e-8 mm, 1e-6 * D). Treat abs(g)<=tau as contact, g < -tau as penetration. Permit incidental contact within a piece and reject penetration. Apply strict spacing inequalities without tolerance. Use flat terminal disks normal to the centerline. The local extents overall_width, overall_height and overall_thickness are measured along u, v and n respectively. Rotation preserves these extents.",
       "reconstruction": [
         "Let n be the unit vector along the positive host spacing_direction. O denotes the host origin. P_1 has coordinates (start_x, start_y, start_z). For piece i=1 through piece_count use P_i=P_1+(i-1)*piece_spacing*n. For one piece use P_1 directly.",
         "Closed rectangular profile. The reference point P_i of each piece is the center of the nominal rectangle midway between the two hook planes. For n along x, y or z, respectively, use (u0,v0)=(y,z),(z,x) or (x,y). With angle alpha in degrees, u=cos(alpha)u0+sin(alpha)v0 and v=-sin(alpha)u0+cos(alpha)v0.",
@@ -1019,18 +1019,18 @@
         }
       ],
       "geometric_constraints": [
-        "Reconstruct the four nominal longitudinal cylinders of diameter B parallel to n. Require tangency at each corresponding bend and check all other portions against the cylinders. Actual bar placements are checked at specimen level.",
+        "Reconstruct the four nominal longitudinal cylinders of diameter B parallel to n. Require tangency at each corresponding bend and check all other portions against the cylinders. Actual longitudinal bar placements are checked during cross-record validation of the assembled layout.",
         "Closed rectangular: H-2R>b=R for positive straight runs. Require W-2R>=B and H-2R>=B within contact tolerance to prevent overlap of corner longitudinal bars. Verify that both tails fit inside the local outer envelope and avoid all unintended collisions.",
         "Closed rectangular: for N>1 require p>2D. Check interference between adjacent pieces. For every geometry check the full three-dimensional swept volumes, including both tails, both bends and the inclined closing branch. Allow intended surface contact along the shared arc. Reject interpenetration. Test all independent pairs of curve parameters, including endpoints, with flat-end and local junction checks. Equality of projected angles alone is insufficient. Never adjust b to force a fit.",
         "Open U: for N>1 require p>D. Require W-2R>=B and H-2R>=B within contact tolerance for nonoverlapping longitudinal bars and positive straight runs. Require W-2R-sqrt(2)*(R+Lh+D/2) >= -tau for the horizontal opening between flat tips. Contact is allowed. Reject unintended interference among legs, bends, base and tails, including flat tips. Check adjacent pieces.",
         "Open U: verify intended tangency at both base bends and both hooks. Check every other portion of the stirrup against all four nominal longitudinal cylinders. Reject interpenetration."
       ],
       "cross_record_constraints": [
-        "At specimen validation: Resolve the component geometry and material links and require matching geometry_id in the containing layout and any specimen using the layout.",
-        "At specimen validation: When full geometry is available, check fit against the host solid using the outer bar surface. Evaluate clear cover from the governing reinforcement surface in the assembled layout.",
-        "At specimen validation: A specimen referencing a layout must share its geometry_id. Verify containment in the complete host solid including voids and check interactions with all other layout components.",
-        "At specimen validation: Closed rectangular: verify the four independent longitudinal bars against the reconstructed axes, common nominal diameter B and required axial coverage at each piece. Allow intended tangency. Do not add their volume to this component.",
-        "At specimen validation: Open U: verify four separate longitudinal bars of the same nominal diameter B on axes through B1, B2, H1 and H2 parallel to n, with adequate coverage at every piece. Allow intended tangency and exclude the four bars from the stirrup volume."
+        "During cross-record validation: Resolve the host geometry and material references of the component. Require that the containing layout references the same host geometry, and that any consuming record assigning the layout to a geometry assigns it to that host geometry.",
+        "During cross-record validation: When full geometry is available, check fit against the host solid using the outer bar surface. Evaluate clear cover from the governing reinforcement surface in the assembled layout.",
+        "During cross-record validation: A consuming record that assigns a layout to a geometry must assign it to the host geometry of the layout. Verify containment in the complete host solid including voids and check interactions with all other layout components.",
+        "During cross-record validation: Closed rectangular: verify the four independent longitudinal bars against the reconstructed axes, common nominal diameter B and required axial coverage at each piece. Allow intended tangency. Do not add their volume to this component.",
+        "During cross-record validation: Open U: verify four separate longitudinal bars of the same nominal diameter B on axes through B1, B2, H1 and H2 parallel to n, with adequate coverage at every piece. Allow intended tangency and exclude the four bars from the stirrup volume."
       ],
       "draft_review_notes": [
         "Closed rectangular uses b=R with mandatory clearance checks. Open U uses one derived radius for the base and hooks. Review legacy records for consistency with the four longitudinal bars before migration."
@@ -1046,7 +1046,7 @@
       "description": "A planar cross-tie with a straight central segment and two independently specified hooks engaging two longitudinal bars, or a uniform set of identical cross-ties.",
       "reference_system": {
         "type": "right_handed_cartesian",
-        "source": "Right-handed Cartesian axes of the host geometry. start_x, start_y and start_z locate the first nominal reference point. The positive spacing axis is n.",
+        "source": "Right-handed Cartesian axes of the host geometry referenced by the component. start_x, start_y and start_z locate the first nominal reference point. The positive spacing axis is n.",
         "figures": {
           "crosstie": {
             "title": "Crosstie set",
@@ -1085,7 +1085,7 @@
         },
         {
           "name": "spacing_direction",
-          "description": "Positive host axis normal to the nominal reference plane, also defined for a single piece.",
+          "description": "Positive host geometry axis normal to the nominal reference plane, also defined for a single piece.",
           "required": true,
           "type": "string",
           "enum": [
@@ -1143,7 +1143,7 @@
         },
         {
           "name": "length_direction",
-          "description": "Signed host axis transverse to n before rotation, directed from end 1 to end 2.",
+          "description": "Signed host geometry axis transverse to n before rotation, directed from end 1 to end 2.",
           "required": true,
           "type": "string",
           "enum": [
@@ -1368,7 +1368,7 @@
           }
         ]
       },
-      "validation_conventions": "Validate only declared fields with Draft 2020-12 and the catalog instance rules. Resolve D and A from the nominal section. Reject nonfinite inputs or results. N denotes piece_count and p denotes piece_spacing. For N=1 omit p. Validate intrinsic geometry independently of the specimen. For signed gap g, use tau=max(1e-8 mm, 1e-6 * D). Treat abs(g)<=tau as contact, g < -tau as penetration. Permit incidental contact within a piece and reject penetration. Apply strict spacing inequalities without tolerance. Use flat terminal disks normal to the centerline. The local extents overall_width, overall_height and overall_thickness are measured along u, v and n respectively. Rotation preserves these extents.",
+      "validation_conventions": "Validate only declared fields with Draft 2020-12 and the catalog instance rules. Resolve D and A from the nominal section. Reject nonfinite inputs or results. N denotes piece_count and p denotes piece_spacing. For N=1 omit p. Validate intrinsic component geometry independently of the host geometry, layouts and consuming records. For signed gap g, use tau=max(1e-8 mm, 1e-6 * D). Treat abs(g)<=tau as contact, g < -tau as penetration. Permit incidental contact within a piece and reject penetration. Apply strict spacing inequalities without tolerance. Use flat terminal disks normal to the centerline. The local extents overall_width, overall_height and overall_thickness are measured along u, v and n respectively. Rotation preserves these extents.",
       "reconstruction": [
         "Let n be the unit vector along the positive host spacing_direction. O denotes the host origin. P_1 has coordinates (start_x, start_y, start_z). For piece i=1 through piece_count use P_i=P_1+(i-1)*piece_spacing*n. For one piece use P_1 directly.",
         "Let u0 be the unit vector of signed length_direction, perpendicular to n. Set alpha to in_plane_angle (default zero) in radians after conversion from degrees. Define u=cos(alpha)u0+sin(alpha)(n cross u0) and v=n cross u. All pieces have identical orientation.",
@@ -1438,16 +1438,16 @@
         }
       ],
       "geometric_constraints": [
-        "Reconstruct the two nominal longitudinal cylinders of diameter B parallel to n. Require tangency at each corresponding bend and check all other portions against the cylinders. Actual bar placements are checked at specimen level.",
+        "Reconstruct the two nominal longitudinal cylinders of diameter B parallel to n. Require tangency at each corresponding bend and check all other portions against the cylinders. Actual longitudinal bar placements are checked during cross-record validation of the assembled layout.",
         "Require L>2R, B>0, L1>0, L2>0 and p>D for N>1. For N=1 omit p. All pieces share the same orientation and end assignments. Represent alternating orientations with separate sets.",
         "Require norm(C2-C1)>=B within contact tolerance. Check both longitudinal cylinders against the entire cross-tie, allowing intended tangency along their respective arcs including the tangency points. Reject penetration.",
         "Check the swept solid for interference among nonlocal portions, including both returns, the main segment, both arcs and flat tips. Allow continuous joins. Check neighboring pieces. Use independent curve parameters and account for flat sections at free ends."
       ],
       "cross_record_constraints": [
-        "At specimen validation: Resolve the component geometry and material links and require matching geometry_id in the containing layout and any specimen using the layout.",
-        "At specimen validation: When full geometry is available, check fit against the host solid using the outer bar surface. Evaluate clear cover from the governing reinforcement surface in the assembled layout.",
-        "At specimen validation: A specimen referencing a layout must share its geometry_id. Verify containment in the complete host solid including voids and check interactions with all other layout components.",
-        "At specimen validation: For each end verify the actual longitudinal bar diameter B and axis through Ci parallel to n, with axial coverage across all pieces. Exclude these separate bars from cross-tie volume."
+        "During cross-record validation: Resolve the host geometry and material references of the component. Require that the containing layout references the same host geometry, and that any consuming record assigning the layout to a geometry assigns it to that host geometry.",
+        "During cross-record validation: When full geometry is available, check fit against the host solid using the outer bar surface. Evaluate clear cover from the governing reinforcement surface in the assembled layout.",
+        "During cross-record validation: A consuming record that assigns a layout to a geometry must assign it to the host geometry of the layout. Verify containment in the complete host solid including voids and check interactions with all other layout components.",
+        "During cross-record validation: For each end verify the actual longitudinal bar diameter B and axis through Ci parallel to n, with axial coverage across all pieces. Exclude these separate bars from cross-tie volume."
       ],
       "draft_review_notes": [
         "Reconstruct historic tangencies before converting earlier draft dimensions and origins. Check the common diameter and both end details explicitly."
@@ -1457,7 +1457,7 @@
   "validation_conventions": {
     "structural": "Validate this catalog against reinforcement_library.schema.json. Build a Draft 2020-12 instance schema from the resolved entry parameters and apply its parameter_constraints.",
     "semantic": "Check finite inputs and calculated values, resolve the nominal bar section, and apply the entry-level geometric constraints. Use validateReinforcementInstance in scripts/reinforcement_library_validation.mjs for intrinsic validation and derived parameters.",
-    "cross_record": "Resolve standard designations during component validation. At specimen assembly verify the applicable cross-record constraints.",
+    "cross_record": "Resolve standard designations during component validation. The consuming database or application verifies the applicable cross-record constraints when a layout is assembled and assigned to a geometry and the required component, layout, host geometry and material records are available.",
     "figures": "Validate each JSON example independently. Regenerate and compare the fixture-driven figure sources. Inspect rendered figures for label and view consistency. Figures illustrate parameters qualitatively."
   }
 }
