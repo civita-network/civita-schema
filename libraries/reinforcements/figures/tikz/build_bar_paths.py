@@ -2,19 +2,38 @@
 from argparse import ArgumentParser
 from math import cos, sin, pi, hypot
 from pathlib import Path
+from figure_inputs import HERE, example, macros
 
 parser = ArgumentParser(description=__doc__)
-parser.add_argument("--bend-location", choices=("both", "start"), default="both")
-bend_at_end = parser.parse_args().bend_location == "both"
+parser.add_argument("--bend-location", choices=("both", "start", "straight"), default="both")
+location = parser.parse_args().bend_location
+if location == "straight":
+    for variant in ["single_straight", "straight_layer"]:
+        single = variant == "single_straight"
+        data = example("longitudinal_bar_layer_" + variant, bar_direction="x", rebar_bent=False,
+                       **({"bar_count": 1} if single else {"spacing_direction": "y"}))
+        interval, = data["unbonded_segments"]
+        params = dict(BarLength=data["bar_length"], BarDiameter=data["bar_nominal_diameter"],
+                      StartX=data["start_x"], StartY=data["start_y"], StartZ=data["start_z"],
+                      UnbondedStart=interval["start_distance"], UnbondedLength=interval["unbonded_length"])
+        if not single:
+            params.update(BarCount=data["bar_count"], BarSpacing=data["bar_spacing"])
+        (HERE / (variant + "_parameters.tex")).write_text(macros(params), encoding="utf-8")
+    raise SystemExit(0)
 
+bend_at_end = location == "both"
+variant = "bent_layer" if bend_at_end else "single_bend_layer"
+data = example("longitudinal_bar_layer_" + variant, bar_direction="x", spacing_direction="y",
+               bend_direction="+z", bend_location=location, rebar_bent=True)
 length, thickness, depth = 150, 68, 74
-count, spacing, diameter = 3, 21, 9
-x0, x1, z0 = 35, 115, 32
-bend_length, bend_radius = 29, 11
-unbonded_start, unbonded_length = 29, 24
+count, spacing, diameter = data["bar_count"], data["bar_spacing"], data["bar_nominal_diameter"]
+x0, y0, z0 = (data["start_"+axis] for axis in "xyz")
+x1 = x0 + data["bar_length"]
+bend_length, bend_radius = data["bend_length"], data["bend_radius"]
+interval, = data["unbonded_segments"]
+unbonded_start, unbonded_length = interval["start_distance"], interval["unbonded_length"]
 r = diameter / 2
 R = bend_radius
-y0 = (thickness - (count - 1) * spacing) / 2
 zt = z0 + bend_length
 ys = [y0 + i * spacing for i in range(count)]
 assert spacing > diameter and R > r and R <= bend_length and (1 + bend_at_end) * R <= x1-x0

@@ -12,7 +12,7 @@
     "bar_nominal_diameter": 6,
     "base_width": 74,
     "opening_direction": "+z",
-    "corner_long_bar_nominal_diameter": 12,
+    "longitudinal_bar_nominal_diameter": 12,
     "hook_tail_length": 17,
     "leg_length": 70
   },
@@ -23,8 +23,9 @@
     "developed_piece_length": 264.6858347057704,
     "total_developed_length": 794.0575041173112,
     "set_extent": 76,
-    "reinforcement_volume": 22451.446993165126,
     "hook_radius": 9,
-    "corner_radius": 9
+    "corner_radius": 9,
+    "reinforcement_geometric_volume": 22451.446993165126,
+    "reinforcement_nominal_volume": 22451.446993165126
   }
 }

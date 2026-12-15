@@ -12,15 +12,7 @@
 \newcommand{\HostLength}{150}
 \newcommand{\HostThickness}{48}
 \newcommand{\HostDepth}{74}
-\newcommand{\BarLength}{90}
-% Center the bar along the prism length and on its transverse centroid.
-\pgfmathsetmacro{\StartX}{(\HostLength-\BarLength)/2}
-\pgfmathsetmacro{\StartY}{\HostThickness/2}
-\pgfmathsetmacro{\StartZ}{\HostDepth/2}
-% Figures illustrate one unbonded interval on each bar.
-\newcommand{\UnbondedStart}{29}
-\newcommand{\UnbondedLength}{24}
-\newcommand{\BarDiameter}{10}
+\input{single_straight_parameters.tex}
 \newcommand{\OrthoScale}{.81}
 \pgfmathsetmacro{\IsoHorizontal}{.63/sqrt(2)}
 \pgfmathsetmacro{\IsoDown}{.63/sqrt(6)}

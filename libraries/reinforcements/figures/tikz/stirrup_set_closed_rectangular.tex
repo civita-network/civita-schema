@@ -4,7 +4,7 @@
 \input{civita_geometry_style.tex}
 \pdfmapfile{+lm.map}
 \definecolor{CivitaBar}{HTML}{263D4C}
-\tikzset{host/.style={draw=CivitaConstruction,line width=.35pt,dash pattern=on 2pt off 2pt},bar/.style={draw=CivitaBar,fill=CivitaBar!16!white,line width=.62pt},face/.style={bar,fill=CivitaBar!35!white},longbar/.style={draw=brown!82!black,fill=brown!24!white,line width=.55pt},cl/.style={civita/centerline,line width=.32pt},lab/.style={civita/label}}
+\tikzset{host/.style={draw=CivitaConstruction,line width=.35pt,dash pattern=on 2pt off 2pt},bar/.style={draw=CivitaBar,fill=CivitaBar!16!white,line width=.7pt},face/.style={bar,fill=CivitaBar!35!white},longbar/.style={draw=brown!82!black,fill=brown!24!white,line width=.55pt},cl/.style={civita/centerline,line width=.32pt},lab/.style={civita/label}}
 \input{stirrup_paths.tex}
 \newcommand{\prm}{\CivitaParameter}
 \newcommand{\axes}[2]{\CivitaAxis{origin}{axis-#1}{north}{#1}\CivitaAxis{origin}{axis-#2}{east}{#2}\CivitaOrigin{origin}{north east}}
@@ -23,44 +23,44 @@
 \CivitaAxis{origin}{axis-y}{north west}{y}
 \coordinate (zt) at (100,44.5);\draw[civita/axis] (origin)--(zt);\node[civita/axis label] at (111,42) {$z$};
 \CivitaOrigin[yshift=-1pt]{origin}{north}
-\node[lab] at (90,9) {\prm{piece_count} = 3\qquad \prm{in_plane_angle} = $0^\circ$};
+\node[lab] at (90,9) {\prm{piece_count} = \PieceCount\qquad \prm{in_plane_angle} = $0^\circ$};
 \end{CivitaPanel}
 \begin{CivitaPanel}{1}{2}{(b) x-y View}
 \PlanPaths
 \locate{start_y}
 \CivitaHorizontalDimension{origin}{refpt}{14}{\prm{start_x}}
 \axes{x}{y}
-% Upper branch of the third stirrup, x=101 mm and diameter 6 mm.
-\draw[civita/dimension extension] (126.4,39.1)--(126.4,17) (131.2,39.1)--(131.2,17);
-\draw[dimarrow] (118,17)--(126.4,17);
-\draw[dimarrow] (139.6,17)--(131.2,17);
-\node[smallnote] at (128.8,9) {$d=$ \prm{bar_nominal_diameter}};
+% Upper branch of the last piece.
+\draw[civita/dimension extension] (\BranchLeft,39.1)--(\BranchLeft,17) (\BranchRight,39.1)--(\BranchRight,17);
+\draw[dimarrow] (118,17)--(\BranchLeft,17);
+\draw[dimarrow] (139.6,17)--(\BranchRight,17);
+\node[smallnote] at (\BranchX,9) {$d=$ \prm{bar_nominal_diameter}};
 \draw[civita/axis] (96,116)--(132,116) node[civita/axis label,midway,above] {\prm{spacing_direction = x}};
 \end{CivitaPanel}
 \begin{CivitaPanel}{2}{1}{(c) x-z View}
 \SidePaths
 \locate{start_z}
 \axes{x}{z}
-\draw[civita/dimension extension] (75.2,98)--(75.2,115) (103.2,98)--(103.2,115);
-\draw[civita/dimension] (75.2,115)--(103.2,115) node[lab,midway,above] {\prm{piece_spacing}};
-\coordinate (extA) at (70.4,42);
-\coordinate (extB) at (136,42);
+\draw[civita/dimension extension] (\FirstX,98)--(\FirstX,115) (\SecondX,98)--(\SecondX,115);
+\draw[civita/dimension] (\FirstX,115)--(\SecondX,115) node[lab,midway,above] {\prm{piece_spacing}};
+\coordinate (extA) at (\NearX,42);
+\coordinate (extB) at (\FarX,42);
 \CivitaHorizontalDimension{extA}{extB}{14}{\prm{set_extent}}
 \end{CivitaPanel}
 \begin{CivitaPanel}{2}{2}{(d) y-z View}
 \EndPaths
 \input{stirrup_overlay.tex}
 \axes{y}{z}
-\coordinate (L) at (60,48);
-\coordinate (R) at (119.2,48);
+\coordinate (L) at (\LeftY,48);
+\coordinate (R) at (\RightY,48);
 \CivitaHorizontalDimension{L}{R}{14}{\prm{width}}
-\coordinate (B) at (112,41.8);
-\coordinate (T) at (121.6,94.6);
+\coordinate (B) at (\InnerRight,\BottomZ);
+\coordinate (T) at (\RightY,\TopZ);
 \CivitaVerticalDimension{B}{T}{142}{right=2pt}{\prm{height}}
-\draw[civita/construction] (85,68.2)--(94,68.2) (89.6,64)--(89.6,72);
+\draw[civita/construction] (refpt) ++(-4,0)--++(8,0) (refpt) ++(0,-4)--++(0,8);
 \fill[CivitaBar] (refpt) circle[radius=1.35pt];
 % True length in the transverse projection, outgoing tangent to free end.
-\path (112,87.4) ++(135:7.2pt) coordinate (tangent);
+\path (\InnerRight,\CrownCenter) ++(135:\HookR pt) coordinate (tangent);
 \coordinate (ta) at ([xshift=-18pt,yshift=18pt]tangent);
 \coordinate (tb) at ([xshift=-18pt,yshift=18pt]frontend);
 \draw[civita/dimension extension] (tangent)--(ta) (frontend)--(tb);
@@ -71,10 +71,10 @@
 \fill (117,94) circle[radius=.8pt];
 \node[smallnote,anchor=south] at (133,115) {\prm{closure_corner}};
 \node[smallnote,anchor=west] at (135,106) {$2\times135^\circ$};
-\draw[dimarrow] (62.4,49)--(72,49);
-\draw[dimarrow] (72,49)--(62.4,49);
-\draw[civita/extension] (45,61)--(51,61)--(62.4,49);
-\node[smallnote,align=right,anchor=east] at (45,61) {\prm{corner_long_}\\\prm{bar_nominal_}\\\prm{diameter}};
+\draw[dimarrow] (\BarOneLeft,\BaseCenter)--(\BarOneRight,\BaseCenter);
+\draw[dimarrow] (\BarOneRight,\BaseCenter)--(\BarOneLeft,\BaseCenter);
+\draw[civita/extension] (45,61)--(51,61)--(\BarOneLeft,\BaseCenter);
+\node[smallnote,align=right,anchor=east] at (45,61) {\prm{longitudinal_}\\\prm{bar_nominal_}\\\prm{diameter}};
 \end{CivitaPanel}
 \end{tikzpicture}
 \end{document}

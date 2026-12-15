@@ -12,7 +12,22 @@ The figures use the CIVITA prism coordinate system and the four-view presentatio
 | Open U-stirrup set | [PDF](figures/generated/stirrup_set_open_u.pdf) | [SVG](figures/generated/stirrup_set_open_u.svg) |
 | Crosstie set | [PDF](figures/generated/crosstie_set.pdf) | [SVG](figures/generated/crosstie_set.svg) |
 
-The [TikZ sources](figures/tikz/) include the shared drawing style. Run `python3 build_bar_paths.py` from that directory to regenerate the two-ended projection paths. Add `--bend-location start` to regenerate the one-ended projection paths. From the same directory, run `python3 build_closed_stirrup.py`, `python3 build_open_u.py`, and `python3 build_crosstie_paths.py` to regenerate the illustrated examples. Install NumPy, SciPy and Shapely 2 for the stirrup projections. Build the figure sources with `pdflatex -halt-on-error -no-shell-escape` and place the PDFs in `figures/generated/` and convert each PDF to SVG with `pdftocairo -svg`.
+The seven figures illustrate parametrization and orientation. Use the JSON records for dimensions. The drawings are qualitative and unsuitable for measurement or fabrication.
+
+The [TikZ sources](figures/tikz/) use [synthetic JSON examples](../../tests/fixtures/) for the component dimensions. From the repository root, install NumPy 2.3.5 and Shapely 2.1.2 in a Python 3.12 virtual environment. Run `npm run check:reinforcement-figures` to rebuild the seven generated sources in a temporary directory and compare them with the committed files. This is separate from semantic validation and visual review.
+
+After an intentional change run the relevant commands in `figures/tikz/`.
+
+```sh
+python3 -B build_bar_paths.py --bend-location straight
+python3 -B build_bar_paths.py --bend-location both
+python3 -B build_bar_paths.py --bend-location start
+python3 -B build_closed_stirrup.py
+python3 -B build_open_u.py
+python3 -B build_crosstie_paths.py
+```
+
+Compile the affected main files with `pdflatex -halt-on-error -no-shell-escape`, convert each PDF with `pdftocairo -svg` and place both files in `figures/generated/`. Inspect the four panels for visibility, label placement and consistency with the fixture.
 
 ## JSON specifications
 
@@ -31,7 +46,7 @@ Both stirrup profiles use two inward 135° hooks with one straight tail length. 
 
 The [synthetic example](../../tests/fixtures/crosstie_set.json) corresponds to the four views above. The signed `length_direction` points from end 1 toward end 2 before rotation. Project the two outermost bend centerline points onto the extended main straight centerline. Their separation is `length` and their midpoint locates the piece. This also applies when the hooks return on opposite sides.
 
-Both hooks use the same centerline radius R = (D + B)/2, where D is the crosstie diameter and B is `long_bar_nominal_diameter` for both engaged bars. In the example, `length` is 72 mm and `straight_length` is 54 mm. Each end specifies a 90°, 135° or 180° angle, turn viewed from the positive spacing axis while tracing toward the tip, and positive straight tail length. The two longitudinal bars belong to the layout and contribute no volume to this component.
+Both hooks use the same centerline radius R = (D + B)/2, where D is the crosstie diameter and B is `longitudinal_bar_nominal_diameter` for both engaged bars. In the example, `length` is 72 mm and `straight_length` is 54 mm. Each end specifies a 90°, 135° or 180° angle, turn viewed from the positive spacing axis while tracing toward the tip, and positive straight tail length. The two longitudinal bars belong to the layout and contribute no volume to this component.
 
 ### Earlier draft inputs
 
@@ -57,10 +72,15 @@ npm run test:reinforcement
 
 The catalog command checks the shared metadata, the catalog schema, entry identifiers and names, parameter definitions, and the referenced figure files. It also checks that the component parameter schemas compile. The test command exercises component validation with synthetic inputs. Both commands run in the repository's required validation job.
 
-Applications can call `validateReinforcementInstance(library, typeId, version, parameters, options)` from `scripts/reinforcement_library_validation.mjs`. For `longitudinal_bar_layer`, it resolves the exact entry, validates the submitted values, and returns resolved and derived parameters for valid inputs without changing the submission. Values derived from an unspecified bend radius are flagged when they depend on the mitered reconstruction. Omitted and empty unbonded intervals both resolve to fully bonded reinforcement.
+Call `validateReinforcementInstance(library, typeId, version, parameters, options)` from `scripts/reinforcement_library_validation.mjs` for all three entries. A successful result includes resolved and derived values, preserving the submitted orientation and leaving the input unchanged. The default [designation vocabulary](bar_designations.json) may be replaced by an authoritative `options.barDesignations` Map keyed by designation. Both supplied section values must match the entry.
 
-For a standard bar, pass `options.barDesignations` as a map from the designation to its authoritative `bar_nominal_diameter` and `bar_nominal_area`. See the [designation vocabulary](bar_designations.json). The validator reports unresolved designations until the caller supplies the corresponding entry.
+- Longitudinal layers check spacing, bend fit, mitered ends and unbonded intervals. Omitted and empty intervals both mean fully bonded. The developed length and both volumes are flagged as idealized for a mitered reconstruction.
+- Stirrup and crosstie checks use four and two nominal longitudinal cylinders respectively. Tangency follows from concentric radii and tangent straight runs. Planar checks use finite rectangles and circular sectors. Closed stirrups use a numerical surface search with extended sweeps clipped at four tangent bisectors. A resolution error fails validation.
+- For signed clearance `g` in mm, contact includes both boundaries of `±max(1e-8, 1e-6 D)`. Contact within one piece is permitted. Repeated pieces require pitch strictly greater than 2D for closed stirrups and D otherwise, including longitudinal layers.
+- Both volumes use total developed length. Multiply by nominal area for `reinforcement_nominal_volume` and by πD²/4 for `reinforcement_geometric_volume`. Exclude nominal reference cylinders.
 
-For `stirrup_set` and `crosstie_set`, the API checks the input schema and returns `unsupported_type` for structurally valid submissions. The fixture outputs are reference values. Both entries still need executable section resolution, spacing, fit and interference checks, and calculation of their nine derived quantities. For crossties this includes positive straight length, separation of the two longitudinal cylinders, and clearance of both returns and flat tips. Verifying actual longitudinal bars requires the assembled layout (four for each stirrup, two for each crosstie).
+A component pass covers intrinsic checks only. Specimen assembly must check material and geometry links, containment including voids, cover, actual engaged bars and interactions with other components.
 
-Host-solid containment, layout and material relationships, and the scientific accuracy of figure annotations require separate checks.
+## Draft compatibility
+
+Record the full library Git commit SHA once in dataset or submission metadata. Resolve historical submissions against their original revision before migration. Confirm the meaning of `layer_geometric_volume` and `reinforcement_volume` before mapping either output. Stirrups and crossties now use `longitudinal_bar_nominal_diameter` in place of `corner_long_bar_nominal_diameter` and `long_bar_nominal_diameter`, respectively. Keep the transverse diameter separate.

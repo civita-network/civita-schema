@@ -47,3 +47,9 @@ jobs:
       - run: npm run test:geometry
       - run: npm run validate:reinforcement
       - run: npm run test:reinforcement
+      - name: Verify the seven reinforcement figure sources
+        run: |
+          python3 -m venv "$RUNNER_TEMP/figures"
+          . "$RUNNER_TEMP/figures/bin/activate"
+          python3 -m pip install --only-binary=:all: numpy==2.3.5 shapely==2.1.2
+          npm run check:reinforcement-figures

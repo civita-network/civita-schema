@@ -1,7 +1,7 @@
 """Generate four-view CIVITA reference drawings for the planar crosstie."""
 
 import argparse
-import json
+from figure_inputs import example
 from math import atan2, cos, degrees, hypot, pi, sin, sqrt, tan
 from pathlib import Path
 
@@ -30,10 +30,14 @@ def cross(a, b):
     return a[0] * b[1] - a[1] * b[0]
 
 
-D = 6
+data = example("crosstie_set", spacing_direction="x", length_direction="+y", in_plane_angle=0)
+first, second = data["end_1"], data["end_2"]
+if [(x["hook_angle"],x["hook_turn"]) for x in (first,second)] != [(90,"clockwise"),(135,"counterclockwise")]:
+    raise ValueError("Update the illustrated hook turns and angle labels")
+D = data["bar_nominal_diameter"]
 R = D / 2
-PITCH = 35
-STATIONS = (34, 34 + PITCH, 34 + 2 * PITCH)
+PITCH = data["piece_spacing"]
+STATIONS = tuple(data["start_x"] + i * PITCH for i in range(data["piece_count"]))
 HOST = (146, 104, 110)
 S = 0.82
 
@@ -79,18 +83,18 @@ def round_path(vertices, radii):
 
 
 # Illustrated example only. R is the section radius, not the bend radius.
-B, LENGTH = 12, 72
+B, LENGTH = data["longitudinal_bar_nominal_diameter"], data["length"]
 RB = (D + B) / 2
-Y, Z = 52, 57
+Y, Z = data["start_y"], data["start_z"]
 T1, T2 = (Y - LENGTH / 2 + RB, Z), (Y + LENGTH / 2 - RB, Z)
-L1, L2 = 17, 20
+L1, L2 = first["hook_tail_length"], second["hook_tail_length"]
 
 
 def make_profile():
     q1 = sub(T1, (RB, 0))
-    q2 = add(T2, (RB * tan(135 * pi / 360), 0))
-    e1 = tail_end(q1, (0, 1), RB, 90, L1)
-    e2 = tail_end(q2, (-1, 1), RB, 135, L2)
+    q2 = add(T2, (RB * tan(second["hook_angle"] * pi / 360), 0))
+    e1 = tail_end(q1, (0, 1), RB, first["hook_angle"], L1)
+    e2 = tail_end(q2, (-1, 1), RB, second["hook_angle"], L2)
     return (mul(add(T1, T2), 0.5), [e1, q1, q2, e2], [RB, RB])
 
 
@@ -241,7 +245,7 @@ def panel_3d(samples, reference):
         + axes(project, "xyz")
         + [
             r"\node[civita/label] at (106,23) {\CivitaParameter{in_plane_angle} $=0^\circ$};",
-            label((106, 11), "piece_count = 3"),
+            label((106, 11), f"piece_count = {len(STATIONS)}"),
         ],
     )
 
@@ -417,7 +421,7 @@ def panel_end(samples, reference, vertices, marks):
         place = add(mul(add(d1, d2), 0.5), mul(normal, 5))
         lines.append(rf"\node[detail] at {coord(place)} {{$L_{i+1}$}};")
     lines += [
-        r"\node[detail] at (113.5,145) {$B=$ \CivitaParameter{long_bar_nominal_diameter} \qquad $R=(D+B)/2$};",
+        r"\node[detail,font=\sffamily\fontsize{6.5}{7}\selectfont] at (113.5,145) {$B=$ \CivitaParameter{longitudinal_bar_nominal_diameter} \qquad $R=(D+B)/2$};",
         r"\node[civita/label] at (113.5,108) {$B$};",
         rf"\draw[civita/extension] (113.5,103) -- {coord(points(*marks[0][3]))};",
         rf"\draw[civita/extension] (113.5,103) -- {coord(points(*marks[1][3]))};",
@@ -481,35 +485,6 @@ def generate():
     return text
 
 
-def check_example():
-    """Check the fixed drawing and its labels against the repository example."""
-    fixture = Path(__file__).resolve().parents[4] / "tests/fixtures/crosstie_set.json"
-    values = json.loads(fixture.read_text(encoding="utf-8"))["parameters"]
-    illustrated = {
-        "start_x": STATIONS[0],
-        "start_y": Y,
-        "start_z": Z,
-        "spacing_direction": "x",
-        "piece_count": len(STATIONS),
-        "piece_spacing": PITCH,
-        "bar_nominal_diameter": D,
-        "long_bar_nominal_diameter": B,
-        "length": LENGTH,
-        "length_direction": "+y",
-        "in_plane_angle": 0,
-        "end_1": {"hook_angle": 90, "hook_turn": "clockwise", "hook_tail_length": L1},
-        "end_2": {
-            "hook_angle": 135,
-            "hook_turn": "counterclockwise",
-            "hook_tail_length": L2,
-        },
-    }
-    if values != illustrated:
-        raise SystemExit(
-            "Crosstie fixture differs from the illustrated geometry. Review the drawing and labels."
-        )
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -521,7 +496,6 @@ if __name__ == "__main__":
     output = Path(__file__).with_name("crosstie_set.tex")
     text = generate()
     if args.check:
-        check_example()
         if output.read_text(encoding="utf-8") != text:
             raise SystemExit(
                 "Crosstie TikZ is stale. Regenerate and review all four views."

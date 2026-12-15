@@ -7,13 +7,18 @@ from itertools import product
 from math import pi, sqrt
 
 # leg_length is the projected distance from the base centerline to the hook crown centerline.
-D = 6
-B = 12
+from figure_inputs import HERE, example, stirrup_dimensions
+
+data = example("stirrup_set_open_u", spacing_direction="x", profile="open_u",
+               opening_direction="+z")
+X,Y,Z = (data["start_"+axis] for axis in "xyz")
+D = data["bar_nominal_diameter"]
+B = data["longitudinal_bar_nominal_diameter"]
 R = (D + B) / 2
-W = 74
-p = 35
-Lh = 17
-leg_length = 70
+W = data["base_width"]
+leg_length = data["leg_length"]
+Lh = data["hook_tail_length"]
+p = data["piece_spacing"]
 h1 = h2 = leg_length - R
 
 
@@ -26,38 +31,23 @@ def arc(x, y, a, b, r):
     return np.stack([x + r * np.cos(t), y + r * np.sin(t)], 1)
 
 
-left = arc(-37 + R, h1, 45, 180, R)
-right = arc(37 - R, h2, 0, 135, R)
+left = arc(-W/2 + R, h1, 45, 180, R)
+right = arc(W/2 - R, h2, 0, 135, R)
 parts = [
     line(left[0] + Lh * np.array([1, -1]) / sqrt(2), left[0]),
     left,
-    line([-37, h1], [-37, R]),
-    arc(-37 + R, R, 180, 270, R),
-    line([-37 + R, 0], [37 - R, 0]),
-    arc(37 - R, R, 270, 360, R),
-    line([37, R], [37, h2]),
+    line([-W/2, h1], [-W/2, R]),
+    arc(-W/2 + R, R, 180, 270, R),
+    line([-W/2 + R, 0], [W/2 - R, 0]),
+    arc(W/2 - R, R, 270, 360, R),
+    line([W/2, R], [W/2, h2]),
     right,
     line(right[-1], right[-1] + Lh * np.array([-1, -1]) / sqrt(2)),
 ]
-P = [np.c_[np.full(len(a), 34.0), a + [52, 21]] for a in parts]
+P = [np.c_[np.full(len(a), float(X)), a + [Y, Z]] for a in parts]
 assert np.isclose(np.ptp(np.vstack(P)[:, 2]), leg_length)
 L = W - 2 * R + pi * R + h1 + h2 - 2 * R + 1.5 * pi * R + 2 * Lh
 assert abs(sum(np.linalg.norm(np.diff(a, axis=0), axis=1).sum() for a in P) - L) < 0.001
-from shapely import LineString
-
-for i, c in enumerate(parts):
-    for j in range(i + 2, len(parts)):
-        assert LineString(c).distance(LineString(parts[j])) > D
-print("Hook centers, developed length:", h1, h2, L)
-# Confirm the four contact radii and check the rest of the centerline.
-for side in [-1, 1]:
-    for z in [R, leg_length - R]:
-        axis = np.array([side * (W / 2 - R), z])
-        distances = np.linalg.norm(np.vstack(parts) - axis, axis=1)
-        assert np.isclose(distances.min(), (D + B) / 2)
-        assert np.count_nonzero(np.isclose(distances, R)) >= 180
-
-
 def fmt(x):
     return "(%.3f,%.3f)" % tuple(x)
 
@@ -73,13 +63,15 @@ def section(a):
     u /= np.linalg.norm(u, axis=1)[:, None]
     v = np.cross(t, u)
     theta = np.linspace(0, 2 * pi, 48, endpoint=False)
-    return a[:, None, :] + 3 * (
+    return a[:, None, :] + D/2 * (
         np.cos(theta)[:, None] * u[:, None, :] + np.sin(theta)[:, None] * v[:, None, :]
     )
 
 
 rings = list(map(section, P))
-with open("open_u_paths.tex", "w") as f:
+with open(HERE / "open_u_paths.tex", "w") as f:
+
+    f.write(stirrup_dimensions(data))
 
     def emit(s):
         print(s, file=f)
@@ -132,8 +124,8 @@ with open("open_u_paths.tex", "w") as f:
                     + ";"
                 )
         emit(r"\coordinate (origin) at " + fmt(O) + ";")
-        emit(r"\coordinate (refpt) at " + fmt(proj([34, 52, 21])) + ";")
-        for k in range(1 if name == "End" else 3):
+        emit(r"\coordinate (refpt) at " + fmt(proj([X, Y, Z])) + ";")
+        for k in range(1 if name == "End" else data["piece_count"]):
             off = np.array([k * p, 0, 0])
             shapes = []
             for r in rings:

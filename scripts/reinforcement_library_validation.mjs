@@ -1,3 +1,4 @@
+import { transverseGeometry } from "./transverse_reinforcement.mjs";
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -179,10 +180,14 @@ function checkUnbondedSegments(segments, length, startRadius, endRadius, errors)
   }
 }
 
+const standardBars = new Map(Object.entries(
+  readJson(REPOSITORY_ROOT, LIBRARY_DIR + "/bar_designations.json").entries
+));
+
 function resolveBarSection(parameters, barDesignations, errors) {
   const { bar_designation: designation, bar_nominal_diameter: diameter, bar_nominal_area: area } = parameters;
   if (designation !== undefined) {
-    const entry = barDesignations?.get(designation);
+    const entry = (barDesignations ?? standardBars).get(designation);
     if (!entry) {
       errors.push(issue("unresolved_designation", "/bar_designation", "No authoritative entry for " + designation));
     } else if (diameter !== entry.bar_nominal_diameter || area !== entry.bar_nominal_area) {
@@ -196,9 +201,7 @@ function resolveBarSection(parameters, barDesignations, errors) {
   };
 }
 
-function validateLongitudinalBarLayer(parameters, { barDesignations } = {}) {
-  const errors = [];
-  const { diameter, area } = resolveBarSection(parameters, barDesignations, errors);
+function longitudinalGeometry(parameters, diameter, area, errors) {
   const { bar_count: count, bar_spacing: spacing, bar_length: length, rebar_bent: bent,
     bend_location: location, bend_radius: radius, bend_length: leg, unbonded_segments: segments = [] } = parameters;
   const startBend = bent && (location === "start" || location === "both");
@@ -217,7 +220,7 @@ function validateLongitudinalBarLayer(parameters, { barDesignations } = {}) {
   if (mitered && leg < diameter / 2) {
     errors.push(issue("miter_leg", "/bend_length", "Mitered leg length must be at least half the diameter"));
   }
-  if ((ends === 2 && length <= diameter) || (mitered && ends === 1 && length < diameter / 2)) {
+  if ((mitered && ends === 2 && length < diameter - Math.max(1e-8, 1e-6 * diameter)) || (mitered && ends === 1 && length < diameter / 2)) {
     errors.push(issue("bar_length", "/bar_length", "Longitudinal length does not satisfy the applicable bend limit"));
   }
   checkUnbondedSegments(segments, length, startBend ? radius ?? 0 : 0, endBend ? radius ?? 0 : 0, errors);
@@ -229,22 +232,36 @@ function validateLongitudinalBarLayer(parameters, { barDesignations } = {}) {
     layer_width: count > 1 ? diameter + (count - 1) * spacing : diameter,
     ...(count > 1 ? { clear_spacing: spacing - diameter } : {}),
     developed_bar_length: developed,
-    layer_geometric_volume: count * developed * (Math.PI / 4 * diameter ** 2),
   };
-  for (const [name, value] of Object.entries(derived)) {
-    if (!Number.isFinite(value)) errors.push(issue("nonfinite_derived", "/" + name, "Derived value is not finite"));
-  }
+  return derived;
+}
+
+function validateComponent(name, parameters, { barDesignations } = {}) {
+  const errors = [];
+  const { diameter, area } = resolveBarSection(parameters, barDesignations, errors);
   if (!Number.isFinite(diameter) || diameter <= 0 || !Number.isFinite(area) || area <= 0) {
     errors.push(issue("section_range", "/bar_nominal_diameter", "Resolved nominal dimensions must be finite and positive"));
   }
   if (errors.length) return { valid: false, errors };
+  const layer = name === "longitudinal_bar_layer";
+  const derived = layer ? longitudinalGeometry(parameters, diameter, area, errors)
+    : transverseGeometry(parameters, diameter, errors);
+  if (!derived || errors.length) return { valid: false, errors };
+  const total = layer ? parameters.bar_count * derived.developed_bar_length : derived.total_developed_length;
+  derived.reinforcement_nominal_volume = total * area;
+  derived.reinforcement_geometric_volume = total * (Math.PI / 4 * diameter ** 2);
+  for (const [key, value] of Object.entries(derived)) {
+    if (!Number.isFinite(value)) errors.push(issue("nonfinite_derived", "/" + key, "Derived value is not finite"));
+  }
+  if (errors.length) return { valid: false, errors };
+  const resolved = { ...parameters, bar_nominal_diameter: diameter, bar_nominal_area: area };
+  if (layer) resolved.unbonded_segments ??= [];
+  else if (parameters.profile !== "open_u") resolved.in_plane_angle ??= 0;
+  const idealized = layer && parameters.rebar_bent && parameters.bend_radius === undefined;
   return {
-    valid: true,
-    errors,
-    resolved_parameters: { ...parameters, bar_nominal_diameter: diameter, bar_nominal_area: area,
-      unbonded_segments: segments },
-    derived_parameters: derived,
-    idealized_derived_parameters: mitered ? ["developed_bar_length", "layer_geometric_volume"] : [],
+    valid: true, errors, resolved_parameters: resolved, derived_parameters: derived,
+    idealized_derived_parameters: idealized
+      ? ["developed_bar_length", "reinforcement_nominal_volume", "reinforcement_geometric_volume"] : [],
   };
 }
 
@@ -257,6 +274,8 @@ export function validateReinforcementInstance(library, typeId, version, paramete
   }
   const validate = makeAjv().compile(instanceSchema(definition));
   if (!validate(parameters)) return { valid: false, errors: schemaIssues(validate.errors) };
-  if (definition.name === "longitudinal_bar_layer") return validateLongitudinalBarLayer(parameters, options);
+  if (["longitudinal_bar_layer", "stirrup_set", "crosstie_set"].includes(definition.name)) {
+    return validateComponent(definition.name, parameters, options);
+  }
   return { valid: false, errors: [issue("unsupported_type", "/reinforcement_type_id", "No semantic validator for the resolved type")] };
 }

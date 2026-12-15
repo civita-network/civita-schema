@@ -1,16 +1,16 @@
 % Looking toward -x. Draw the +D/2 return last, over the -D/2 return.
 % All dimensions below use the same orthographic scale of 0.8 pt/mm.
-\begin{scope}[shift={(112,87.4)}]
-\def\hookline{(7.2,-11)--(7.2,0) arc[start angle=0,end angle=135,radius=7.2pt]--++(225:13.6pt)}
-\def\hookoutline{(9.6,-7.2)--(9.6,0) arc[start angle=0,end angle=135,radius=9.6pt]--++(225:13.6pt)--++(-45:4.8pt)--++(45:13.6pt) arc[start angle=135,end angle=0,radius=4.8pt]--(4.8,-7.2)}
+\begin{scope}[shift={(\InnerRight,\CrownCenter)}]
+\def\hookline{(\HookR,-11)--(\HookR,0) arc[start angle=0,end angle=135,radius=\HookR pt]--++(225:\TailRun pt)}
+\def\hookoutline{(\OuterR,-\HookR)--(\OuterR,0) arc[start angle=0,end angle=135,radius=\OuterR pt]--++(225:\TailRun pt)--++(-45:\BarD pt)--++(45:\TailRun pt) arc[start angle=135,end angle=0,radius=\LongR pt]--(\LongR,-\HookR)}
 % Mask the rear tail down to the uninterrupted leg below the crossing.
-\fill[CivitaBar!16!white] (4.8,-11) rectangle (9.6,-7.15);
-\draw[CivitaBar,line width=.66pt] (4.8,-11)--(4.8,-7.2) (9.6,-11)--(9.6,-7.2);
+\fill[CivitaBar!16!white] (\LongR,-11) rectangle (\OuterR,{-\HookR+.05});
+\draw[CivitaBar,line width=.7pt] (\LongR,-11)--(\LongR,-\HookR) (\OuterR,-11)--(\OuterR,-\HookR);
 \path[fill=CivitaAxes!45!white] \hookoutline --cycle;
-\draw[CivitaBar,line width=.66pt] \hookoutline;
+\draw[CivitaBar,line width=.7pt] \hookoutline;
 \draw[cl] \hookline;
-\path (135:7.2pt) ++(225:13.6pt) coordinate (frontend);
-\path (-45:7.2pt) ++(225:13.6pt) coordinate (rearend);
+\path (135:\HookR pt) ++(225:\TailRun pt) coordinate (frontend);
+\path (-45:\HookR pt) ++(225:\TailRun pt) coordinate (rearend);
 \end{scope}
 % x is measured from the nominal plane of each stirrup; d is the bar diameter.
 \tikzset{offlabel/.style={font=\fontsize{5.5}{6.2}\selectfont,scale=.85,inner sep=.9pt,anchor=east},

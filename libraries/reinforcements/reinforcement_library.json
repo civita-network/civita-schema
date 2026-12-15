@@ -20,7 +20,7 @@
     "reinforcement_type_references": "Consumers resolve the exact reinforcement_type_id and reinforcement_type_version. The database component records the geometry, material and independent inputs.",
     "reference_system_convention": "Resolve the coordinate system of the geometry referenced by the component. A reference figure may use a prism as an illustrative host.",
     "figure_path_base": "Repository root. Resolve the figures and the definition at the same immutable revision.",
-    "versioning_policy": "Draft definitions may be corrected before release. Changes that affect the interpretation of a released parametrization require a new type version."
+    "versioning_policy": "Draft definitions may be corrected before release. Changes that affect the interpretation of a released parametrization require a new type version. Record the full library Git commit SHA once in dataset or submission metadata for draft-dependent records."
   },
   "reinforcements": {
     "longitudinal_bar_layer": {
@@ -39,13 +39,25 @@
             "title": "Single straight bar",
             "path": "libraries/reinforcements/figures/generated/longitudinal_bar_layer_single_straight.svg",
             "pdf_path": "libraries/reinforcements/figures/generated/longitudinal_bar_layer_single_straight.pdf",
-            "source_path": "libraries/reinforcements/figures/tikz/longitudinal_bar_layer_single_straight.tex"
+            "source_path": "libraries/reinforcements/figures/tikz/longitudinal_bar_layer_single_straight.tex",
+            "supporting_sources": [
+              "libraries/reinforcements/figures/tikz/single_straight_parameters.tex",
+              "libraries/reinforcements/figures/tikz/build_bar_paths.py",
+              "libraries/reinforcements/figures/tikz/civita_geometry_style.tex",
+              "libraries/reinforcements/figures/tikz/figure_inputs.py"
+            ]
           },
           "straight_layer": {
             "title": "Layer of straight bars",
             "path": "libraries/reinforcements/figures/generated/longitudinal_bar_layer_straight_layer.svg",
             "pdf_path": "libraries/reinforcements/figures/generated/longitudinal_bar_layer_straight_layer.pdf",
-            "source_path": "libraries/reinforcements/figures/tikz/longitudinal_bar_layer_straight_layer.tex"
+            "source_path": "libraries/reinforcements/figures/tikz/longitudinal_bar_layer_straight_layer.tex",
+            "supporting_sources": [
+              "libraries/reinforcements/figures/tikz/straight_layer_parameters.tex",
+              "libraries/reinforcements/figures/tikz/build_bar_paths.py",
+              "libraries/reinforcements/figures/tikz/civita_geometry_style.tex",
+              "libraries/reinforcements/figures/tikz/figure_inputs.py"
+            ]
           },
           "bent_layer": {
             "title": "Layer with rounded bends at both ends",
@@ -54,7 +66,8 @@
             "source_path": "libraries/reinforcements/figures/tikz/longitudinal_bar_layer_bent_layer.tex",
             "supporting_sources": [
               "libraries/reinforcements/figures/tikz/bent_bar_paths.tex",
-              "libraries/reinforcements/figures/tikz/build_bar_paths.py"
+              "libraries/reinforcements/figures/tikz/build_bar_paths.py",
+              "libraries/reinforcements/figures/tikz/figure_inputs.py"
             ]
           },
           "single_bend_layer": {
@@ -64,7 +77,8 @@
             "source_path": "libraries/reinforcements/figures/tikz/longitudinal_bar_layer_single_bend_layer.tex",
             "supporting_sources": [
               "libraries/reinforcements/figures/tikz/single_bend_bar_paths.tex",
-              "libraries/reinforcements/figures/tikz/build_bar_paths.py"
+              "libraries/reinforcements/figures/tikz/build_bar_paths.py",
+              "libraries/reinforcements/figures/tikz/figure_inputs.py"
             ]
           }
         }
@@ -481,7 +495,7 @@
           }
         ]
       },
-      "validation_conventions": "Build a Draft 2020-12 object schema using parameter names as property keys. Collect required=true names, remove name, required and unit from each property schema, reject undeclared inputs and apply parameter_constraints to the same object. Apply shared CIVITA numerical finiteness checks and enforce the semantic and cross-record rules below.",
+      "validation_conventions": "Build a Draft 2020-12 object schema using parameter names as property keys. Collect required=true names, remove name, required and unit from each property schema, reject undeclared inputs and apply parameter_constraints to the same object. Apply shared CIVITA numerical finiteness checks and enforce the semantic rules below. Validate intrinsic geometry independently of the specimen. For signed gap g, use tau=max(1e-8 mm, 1e-6 * D). Treat abs(g)<=tau as contact, g < -tau as penetration. Permit incidental contact within a piece and reject penetration. Apply strict spacing inequalities without tolerance. Use flat terminal disks normal to the centerline.",
       "reconstruction": [
         "Use positive unit vectors u and v for bar_direction and spacing_direction. For a single bar use the supplied start directly and omit repetition. Otherwise translate the supplied start by i * bar_spacing * v for i from zero through bar_count minus one.",
         "For each reference start A, set B = A + bar_length * u. An unbent end terminates at its reference point.",
@@ -518,31 +532,36 @@
           "definition": "Per bar. Use bar_length for a straight bar. With a supplied R use bar_length + number_of_bent_ends * (bend_length - (2 - pi/2) * R). With unspecified radius use bar_length + number_of_bent_ends * bend_length and label the result idealized."
         },
         {
-          "name": "layer_geometric_volume",
+          "name": "reinforcement_nominal_volume",
           "unit": "mm3",
-          "definition": "bar_count * developed_bar_length * pi * D^2 / 4. Label the result idealized if the bend radius is unspecified for a bent bar."
+          "definition": "bar_count * developed_bar_length * resolved bar_nominal_area. Label idealized for a mitered reconstruction."
+        },
+        {
+          "name": "reinforcement_geometric_volume",
+          "unit": "mm3",
+          "definition": "bar_count * developed_bar_length * (pi * D^2 / 4). Label idealized for a mitered reconstruction."
         }
       ],
       "geometric_constraints": [
         "For multiple bars require bar_spacing > D.",
         "When R is supplied require R > D/2, R <= bend_length, and number_of_bent_ends * R <= bar_length.",
         "When the bar is bent and R is unspecified require bend_length >= D/2. For exactly one bent end also require bar_length >= D/2.",
-        "With both ends bent require bar_length > D regardless of radius availability.",
+        "For two mitered ends check bar_length - D against the contact tolerance. The end legs may touch. For known radii the separate bend fit rules apply.",
         "Unbonded intervals must have disjoint interiors. The lower limit is R for a start bend with supplied R, otherwise zero. The upper limit is bar_length - R for an end bend with supplied R, otherwise bar_length. Both start and end of each interval must lie within these limits. For bend_location both apply both offsets when R is supplied."
       ],
       "draft_review_notes": [
         "The reinforcement type identifier and entry structure are provisional until the first release.",
-        "The authoritative standard bar designation vocabulary is pending. Component identity, material and geometry links, and experimental provenance belong in database records. Clear cover belongs at layout level."
+        "Component identity, material and geometry links, and experimental provenance belong in database records. Verify cover at specimen level."
       ],
       "section_resolution": [
         "With bar_designation, both supplied nominal values must match the authoritative designation entry. Use those values directly without imposing circular area consistency.",
         "With no designation, derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Store only the supplied value.",
-        "In the rules below D is the resolved bar_nominal_diameter and R is the supplied bend_radius when present."
+        "In the rules below D is the resolved bar_nominal_diameter and R is the supplied bend_radius when present.",
+        "Resolve bar_designation by key in libraries/reinforcements/bar_designations.json. Use D for the nominal solid and the tabulated area for nominal volume."
       ],
       "cross_record_constraints": [
-        "Resolve bar_designation, when supplied, against the authoritative controlled vocabulary and verify both stored nominal values.",
-        "Resolve the component geometry_id and material reference. A layout may assemble only components with its geometry_id. A specimen referencing the layout must use the same geometry_id.",
-        "When the host solid is available for geometric validation, check transverse fit using layer_width and test containment of the complete nominal bar solids against the host boundary and voids. A bounding box alone is insufficient. Report the containment status as unchecked when the host solid is unavailable. Label containment based on an unspecified bend radius as idealized."
+        "At specimen validation: Resolve the component geometry_id and material reference. A layout may assemble only components with its geometry_id. A specimen referencing the layout must use the same geometry_id.",
+        "At specimen validation: When the host solid is available for geometric validation, check transverse fit using layer_width and test containment of the complete nominal bar solids against the host boundary and voids. A bounding box alone is insufficient. Label containment based on an unspecified bend radius as idealized."
       ]
     },
     "stirrup_set": {
@@ -566,7 +585,8 @@
               "libraries/reinforcements/figures/tikz/civita_geometry_style.tex",
               "libraries/reinforcements/figures/tikz/build_closed_stirrup.py",
               "libraries/reinforcements/figures/tikz/stirrup_paths.tex",
-              "libraries/reinforcements/figures/tikz/stirrup_overlay.tex"
+              "libraries/reinforcements/figures/tikz/stirrup_overlay.tex",
+              "libraries/reinforcements/figures/tikz/figure_inputs.py"
             ]
           },
           "open_u": {
@@ -577,7 +597,8 @@
             "supporting_sources": [
               "libraries/reinforcements/figures/tikz/build_open_u.py",
               "libraries/reinforcements/figures/tikz/open_u_paths.tex",
-              "libraries/reinforcements/figures/tikz/civita_geometry_style.tex"
+              "libraries/reinforcements/figures/tikz/civita_geometry_style.tex",
+              "libraries/reinforcements/figures/tikz/figure_inputs.py"
             ]
           }
         }
@@ -690,7 +711,7 @@
           "exclusiveMinimum": 0
         },
         {
-          "name": "corner_long_bar_nominal_diameter",
+          "name": "longitudinal_bar_nominal_diameter",
           "required": true,
           "type": "number",
           "unit": "mm",
@@ -922,19 +943,19 @@
           }
         ]
       },
-      "validation_conventions": "Validate only declared fields with Draft 2020-12 and the catalog instance rules. Resolve D and A from the nominal section. Reject nonfinite inputs or results. N denotes piece_count and p denotes piece_spacing. For N=1 omit p. Keep unavailable geometry checks unevaluated.",
+      "validation_conventions": "Validate only declared fields with Draft 2020-12 and the catalog instance rules. Resolve D and A from the nominal section. Reject nonfinite inputs or results. N denotes piece_count and p denotes piece_spacing. For N=1 omit p. Validate intrinsic geometry independently of the specimen. For signed gap g, use tau=max(1e-8 mm, 1e-6 * D). Treat abs(g)<=tau as contact, g < -tau as penetration. Permit incidental contact within a piece and reject penetration. Apply strict spacing inequalities without tolerance. Use flat terminal disks normal to the centerline. The local extents overall_width, overall_height and overall_thickness are measured along u, v and n respectively. Rotation preserves these extents.",
       "reconstruction": [
         "Let n be the unit vector along the positive host spacing_direction. Translate piece i from the first piece by i * piece_spacing along n for i=0 through piece_count-1. A single piece needs no translation.",
         "Closed rectangular profile. The origin of each piece is the center of the nominal rectangle midway between the two hook planes. For n along x, y or z, respectively, use (u0,v0)=(y,z),(z,x) or (x,y). With angle alpha in degrees, u=cos(alpha)u0+sin(alpha)v0 and v=-sin(alpha)u0+cos(alpha)v0.",
-        "Let su and sv be the width and height signs of closure_corner. Use U=su*u and V=sv*v. A point with coordinates (a,h,delta) is at the piece origin plus a*U+h*V+delta*n. Reflections leave the offset signs unchanged. W=width, H=height, B=corner_long_bar_nominal_diameter, R=(B+D)/2, Lh=hook_tail_length.",
+        "Let su and sv be the width and height signs of closure_corner. Use U=su*u and V=sv*v. A point with coordinates (a,h,delta) is at the piece origin plus a*U+h*V+delta*n. Reflections leave the offset signs unchanged. W=width, H=height, B=longitudinal_bar_nominal_diameter, R=(B+D)/2, Lh=hook_tail_length.",
         "In this reflected frame the closure is at (+W/2,+H/2). The four longitudinal axes parallel to n pass through (±(W/2-R),±(H/2-R)). The three ordinary corners use projected 90-degree arcs of radius R about these axes tangent to adjacent sides. The fourth axis is common to both hooks.",
         "Relative to the closure axis, use projected radii R(cos(phi)U+sin(phi)V). From the width side traverse phi from 90 to -45 degrees at delta=-D/2. From the height side traverse 0 to 135 degrees at delta=+D/2. Both outgoing tangents are -(U+V)/sqrt(2). Extend each by Lh. The tails are parallel to the inward angle bisector. The shared projected arc from 0 to 90 degrees has centerline separation D.",
         "The side at h=-H/2 is at delta=0. The side at h=+H/2 is at -D/2. Follow both lateral branches toward increasing h. Begin both ramps at the midpoints of the lower quarter bends. At the negative-width branch, finish at the midpoint of the upper ordinary quarter bend. Each midpoint lies on the outward 45-degree bisector.",
         "At the positive-width branch finish the ramp on the straight leg b=R before incoming hook tangency, at (W/2,H/2-R-b). Continue at +D/2 over b and the entire hook. This distance is derived and cannot be overridden.",
-        "Let q=pi*R/4. The negative-width ramp has projected length S=H-2R+2q. The positive-width ramp has projected length Sc=H-2R+q-b. Measure s from each ramp start along projected arclength. Use delta=-D*s/(2*S) or +D*s/(2*Sc), respectively. All other portions retain their adjacent constant offsets. Inclined arc portions are helical. The idealized changes of tangent are atan(D/(2*S)) and atan(D/(2*Sc)).",
-        "Sweep circular disks of diameter D normal to the centerline. Use flat free ends. At a slope junction join adjacent sweeps at their common section using the tangent bisector plane. Ignore ribs. Treat the two hooks as distinct portions of the same bar.",
+        "Let q=pi*R/4. The negative-width ramp has projected length S=H-2R+2q. The positive-width ramp has projected length Sc=H-2R+q-b. Measure s from each ramp start along projected arclength. Use delta=-D*s/(2*S) or +D*s/(2*Sc), respectively. All other portions retain their adjacent constant offsets. Inclined arc portions are helical. At both ends of each ramp the respective idealized changes of tangent are atan(D/(2*S)) and atan(D/(2*Sc)).",
+        "Sweep circular disks of diameter D normal to the centerline. Use flat free ends. At each of the four slope junctions extend and trim both sweeps at the plane through the junction normal to the sum of incoming and outgoing unit tangents oriented along the bar. Retain the respective closed halves and their common watertight interface. Ignore ribs. Treat the two hooks as distinct portions of the same bar.",
         "Open U only. The U reference point is the midpoint between its virtual base corners. Let v point along opening_direction and u=v cross n be the ordered base direction. The first leg starts at the negative u end and the second leg starts at the positive u end. Both legs extend toward v.",
-        "Open U only. Use W=base_width, H=leg_length, D=resolved stirrup diameter, B=corner_long_bar_nominal_diameter, R=(D+B)/2 and Lh=hook_tail_length. All centerline points lie in the nominal plane of the piece. Both hooks are mandatory and each wraps around a different longitudinal bar. There is no closure ramp or out-of-plane displacement. All four bends wrap around longitudinal bars of diameter B with centerline radius R.",
+        "Open U only. Use W=base_width, H=leg_length, D=resolved stirrup diameter, B=longitudinal_bar_nominal_diameter, R=(D+B)/2 and Lh=hook_tail_length. All centerline points lie in the nominal plane of the piece. Both hooks are mandatory and each wraps around a different longitudinal bar. There is no closure ramp or out-of-plane displacement. All four bends wrap around longitudinal bars of diameter B with centerline radius R.",
         "At base midpoint O let C1=O-W*u/2, C2=O+W*u/2, g1=u and g2=-u. Connect the base tangencies Ci+R*gi by a straight segment of length W-2R. The 90-degree base arcs are centered at Bi=Ci+R*(gi+v) on the two lower longitudinal bar axes parallel to n. They end at Ci+R*v.",
         "For each leg the incoming tangency is Pi=Ci+(H-R)*v. The hook center Hi=Pi+R*gi lies on the longitudinal bar axis parallel to n. The crown Hi+R*v is at distance H along v from the base centerline. Each straight leg between tangencies has length H-2R.",
         "Follow the hook from Pi along Pi+R*((1-cos(phi))*gi+sin(phi)*v) for 0<=phi<=3*pi/4. As viewed from +n toward the plane, leg 1 turns clockwise and leg 2 counterclockwise. From the outgoing tangency extend Lh along (gi-v)/sqrt(2) to the flat end. Sweep sections of diameter D normal to the centerline."
@@ -987,28 +1008,32 @@
           "definition": "Closed rectangular. 2D for N=1, otherwise (N-1)*p+2D. Open U: D for N=1, otherwise (N-1)*p+D."
         },
         {
-          "name": "reinforcement_volume",
+          "name": "reinforcement_nominal_volume",
           "unit": "mm3",
-          "definition": "N*L*A. Nominal material volume of this component alone. Exclude longitudinal bars. Leave unevaluated when L is unknown."
+          "definition": "piece_count * developed_piece_length * resolved bar_nominal_area. Exclude the longitudinal bars."
+        },
+        {
+          "name": "reinforcement_geometric_volume",
+          "unit": "mm3",
+          "definition": "piece_count * developed_piece_length * (pi * D^2 / 4). Exclude the longitudinal bars."
         }
       ],
       "geometric_constraints": [
-        "Closed rectangular: W>2R and H-2R>b=R for positive straight runs. Require W-2R>=B and H-2R>=B to prevent overlap of corner longitudinal bars. Verify that both tails fit inside the local outer envelope and avoid all unintended collisions.",
+        "Reconstruct the four nominal longitudinal cylinders of diameter B parallel to n. Require tangency at each corresponding bend and check all other portions against the cylinders. Actual bar placements are checked at specimen level.",
+        "Closed rectangular: H-2R>b=R for positive straight runs. Require W-2R>=B and H-2R>=B within contact tolerance to prevent overlap of corner longitudinal bars. Verify that both tails fit inside the local outer envelope and avoid all unintended collisions.",
         "Closed rectangular: for N>1 require p>2D. Check interference between adjacent pieces. For every geometry check the full three-dimensional swept volumes, including both tails, both bends and the inclined closing branch. Allow intended surface contact along the shared arc. Reject interpenetration. Test all independent pairs of curve parameters, including endpoints, with flat-end and local junction checks. Equality of projected angles alone is insufficient. Never adjust b to force a fit.",
-        "Open U: for N>1 require p>D. Require W-2R>=B and H-2R>=B for nonoverlapping longitudinal bars and positive straight runs. Verify a clear opening between returns. Reject unintended interference among legs, bends, base and tails, including flat tips. Check adjacent pieces.",
-        "Open U: verify intended tangency at both base bends and both hooks. Check every other portion of the stirrup against all four nominal longitudinal cylinders. Require clearance from all unintended contacts."
+        "Open U: for N>1 require p>D. Require W-2R>=B and H-2R>=B within contact tolerance for nonoverlapping longitudinal bars and positive straight runs. Require W-2R-sqrt(2)*(R+Lh+D/2) >= -tau for the horizontal opening between flat tips. Contact is allowed. Reject unintended interference among legs, bends, base and tails, including flat tips. Check adjacent pieces.",
+        "Open U: verify intended tangency at both base bends and both hooks. Check every other portion of the stirrup against all four nominal longitudinal cylinders. Reject interpenetration."
       ],
       "cross_record_constraints": [
-        "Resolve standard bar designation values against the approved designation vocabulary and verify stored values.",
-        "Resolve the component geometry and material links and require matching geometry_id in the containing layout and any specimen using the layout.",
-        "When full geometry is available, check fit against the host solid using the outer bar surface. Evaluate clear cover from the governing reinforcement surface at layout level.",
-        "A specimen referencing a layout must share its geometry_id. Verify containment in the complete host solid including voids and check interactions with all other layout components. Report missing layout checks as unchecked.",
-        "Closed rectangular: verify the four independent longitudinal bars against the reconstructed axes, common nominal diameter B and required axial coverage at each piece. Allow intended tangency. Do not add their volume to this component.",
-        "Open U: verify four separate longitudinal bars of the same nominal diameter B on axes through B1, B2, H1 and H2 parallel to n, with adequate coverage at every piece. Allow intended tangency and exclude the four bars from the stirrup volume."
+        "At specimen validation: Resolve the component geometry and material links and require matching geometry_id in the containing layout and any specimen using the layout.",
+        "At specimen validation: When full geometry is available, check fit against the host solid using the outer bar surface. Evaluate clear cover from the governing reinforcement surface in the assembled layout.",
+        "At specimen validation: A specimen referencing a layout must share its geometry_id. Verify containment in the complete host solid including voids and check interactions with all other layout components.",
+        "At specimen validation: Closed rectangular: verify the four independent longitudinal bars against the reconstructed axes, common nominal diameter B and required axial coverage at each piece. Allow intended tangency. Do not add their volume to this component.",
+        "At specimen validation: Open U: verify four separate longitudinal bars of the same nominal diameter B on axes through B1, B2, H1 and H2 parallel to n, with adequate coverage at every piece. Allow intended tangency and exclude the four bars from the stirrup volume."
       ],
       "draft_review_notes": [
-        "Closed rectangular uses b=R with mandatory clearance checks. Open U uses one derived radius for the base and hooks. Review legacy records for consistency with the four longitudinal bars before migration.",
-        "The current repository instance validator requires additional semantic implementation for this entry."
+        "Closed rectangular uses b=R with mandatory clearance checks. Open U uses one derived radius for the base and hooks. Review legacy records for consistency with the four longitudinal bars before migration."
       ]
     },
     "crosstie_set": {
@@ -1030,7 +1055,8 @@
             "source_path": "libraries/reinforcements/figures/tikz/crosstie_set.tex",
             "supporting_sources": [
               "libraries/reinforcements/figures/tikz/build_crosstie_paths.py",
-              "libraries/reinforcements/figures/tikz/civita_geometry_style.tex"
+              "libraries/reinforcements/figures/tikz/civita_geometry_style.tex",
+              "libraries/reinforcements/figures/tikz/figure_inputs.py"
             ]
           }
         }
@@ -1139,7 +1165,7 @@
           "description": "Right-handed rotation of the signed reference direction about n in degrees. Default 0."
         },
         {
-          "name": "long_bar_nominal_diameter",
+          "name": "longitudinal_bar_nominal_diameter",
           "type": "number",
           "unit": "mm",
           "required": true,
@@ -1342,11 +1368,11 @@
           }
         ]
       },
-      "validation_conventions": "Validate only declared fields with Draft 2020-12 and the catalog instance rules. Resolve D and A from the nominal section. Reject nonfinite inputs or results. N denotes piece_count and p denotes piece_spacing. For N=1 omit p. Keep unavailable geometry checks unevaluated.",
+      "validation_conventions": "Validate only declared fields with Draft 2020-12 and the catalog instance rules. Resolve D and A from the nominal section. Reject nonfinite inputs or results. N denotes piece_count and p denotes piece_spacing. For N=1 omit p. Validate intrinsic geometry independently of the specimen. For signed gap g, use tau=max(1e-8 mm, 1e-6 * D). Treat abs(g)<=tau as contact, g < -tau as penetration. Permit incidental contact within a piece and reject penetration. Apply strict spacing inequalities without tolerance. Use flat terminal disks normal to the centerline. The local extents overall_width, overall_height and overall_thickness are measured along u, v and n respectively. Rotation preserves these extents.",
       "reconstruction": [
         "Let n be the unit vector along the positive host spacing_direction. Translate piece i from the first piece by i * piece_spacing along n for i=0 through piece_count-1. A single piece needs no translation.",
         "Let u0 be the unit vector of signed length_direction, perpendicular to n. Set alpha to in_plane_angle (default zero) in radians after conversion from degrees. Define u=cos(alpha)u0+sin(alpha)(n cross u0) and v=n cross u. All pieces have identical orientation.",
-        "Let L=length, B=long_bar_nominal_diameter and R=(D+B)/2. The origin O of each piece is midway between the projections of the outermost bend centerline points onto the extended main straight centerline. With t1=-u and t2=u, the projected points are O+(L/2)ti. The incoming tangencies are Ti=O+(L/2-R)ti. Join T1 to T2 by a straight segment of length L-2R.",
+        "Let L=length, B=longitudinal_bar_nominal_diameter and R=(D+B)/2. The origin O of each piece is midway between the projections of the outermost bend centerline points onto the extended main straight centerline. With t1=-u and t2=u, the projected points are O+(L/2)ti. The incoming tangencies are Ti=O+(L/2-R)ti. Join T1 to T2 by a straight segment of length L-2R.",
         "Follow each hook from Ti toward its free tip. Set si=+1 for counterclockwise and -1 for clockwise, viewed from +n looking along -n. Let wi=si(n cross ti). The longitudinal bar axis through Ci=Ti+R wi is parallel to n.",
         "With theta_i=pi*end_i.hook_angle/180, use Xi(phi)=Ti+R[sin(phi)ti+(1-cos(phi))wi] for 0<=phi<=theta_i. The outgoing unit tangent is ai=cos(theta_i)ti+sin(theta_i)wi. The straight tail is Xi(theta_i)+s ai for 0<=s<=Li=end_i.hook_tail_length.",
         "All permitted arcs include phi=pi/2. Their outermost centerline points along ti are Xi(pi/2)=O+(L/2)ti+R wi. Project onto the main line before measuring length, even when the hooks turn to opposite sides. Do not use the chord between those points or the overall solid width.",
@@ -1401,22 +1427,27 @@
           "definition": "D for N=1. Otherwise (N-1)*p+D along n."
         },
         {
-          "name": "reinforcement_volume",
+          "name": "reinforcement_nominal_volume",
           "unit": "mm3",
-          "definition": "N*L_dev*A, using resolved nominal area A for this component alone."
+          "definition": "piece_count * developed_piece_length * resolved bar_nominal_area. Exclude the longitudinal bars."
+        },
+        {
+          "name": "reinforcement_geometric_volume",
+          "unit": "mm3",
+          "definition": "piece_count * developed_piece_length * (pi * D^2 / 4). Exclude the longitudinal bars."
         }
       ],
       "geometric_constraints": [
+        "Reconstruct the two nominal longitudinal cylinders of diameter B parallel to n. Require tangency at each corresponding bend and check all other portions against the cylinders. Actual bar placements are checked at specimen level.",
         "Require L>2R, B>0, L1>0, L2>0 and p>D for N>1. For N=1 omit p. All pieces share the same orientation and end assignments. Represent alternating orientations with separate sets.",
-        "Require norm(C2-C1)>=B. Check both longitudinal cylinders against the entire cross-tie, allowing intended tangency along their respective arcs including the tangency points. Reject penetration or unintended contact.",
+        "Require norm(C2-C1)>=B within contact tolerance. Check both longitudinal cylinders against the entire cross-tie, allowing intended tangency along their respective arcs including the tangency points. Reject penetration.",
         "Check the swept solid for interference among nonlocal portions, including both returns, the main segment, both arcs and flat tips. Allow continuous joins. Check neighboring pieces. Use independent curve parameters and account for flat sections at free ends."
       ],
       "cross_record_constraints": [
-        "Resolve standard bar designation values against the approved designation vocabulary and verify stored values.",
-        "Resolve the component geometry and material links and require matching geometry_id in the containing layout and any specimen using the layout.",
-        "When full geometry is available, check fit against the host solid using the outer bar surface. Evaluate clear cover from the governing reinforcement surface at layout level.",
-        "A specimen referencing a layout must share its geometry_id. Verify containment in the complete host solid including voids and check interactions with all other layout components. Report missing layout checks as unchecked.",
-        "For each end verify the actual longitudinal bar diameter B and axis through Ci parallel to n, with axial coverage across all pieces. Exclude these separate bars from cross-tie volume. If the layout is unavailable, report the actual bar checks as unchecked."
+        "At specimen validation: Resolve the component geometry and material links and require matching geometry_id in the containing layout and any specimen using the layout.",
+        "At specimen validation: When full geometry is available, check fit against the host solid using the outer bar surface. Evaluate clear cover from the governing reinforcement surface in the assembled layout.",
+        "At specimen validation: A specimen referencing a layout must share its geometry_id. Verify containment in the complete host solid including voids and check interactions with all other layout components.",
+        "At specimen validation: For each end verify the actual longitudinal bar diameter B and axis through Ci parallel to n, with axial coverage across all pieces. Exclude these separate bars from cross-tie volume."
       ],
       "draft_review_notes": [
         "Reconstruct historic tangencies before converting earlier draft dimensions and origins. Check the common diameter and both end details explicitly.",
@@ -1426,8 +1457,8 @@
   },
   "validation_conventions": {
     "structural": "Validate this catalog against reinforcement_library.schema.json. Build a Draft 2020-12 instance schema from the resolved entry parameters and apply its parameter_constraints.",
-    "semantic": "Check finite inputs and calculated values, resolve the nominal bar section, and apply the entry-level geometric constraints. Geometric constraints and derivations use prose definitions in this draft.",
-    "cross_record": "Resolve links and verify the applicable cross-record constraints. Designation lookup depends on the standard bar designation vocabulary.",
-    "figures": "Check that the referenced source and generated figures are present and that the figure labels and dimensions agree with the definition."
+    "semantic": "Check finite inputs and calculated values, resolve the nominal bar section, and apply the entry-level geometric constraints. Use validateReinforcementInstance in scripts/reinforcement_library_validation.mjs for intrinsic validation and derived parameters.",
+    "cross_record": "Resolve standard designations during component validation. At specimen assembly verify the applicable cross-record constraints.",
+    "figures": "Validate each JSON example independently. Regenerate and compare the fixture-driven figure sources. Inspect rendered figures for label and view consistency. Figures illustrate parameters qualitatively."
   }
 }

@@ -2,18 +2,22 @@
 
 import numpy as np
 from shapely import MultiPoint, union_all
-from scipy.spatial import cKDTree
 from itertools import product
 from math import pi, sqrt
 
 
-D = 6
-B = 12
+from figure_inputs import HERE, example, stirrup_dimensions
+
+data = example("stirrup_set_closed_rectangular", spacing_direction="x", profile="closed_rectangular",
+               in_plane_angle=0, closure_corner="positive_width_positive_height")
+X,Y,Z = (data["start_"+axis] for axis in "xyz")
+D = data["bar_nominal_diameter"]
+B = data["longitudinal_bar_nominal_diameter"]
 R = (D + B) / 2
-H = 66
-W = 74
-Lh = 17
-p = 35
+W = data["width"]
+H = data["height"]
+Lh = data["hook_tail_length"]
+p = data["piece_spacing"]
 b = R
 q = pi * R / 4
 S = H - 2 * R + 2 * q
@@ -31,52 +35,35 @@ def arc(x, y, a, b):
 
 d = np.ones(2) / sqrt(2)
 e = np.array([1, -1]) * R / sqrt(2)
-o = np.array([28, 24])
+u, v = W/2-R, H/2-R
+o = np.array([u, v])
 parts = [
     line(o + e - Lh * d, o + e),
-    arc(28, 24, -45, 90),
-    line([28, 33], [-28, 33]),
-    arc(-28, 24, 90, 180),
-    line([-37, 24], [-37, -24]),
-    arc(-28, -24, 180, 270),
-    line([-28, -33], [28, -33]),
-    arc(28, -24, 270, 360),
-    line([37, -24], [37, 24 - b]),
-    line([37, 24 - b], [37, 24]),
-    arc(28, 24, 0, 135),
+    arc(u, v, -45, 90),
+    line([u, H/2], [-u, H/2]),
+    arc(-u, v, 90, 180),
+    line([-W/2, v], [-W/2, -v]),
+    arc(-u, -v, 180, 270),
+    line([-u, -H/2], [u, -H/2]),
+    arc(u, -v, 270, 360),
+    line([W/2, -v], [W/2, v - b]),
+    line([W/2, v - b], [W/2, v]),
+    arc(u, v, 0, 135),
     line(o - e, o - e - Lh * d),
 ]
-lens = [17, 3 * q, 56, 2 * q, 48, 2 * q, 56, 2 * q, 48 - b, b, 3 * q, 17]
+lens = [Lh, 3 * q, 2*u, 2 * q, 2*v, 2 * q, 2*u, 2 * q, 2*v - b, b, 3 * q, Lh]
 
 
 def path(i):
     a = parts[i]
     s = sum(lens[:i]) + np.linspace(0, lens[i], len(a))
-    x = -3 * np.clip((17 + 4 * q + 56 + S - s) / S, 0, 1) + 3 * np.clip(
-        (s - (17 + 4 * q + 112 + S + 2 * q)) / C, 0, 1
+    x = -D/2 * np.clip((Lh + 4 * q + 2*u + S - s) / S, 0, 1) + D/2 * np.clip(
+        (s - (Lh + 4 * q + 4*u + S + 2 * q)) / C, 0, 1
     )
-    return np.c_[34 + x, a + [52, 54]]
+    return np.c_[X + x, a + [Y, Z]]
 
 
 P = [path(i) for i in range(len(parts))]
-
-
-def sample(i):
-    a = P[i]
-    return np.stack(
-        [
-            np.interp(np.linspace(0, 1, 10001), np.linspace(0, 1, len(a)), v)
-            for v in a.T
-        ],
-        1,
-    )
-
-
-for i in [0, 1, 2]:
-    for j in [8, 9, 10, 11]:
-        dist = cKDTree(sample(i)).query(sample(j))[0].min()
-        print(i, j, dist)
-        assert dist > 5.999
 
 
 def fmt(x):
@@ -94,13 +81,15 @@ def section(a):
     u /= np.linalg.norm(u, axis=1)[:, None]
     v = np.cross(t, u)
     theta = np.linspace(0, 2 * pi, 48, endpoint=False)
-    return a[:, None, :] + 3 * (
+    return a[:, None, :] + D/2 * (
         np.cos(theta)[:, None] * u[:, None, :] + np.sin(theta)[:, None] * v[:, None, :]
     )
 
 
 rings = list(map(section, P))
-with open("stirrup_paths.tex", "w") as f:
+with open(HERE / "stirrup_paths.tex", "w") as f:
+
+    f.write(stirrup_dimensions(data))
 
     def emit(s):
         print(s, file=f)
@@ -153,8 +142,8 @@ with open("stirrup_paths.tex", "w") as f:
                     + ";"
                 )
         emit(r"\coordinate (origin) at " + fmt(O) + ";")
-        emit(r"\coordinate (refpt) at " + fmt(proj([34, 52, 54])) + ";")
-        for k in range(1 if name == "End" else 3):
+        emit(r"\coordinate (refpt) at " + fmt(proj([X, Y, Z])) + ";")
+        for k in range(1 if name == "End" else data["piece_count"]):
             off = np.array([k * p, 0, 0])
             shapes = []
             for r in rings:
@@ -228,16 +217,16 @@ with open("stirrup_paths.tex", "w") as f:
                 )
                 for linework in getattr(boundary, "geoms", [boundary]):
                     emit(
-                        r"\draw[CivitaBar,line width=.62pt] "
+                        r"\draw[CivitaBar,line width=.7pt] "
                         + chain(linework.simplify(0.025).coords)
                         + ";"
                     )
             if name == "End":
-                for u, v in product([-28, 28], [-24, 24]):
+                for du, dv in product([-u, u], [-v, v]):
                     emit(
                         r"\draw[longbar] "
-                        + fmt(proj([0, 52 + u, 54 + v]))
-                        + " circle[radius=4.8pt];"
+                        + fmt(proj([0, Y + du, Z + dv]))
+                        + f" circle[radius={.4*B:g}pt];"
                     )
                 emit(r"\draw[cl] " + chain(proj(np.vstack(P))) + ";")
         emit("}")
