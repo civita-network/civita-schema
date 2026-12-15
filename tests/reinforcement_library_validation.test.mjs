@@ -1,3 +1,5 @@
+import { closedInterference } from "../scripts/stirrup_closure.mjs";
+import { readFileSync } from "node:fs";
 import crossTie from "./fixtures/crosstie_set.json" with { type: "json" };
 import closed from "./fixtures/stirrup_set_closed_rectangular.json" with { type: "json" };
 import openU from "./fixtures/stirrup_set_open_u.json" with { type: "json" };
@@ -71,7 +73,7 @@ for (const [label, change, error] of [
 test("single straight bar derives area, dimensions, and volume", () => {
   assert.deepEqual(derived(bar), {
     number_of_bent_ends: 0, total_nominal_area: 25 * Math.PI, layer_width: 10,
-    developed_bar_length: 100, layer_geometric_volume: 2500 * Math.PI,
+    developed_bar_length: 100, reinforcement_nominal_volume: 2500 * Math.PI, reinforcement_geometric_volume: 2500 * Math.PI,
   });
   assert.equal(validate(bar).resolved_parameters.start_x, -35);
   reject(validateReinforcementInstance(library, entry.reinforcement_type_id, "9.0.0", bar), "unresolved_type");
@@ -95,7 +97,7 @@ test("standard designation requires matching catalog diameter and area", () => {
   reject(validate(omit(input, "bar_nominal_area"), options), "schema");
   const output = derived(input, options);
   assert.equal(output.total_nominal_area, 79);
-  assert.equal(output.layer_geometric_volume, 2500 * Math.PI);
+  assert.equal(output.reinforcement_geometric_volume, 2500 * Math.PI);
 });
 
 for (const [name, input] of [
@@ -132,15 +134,19 @@ test("rounded bend bounds and derived length implement the agreed inequalities",
   assert.deepEqual(validate(bends).idealized_derived_parameters, []);
 });
 
-test("miter thresholds are inclusive per leg and strict for two bent reference ends", () => {
+test("miter fit and contact between opposite legs of a single bar", () => {
   const single = omit({ ...bends, bend_location: "start", bar_length: 5, bend_length: 5 }, "bend_radius");
   assert.equal(derived(single).developed_bar_length, 10);
   reject(validate({ ...single, bend_length: 4.9 }), "miter_leg");
   reject(validate({ ...single, bar_length: 4.9 }), "bar_length");
-  reject(validate({ ...single, bend_location: "both", bar_length: 10 }), "bar_length");
+  const touching = { ...single, bend_location: "both", bar_length: 10 };
+  accept(validate(touching));
+  accept(validate({ ...touching, bar_length: 10 - 1e-5 }));
+  reject(validate({ ...touching, bar_length: 10 - 1.1e-5 }), "bar_length");
+  reject(validate({ ...layer, bar_spacing: 10 }), "bar_spacing");
   const result = validate({ ...single, bend_location: "both", bar_length: 11 });
   assert.equal(result.derived_parameters.developed_bar_length, 21);
-  assert.deepEqual(result.idealized_derived_parameters, ["developed_bar_length", "layer_geometric_volume"]);
+  assert.deepEqual(result.idealized_derived_parameters, ["developed_bar_length", "reinforcement_nominal_volume", "reinforcement_geometric_volume"]);
 });
 
 test("omitted and empty unbonded segments resolve to the same fully bonded condition", () => {
@@ -188,23 +194,28 @@ test("a draft reinforcement may omit figure assets, while a released entry requi
   reject(validateReinforcementLibrary(copy), "schema");
 });
 
+function accept(result) {
+  assert.equal(result.valid, true, JSON.stringify(result.errors));
+  return result.derived_parameters;
+}
+
 const stirrup = library.reinforcements.stirrup_set;
 const checkSet = (input, type = stirrup) =>
   validateReinforcementInstance(library, type.reinforcement_type_id, type.version, input);
 
 for (const example of [closed, openU]) {
   const input = example.parameters;
-  test(input.profile + " accepts the illustrated schema and reserves semantic validation", () => {
+  test(input.profile + " validates the illustrated geometry and section alternatives", () => {
     assert.equal(example.reinforcement_type_id, stirrup.reinforcement_type_id);
     assert.equal(example.reinforcement_type_version, stirrup.version);
-    reject(checkSet(input), "unsupported_type");
-    reject(checkSet(omit({ ...input, piece_count: 1 }, "piece_spacing")), "unsupported_type");
-    reject(checkSet(omit({ ...input, bar_nominal_area: 28 }, "bar_nominal_diameter")), "unsupported_type");
-    for (const key of ["piece_spacing", "hook_tail_length", "corner_long_bar_nominal_diameter", "profile"]) {
+    accept(checkSet(input));
+    accept(checkSet(omit({ ...input, piece_count: 1 }, "piece_spacing")));
+    accept(checkSet(omit({ ...input, bar_nominal_area: 28 }, "bar_nominal_diameter")));
+    for (const key of ["piece_spacing", "hook_tail_length", "longitudinal_bar_nominal_diameter", "profile"]) {
       reject(checkSet(omit(input, key)), "schema");
     }
     for (const patch of [{ piece_count: 1 }, { hook_radius: 9 }, { corner_radius: 9 },
-      { hook_tail_length: 0 }, { corner_long_bar_nominal_diameter: 0 }, { bar_nominal_area: 28 },
+      { hook_tail_length: 0 }, { longitudinal_bar_nominal_diameter: 0 }, { bar_nominal_area: 28 },
       { end_1: { kind: "none" } }, { unbonded_segments: [] }]) {
       reject(checkSet({ ...input, ...patch }), "schema");
     }
@@ -213,7 +224,7 @@ for (const example of [closed, openU]) {
     const expected = example.expected_derived_parameters;
     assert.deepEqual(Object.keys(expected).sort(), stirrup.derived_parameters.map(p => p.name).sort());
     const d = input.bar_nominal_diameter;
-    const r = (d + input.corner_long_bar_nominal_diameter) / 2;
+    const r = (d + input.longitudinal_bar_nominal_diameter) / 2;
     const w = input.width ?? input.base_width;
     const h = input.height ?? input.leg_length;
     const thickness = example === closed ? 2 * d : d;
@@ -229,7 +240,8 @@ for (const example of [closed, openU]) {
       hook_radius: r, corner_radius: r, overall_width: w + d, overall_height: h + d,
       overall_thickness: thickness, set_extent: thickness + (input.piece_count - 1) * input.piece_spacing,
       developed_piece_length: length, total_developed_length: total,
-      reinforcement_volume: total * Math.PI * d ** 2 / 4,
+      reinforcement_nominal_volume: total * Math.PI * d ** 2 / 4,
+      reinforcement_geometric_volume: total * Math.PI * d ** 2 / 4,
     };
     for (const [key, value] of Object.entries(values)) assert.ok(Math.abs(expected[key] - value) < 1e-8, key);
   });
@@ -238,8 +250,8 @@ for (const example of [closed, openU]) {
 test("closed stirrups and planar U stirrups enforce distinct inputs", () => {
   const rect = closed.parameters;
   const u = openU.parameters;
-  reject(checkSet({ ...rect, in_plane_angle: 359 }), "unsupported_type");
-  reject(checkSet({ ...u, opening_direction: "-z" }), "unsupported_type");
+  accept(checkSet({ ...rect, in_plane_angle: 359 }));
+  accept(checkSet({ ...u, opening_direction: "-z" }));
   for (const input of [
     omit(rect, "closure_corner"), omit(rect, "height"), { ...rect, in_plane_angle: 360 },
     { ...rect, width_side_hook: { hook_tail_length: 20 } }, { ...rect, leg_length: 70 },
@@ -254,7 +266,7 @@ test("crossties have a dedicated type and independent end details", () => {
   assert.equal(type.reinforcement_type_id, "GLOB-REINF0003");
   const tie = crossTie.parameters;
   assert.equal(type.reinforcement_type_id, crossTie.reinforcement_type_id);
-  reject(checkSet(tie, type), "unsupported_type");
+  accept(checkSet(tie, type));
   reject(checkSet(tie), "schema");
   reject(checkSet(openU.parameters, type), "schema");
   for (const input of [{ ...tie, profile: "crosstie" }, { ...tie, length_direction: "+x" },
@@ -262,8 +274,8 @@ test("crossties have a dedicated type and independent end details", () => {
     { ...tie, end_1: { ...tie.end_1, hook_radius: 9 } }, omit(tie, "end_1"),
     omit(tie, "length"), { ...tie, length: 0 }, { ...tie, span: tie.length },
     omit(tie, "length_direction"), { ...tie, span_direction: tie.length_direction },
-    omit(tie, "long_bar_nominal_diameter"), { ...tie, long_bar_nominal_diameter: 0 },
-    { ...tie, end_2: { ...tie.end_2, long_bar_nominal_diameter: 12 } },
+    omit(tie, "longitudinal_bar_nominal_diameter"), { ...tie, longitudinal_bar_nominal_diameter: 0 },
+    { ...tie, end_2: { ...tie.end_2, longitudinal_bar_nominal_diameter: 12 } },
     omit(tie, "piece_spacing")]) reject(checkSet(input, type), "schema");
 });
 
@@ -272,11 +284,11 @@ test("crosstie schema permits independent hook choices at both ends", () => {
   const tie = crossTie.parameters;
   const choices = [90, 135, 180].flatMap(hook_angle =>
     ["clockwise", "counterclockwise"].map(hook_turn => ({ hook_angle, hook_turn })));
-  // A schema pass still reaches unsupported_type until the geometry validator exists.
+
   for (const first of choices) {
     for (const second of choices) {
-      reject(checkSet({ ...tie, end_1: { ...tie.end_1, ...first },
-        end_2: { ...tie.end_2, ...second } }, type), "unsupported_type");
+      accept(checkSet({ ...tie, end_1: { ...tie.end_1, ...first },
+        end_2: { ...tie.end_2, ...second } }, type));
     }
   }
   for (const end of ["end_1", "end_2"]) {
@@ -285,7 +297,7 @@ test("crosstie schema permits independent hook choices at both ends", () => {
       reject(checkSet({ ...tie, [end]: omit(tie[end], key) }, type), "schema");
     }
     for (const patch of [{ hook_angle: 45 }, { hook_turn: "left" }, { hook_tail_length: 0 },
-      { hook_radius: 9 }, { long_bar_nominal_diameter: 12 }]) {
+      { hook_radius: 9 }, { longitudinal_bar_nominal_diameter: 12 }]) {
       reject(checkSet({ ...tie, [end]: { ...tie[end], ...patch } }, type), "schema");
     }
   }
@@ -296,13 +308,14 @@ test("crosstie orientation uses a signed transverse axis and single pieces omit 
   const single = omit({ ...crossTie.parameters, piece_count: 1 }, "piece_spacing");
   for (const axis of ["x", "y", "z"]) {
     for (const direction of ["+x", "-x", "+y", "-y", "+z", "-z"]) {
-      reject(checkSet({ ...single, spacing_direction: axis, length_direction: direction }, type),
-        direction[1] === axis ? "schema" : "unsupported_type");
+      const result = checkSet({ ...single, spacing_direction: axis, length_direction: direction }, type);
+      if (direction[1] === axis) reject(result, "schema");
+      else accept(result);
     }
   }
   reject(checkSet({ ...single, piece_spacing: 35 }, type), "schema");
   reject(checkSet({ ...single, in_plane_angle: 360 }, type), "schema");
-  reject(checkSet(omit(single, "in_plane_angle"), type), "unsupported_type");
+  accept(checkSet(omit(single, "in_plane_angle"), type));
 });
 
 test("illustrated crosstie dimensions, flat tips and nominal volume agree with the fixture", () => {
@@ -312,9 +325,9 @@ test("illustrated crosstie dimensions, flat tips and nominal volume agree with t
   const { end_1: left, end_2: right, piece_count: count, bar_nominal_diameter: d } = p;
   assert.deepEqual([left.hook_angle, left.hook_turn, right.hook_angle, right.hook_turn],
     [90, "clockwise", 135, "counterclockwise"]);
-  const r = (d + p.long_bar_nominal_diameter) / 2;
+  const r = (d + p.longitudinal_bar_nominal_diameter) / 2;
   const straight = p.length - 2 * r;
-  assert.ok(straight >= p.long_bar_nominal_diameter && p.piece_spacing > d);
+  assert.ok(straight >= p.longitudinal_bar_nominal_diameter && p.piece_spacing > d);
   const developed = straight + 5 * Math.PI * r / 4 + left.hook_tail_length + right.hook_tail_length;
   // The straight tails in this example stay inside the lateral bounds of the bends.
   // The upper right tip projects only the normal component of the section radius.
@@ -325,9 +338,122 @@ test("illustrated crosstie dimensions, flat tips and nominal volume agree with t
     overall_height: Math.max(topLeft, topRight) + d / 2, overall_thickness: d,
     developed_piece_length: developed, total_developed_length: count * developed,
     set_extent: (count - 1) * p.piece_spacing + d,
-    reinforcement_volume: count * developed * Math.PI * d ** 2 / 4,
+    reinforcement_nominal_volume: count * developed * Math.PI * d ** 2 / 4,
+    reinforcement_geometric_volume: count * developed * Math.PI * d ** 2 / 4,
   };
   assert.deepEqual(Object.keys(values).sort(), type.derived_parameters.map(p => p.name).sort());
   assert.deepEqual(Object.keys(expected).sort(), Object.keys(values).sort());
   for (const [key, value] of Object.entries(values)) assert.ok(Math.abs(value - expected[key]) < 1e-8, key);
+});
+
+const tieType = library.reinforcements.crosstie_set;
+const tie = crossTie.parameters;
+const rect = closed.parameters;
+const u = openU.parameters;
+const near = (x, y) => assert.ok(Math.abs(x - y) <= 1e-11 * Math.max(1, Math.abs(y)), x + " vs " + y);
+
+for (const name of ["bent_layer", "single_bend_layer", "straight_layer", "single_straight"]) {
+  test("validate longitudinal illustration " + name, () => {
+    const file = new URL("./fixtures/longitudinal_bar_layer_" + name + ".json", import.meta.url);
+    const f = JSON.parse(readFileSync(file, "utf8"));
+    const p = f.parameters;
+    const d = accept(validateReinforcementInstance(library, f.reinforcement_type_id, f.reinforcement_type_version, p));
+    const bends = p.rebar_bent ? (p.bend_location === "both" ? 2 : 1) : 0;
+    const length = p.bar_length + (bends ? bends * (p.bend_length + (Math.PI/2 - 2)*p.bend_radius) : 0);
+    near(d.developed_bar_length, length);
+    near(d.reinforcement_nominal_volume, length * p.bar_count * Math.PI * p.bar_nominal_diameter**2 / 4);
+    near(d.reinforcement_geometric_volume, d.reinforcement_nominal_volume);
+  });
+}
+
+for (const f of [closed, openU, crossTie]) {
+  const name = f.parameters.profile ?? "crosstie";
+  const type = f === crossTie ? tieType : stirrup;
+  const p = f.parameters;
+  test(name + " reproduces every reference output without modifying the input", () => {
+    const original = structuredClone(p);
+    const values = accept(checkSet(p, type));
+    assert.deepEqual(p, original);
+    assert.deepEqual(Object.keys(values).sort(), Object.keys(f.expected_derived_parameters).sort());
+    for (const [key, expected] of Object.entries(f.expected_derived_parameters)) near(values[key], expected);
+    const legacy = type === stirrup ? "corner_long_bar_nominal_diameter" : "long_bar_nominal_diameter";
+    reject(checkSet({ ...omit(p, "longitudinal_bar_nominal_diameter"), [legacy]: 12 }, type), "schema");
+  });
+  test(name + " separates repeated envelopes strictly, including sub-tolerance differences", () => {
+    const pitch = f === closed ? 12 : 6;
+    for (const offset of [-1e-8, 0]) reject(checkSet({ ...p, piece_spacing: pitch + offset }, type), "piece_spacing");
+    accept(checkSet({ ...p, piece_spacing: pitch + 1e-8 }, type));
+    reject(checkSet({ ...p, piece_spacing: 1e308 }, type), "nonfinite_derived");
+  });
+}
+
+test("all entries use tabulated area and swept circular area independently", () => {
+  const section = { bar_designation: "astm_a615_a615m_2016_4", bar_nominal_diameter: 12.7, bar_nominal_area: 129 };
+  for (const [type,p] of [[entry,layer], [stirrup,rect], [stirrup,u], [tieType,tie]]) {
+    const input = { ...p, ...section, ...(p === u ? {base_width:100} : {}) };
+    const d = accept(checkSet(input, type));
+    const length = type === entry ? p.bar_count * d.developed_bar_length : d.total_developed_length;
+    near(d.reinforcement_nominal_volume, 129 * length);
+    near(d.reinforcement_geometric_volume, Math.PI * 6.35**2 * length);
+    reject(checkSet({ ...input, bar_nominal_area: 128 }, type), "designation_mismatch");
+  }
+});
+
+for (const [index, [D,B,width,height,hook_tail_length]] of [
+  [6,12,200,30,36], [6,12,74,66,66], [10,4,400,21.001,0.001], [10,10,400,30.001,20],
+].entries()) {
+  test("closed audit CX-" + (index + 1) + " detects swept-solid penetration", () => {
+    reject(checkSet({ ...rect, bar_nominal_diameter:D, longitudinal_bar_nominal_diameter:B,
+      width, height, hook_tail_length }), "closure_interference");
+  });
+}
+
+test("SC-1 clears the perimeter but hits the lower bar, SC-2 clears both", () => {
+  // At t = 12.5 / sqrt(2) the lower bar axis is inside the tail rectangle.
+  assert.equal(closedInterference(380,12.5,10,5,10,1e-5), false);
+  reject(checkSet({ ...rect, bar_nominal_diameter:10, longitudinal_bar_nominal_diameter:10,
+    width:400, height:32.5, hook_tail_length:10 }), "longitudinal_interference");
+  accept(checkSet({ ...u, base_width:35, hook_tail_length:0.001 }));
+});
+
+test("OU-1 through OU-3 reject interference at the opening and base", () => {
+  reject(checkSet({ ...u, base_width:30, hook_tail_length:0.001 }), "opening");
+  reject(checkSet({ ...u, hook_tail_length:27.7 }), "opening");
+  reject(checkSet({ ...u, base_width:300, leg_length:30, hook_tail_length:40 }), "base_interference");
+});
+
+test("U tip contact uses signed horizontal clearance including both tolerance boundaries", () => {
+  for (const scale of [1, 0.0001]) {
+    const tol = Math.max(1e-8, 6e-6 * scale);
+    const at = gap => checkSet({ ...u, base_width:74*scale, leg_length:70*scale,
+      bar_nominal_diameter:6*scale, longitudinal_bar_nominal_diameter:12*scale,
+      hook_tail_length:(56*scale-gap)/Math.SQRT2-12*scale });
+    for (const gap of [-tol, 0, tol, 2*tol]) accept(at(gap));
+    reject(at(-1.01*tol), "opening");
+  }
+});
+
+test("preserve local dimensions and submitted orientation across equivalent descriptions", () => {
+  for (const [p,type] of [[rect,stirrup],[tie,tieType]]) {
+    const rotated = { ...p, start_x:-450, in_plane_angle:359.5, spacing_direction:"z" };
+    if (p === rect) rotated.closure_corner = "negative_width_negative_height";
+    const result = checkSet(rotated, type);
+    assert.deepEqual(accept(result), accept(checkSet(p,type)));
+    assert.deepEqual(omit(result.resolved_parameters, "bar_nominal_area"), rotated);
+  }
+  reject(checkSet({ ...rect, width:1e308 }), "resolution");
+  reject(checkSet({ ...rect, longitudinal_bar_nominal_diameter:4, height:15 }), "ramp_fit");
+});
+
+test("crosstie nominal axes depend on both turns and flat 180 degree returns may just meet", () => {
+  const run = patch => checkSet({ ...tie, ...patch }, tieType);
+  reject(run({length:18}), "straight_length");
+  reject(run({length:29.99}), "longitudinal_overlap");
+  accept(run({length:30}));
+  accept(run({length:29.99, end_2:{...tie.end_2, hook_turn:"clockwise"}}));
+  const end_1 = {...tie.end_1, hook_angle:180, hook_tail_length:27};
+  const end_2 = {...tie.end_2, hook_angle:180, hook_tail_length:27};
+  accept(run({ end_1, end_2 }));
+  reject(run({ end_1, end_2:{...end_2, hook_tail_length:27.01} }), "tail_overlap");
+  reject(run({ end_1:{...end_1, hook_tail_length:65}, end_2 }), "hook_interference");
 });

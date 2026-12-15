@@ -196,7 +196,7 @@
     "authoritative_source_format": "latex_tikz",
     "shared_style_path": "libraries/reinforcements/figures/tikz/civita_geometry_style.tex",
     "figure_paths_source": "Resolve each figure variant through reference_system.figures in the reinforcement library.",
-    "compilation": "Compile TikZ with pdflatex and generate SVG from the resulting PDF using pdftocairo. Retain supporting source or build inputs alongside the TikZ source.",
+    "compilation": "Compile TikZ with pdflatex and generate SVG from the resulting PDF using pdftocairo. Read geometry from the corresponding JSON examples in tests/fixtures. Keep scale, views, visibility and label placement in the generators. Compare regenerated sources automatically. These qualitative illustrations are unsuitable for measurement or fabrication.",
     "format_roles": {
       "tex": "Editable source",
       "svg": "Web presentation",

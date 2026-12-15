@@ -12,18 +12,8 @@
 \newcommand{\HostLength}{150}
 \newcommand{\HostThickness}{68}
 \newcommand{\HostDepth}{74}
-\newcommand{\BarLength}{90}
-% Center the layer as a whole in the prism and repeat bars along +y.
-\newcommand{\BarCount}{3}
-\newcommand{\BarSpacing}{21}
+\input{straight_layer_parameters.tex}
 \pgfmathtruncatemacro{\LastBar}{\BarCount-1}
-\pgfmathsetmacro{\StartX}{(\HostLength-\BarLength)/2}
-\pgfmathsetmacro{\StartY}{(\HostThickness-\LastBar*\BarSpacing)/2}
-\pgfmathsetmacro{\StartZ}{\HostDepth/2}
-% Figures illustrate one unbonded interval on each bar.
-\newcommand{\UnbondedStart}{29}
-\newcommand{\UnbondedLength}{24}
-\newcommand{\BarDiameter}{9}
 \newcommand{\OrthoScale}{.81}
 \pgfmathsetmacro{\IsoHorizontal}{.63/sqrt(2)}
 \pgfmathsetmacro{\IsoDown}{.13}

@@ -1,0 +1,22 @@
+{
+  "reinforcement_type_id": "GLOB-REINF0001",
+  "reinforcement_type_version": "1.0.0",
+  "parameters": {
+    "bar_count": 3,
+    "bar_direction": "x",
+    "start_x": 30,
+    "start_y": 13,
+    "start_z": 37,
+    "bar_length": 90,
+    "bar_nominal_diameter": 9,
+    "rebar_bent": false,
+    "unbonded_segments": [
+      {
+        "start_distance": 29,
+        "unbonded_length": 24
+      }
+    ],
+    "bar_spacing": 21,
+    "spacing_direction": "y"
+  }
+}

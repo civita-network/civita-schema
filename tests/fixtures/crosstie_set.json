@@ -22,7 +22,7 @@
       "hook_turn": "counterclockwise",
       "hook_tail_length": 20
     },
-    "long_bar_nominal_diameter": 12
+    "longitudinal_bar_nominal_diameter": 12
   },
   "expected_derived_parameters": {
     "hook_radius": 9,
@@ -33,6 +33,7 @@
     "developed_piece_length": 126.34291735288517,
     "total_developed_length": 379.0287520586555,
     "set_extent": 76,
-    "reinforcement_volume": 10716.785486701014
+    "reinforcement_geometric_volume": 10716.785486701014,
+    "reinforcement_nominal_volume": 10716.785486701014
   }
 }
