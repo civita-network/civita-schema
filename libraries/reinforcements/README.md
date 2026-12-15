@@ -98,6 +98,29 @@ The generator illustrates three pieces along +x with length along +y, zero rotat
 
 The generator uses Python 3.10+ and the standard library. From `figures/tikz/`, run `python3 -B build_crosstie_paths.py --check` to compare the illustrated inputs with the fixture and the generated TikZ with the tracked source without writing files. After an intentional change, regenerate the TikZ, PDF and SVG as described above, rerun the check and inspect all four views. Check the centerline projections, hook arrows, tail tangencies and labels against the updated fixture. The source check does not render the PDF or SVG.
 
+## Cross-section input
+
+All three parametrizations share one cross-section rule ([CIVITA-ADR-EDB-0008](https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-EDB-0008-reinforcement-cross-section-inputs.md)). Submit exactly one of `bar_designation`, `bar_nominal_diameter` and `bar_nominal_area`. Each entry's `parameter_constraints` encode this rule as an exclusive `oneOf`, and the validator enforces it again before resolving the section.
+
+- **Standard bar.** Submit only `bar_designation`, an entry key of the [designation vocabulary](bar_designations.json). Validation retrieves the nominal diameter D and nominal area A independently from that entry. It does not derive either value from the other. An unknown designation is rejected. A nominal dimension submitted with a designation is rejected, even when it equals the tabulated value. Redundant inputs are never removed, ignored or corrected silently.
+- **Non-standardized bar.** Submit only `bar_nominal_diameter` or only `bar_nominal_area`. Validation calculates A = πD²/4 or D = √(4A/π). Submitting both is rejected, even when they are consistent, and so is submitting neither. Submitted and resolved dimensions must be finite and positive.
+
+The submitted object keeps only the chosen input. The independent `resolved_parameters` object contains the resolved D and A, in mm and mm², for computation. Validation never inserts them into the submission.
+
+| Submitted section input | Result |
+| --- | --- |
+| `{"bar_designation": "astm_a615_a615m_2016_4"}` | Valid. Resolved D = 12.7 mm and A = 129 mm² from the vocabulary |
+| `{"bar_designation": "bs_4449_2005_a2_2009_10"}` | Valid. Both values from its vocabulary entry |
+| `{"bar_nominal_diameter": 10}` | Valid. Resolved A = 25π mm² |
+| `{"bar_nominal_area": 113}` | Valid. Resolved D = √(452/π) mm |
+| `{"bar_designation": "astm_a615_a615m_2016_4", "bar_nominal_diameter": 12.7}` | Invalid. The designation already defines the section |
+| `{"bar_designation": "astm_a615_a615m_2016_4", "bar_nominal_diameter": 12.7, "bar_nominal_area": 129}` | Invalid, even though both values match the entry |
+| `{"bar_nominal_diameter": 10, "bar_nominal_area": 78.54}` | Invalid. Submit one nominal dimension only |
+| `{"bar_designation": "unknown_bar"}` | Invalid. No authoritative entry |
+| No section input | Invalid |
+
+`reinforcement_nominal_volume` multiplies the total developed length by the resolved nominal area A. `reinforcement_geometric_volume` multiplies it by the circular area πD²/4 of the resolved nominal diameter. For a non-standardized bar the two agree within floating-point precision. For a standard bar they can differ, because the vocabulary tabulates D and A independently. For example, `astm_a615_a615m_2016_4` has A = 129 mm², while πD²/4 = 126.68 mm².
+
 ## Validation
 
 From the repository root, run:
@@ -110,12 +133,12 @@ npm run test:reinforcement
 
 The catalog command checks the shared metadata, the catalog schema, entry identifiers and names, parameter definitions, and the referenced figure files. It also checks that the component parameter schemas compile. The test command exercises component validation with synthetic inputs. Both commands run in the repository's required validation job.
 
-Call `validateReinforcementInstance(library, typeId, version, parameters, options)` from `scripts/reinforcement_library_validation.mjs` for all three entries. A successful result includes resolved and derived values, preserving the submitted orientation and leaving the input unchanged. The default [designation vocabulary](bar_designations.json) may be replaced by an authoritative `options.barDesignations` Map keyed by designation. Both supplied section values must match the entry.
+Call `validateReinforcementInstance(library, typeId, version, parameters, options)` from `scripts/reinforcement_library_validation.mjs` for all three entries. A successful result includes resolved and derived values, preserving the submitted orientation and leaving the input unchanged. The default [designation vocabulary](bar_designations.json) may be replaced by an authoritative `options.barDesignations` Map keyed by designation. Each entry must provide finite positive `bar_nominal_diameter` and `bar_nominal_area` values. Section input errors return the codes `schema`, `section_input`, `unresolved_designation` or `section_range`. A malformed vocabulary is a dependency error: it throws a `TypeError` and does not return a validation result.
 
 - Longitudinal layers check spacing, bend fit, mitered ends and unbonded intervals. Omitted and empty intervals both mean fully bonded. The developed length and both volumes are flagged as idealized for a mitered reconstruction.
 - Stirrup and crosstie checks use four and two nominal longitudinal cylinders respectively. Tangency follows from concentric radii and tangent straight runs. Planar checks use finite rectangles and circular sectors. Closed stirrups use a numerical surface search with extended sweeps clipped at four tangent bisectors. A resolution error fails validation.
 - For signed clearance `g` in mm, contact includes both boundaries of `±max(1e-8, 1e-6 D)`. Contact within one piece is permitted. Repeated pieces require pitch strictly greater than 2D for closed stirrups and D otherwise, including longitudinal layers.
-- Both volumes use total developed length. Multiply by nominal area for `reinforcement_nominal_volume` and by πD²/4 for `reinforcement_geometric_volume`. Exclude nominal reference cylinders.
+- Both volumes use total developed length. Multiply by the resolved nominal area for `reinforcement_nominal_volume` and by πD²/4 of the resolved nominal diameter for `reinforcement_geometric_volume`. Exclude nominal reference cylinders.
 
 Persist only the submitted component parameters. The API returns an independent `resolved_parameters` object for computation, including applicable defaults and the complete nominal section. Keep this object and derived values separate from the original submission.
 
@@ -123,4 +146,4 @@ A component pass covers intrinsic checks only. When a layout is assembled and as
 
 ## Draft compatibility
 
-Record the full library Git commit SHA once in dataset or submission metadata. Resolve historical submissions against their original revision before migration. Confirm the meaning of `layer_geometric_volume` and `reinforcement_volume` before mapping either output. Stirrups and crossties now use `longitudinal_bar_nominal_diameter` in place of `corner_long_bar_nominal_diameter` and `long_bar_nominal_diameter`, respectively. Keep the transverse diameter separate.
+Record the full library Git commit SHA once in dataset or submission metadata. Resolve historical submissions against their original revision before migration. Confirm the meaning of `layer_geometric_volume` and `reinforcement_volume` before mapping either output. Stirrups and crossties now use `longitudinal_bar_nominal_diameter` in place of `corner_long_bar_nominal_diameter` and `long_bar_nominal_diameter`, respectively. Keep the transverse diameter separate. Draft inputs that combined `bar_designation` with nominal dimensions no longer validate. Revise each one explicitly to the designation alone, after confirming that its dimensions match the vocabulary entry, and record the revision.

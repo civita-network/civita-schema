@@ -156,11 +156,11 @@
           "type": "string",
           "minLength": 1,
           "required": false,
-          "description": "Controlled designation of a standard bar. When supplied, populate both nominal dimensions from the referenced designation entry."
+          "description": "Controlled designation of a standard bar, given by its entry key in libraries/reinforcements/bar_designations.json. Submit exactly one of bar_designation, bar_nominal_diameter and bar_nominal_area. A designation alone defines the section: validation retrieves the nominal diameter and nominal area independently from the authoritative entry into resolved_parameters. Explicit nominal dimensions submitted with a designation are rejected, even when they equal the entry."
         },
         {
           "name": "bar_nominal_diameter",
-          "description": "Nominal diameter of one bar. For a standard designation use the authoritative library value. For a custom bar supply this field or bar_nominal_area, exactly one.",
+          "description": "Nominal diameter of one non-standardized bar. Submit exactly one of bar_designation, bar_nominal_diameter and bar_nominal_area. Validation calculates the nominal area as pi * bar_nominal_diameter^2 / 4 in resolved_parameters. Do not submit with bar_designation or bar_nominal_area. For a standard bar, resolved_parameters contains the tabulated diameter.",
           "required": false,
           "type": "number",
           "unit": "mm",
@@ -168,7 +168,7 @@
         },
         {
           "name": "bar_nominal_area",
-          "description": "Nominal area of one bar. For a standard designation use the authoritative library value. For a custom bar supply this field or bar_nominal_diameter, exactly one.",
+          "description": "Nominal area of one non-standardized bar. Submit exactly one of bar_designation, bar_nominal_diameter and bar_nominal_area. Validation calculates the equivalent nominal diameter as sqrt(4 * bar_nominal_area / pi) in resolved_parameters. Do not submit with bar_designation or bar_nominal_diameter. For a standard bar, resolved_parameters contains the tabulated area.",
           "required": false,
           "type": "number",
           "unit": "mm2",
@@ -251,31 +251,23 @@
       "parameter_constraints": {
         "allOf": [
           {
-            "if": {
-              "required": [
-                "bar_designation"
-              ]
-            },
-            "then": {
-              "required": [
-                "bar_nominal_diameter",
-                "bar_nominal_area"
-              ]
-            },
-            "else": {
-              "oneOf": [
-                {
-                  "required": [
-                    "bar_nominal_diameter"
-                  ]
-                },
-                {
-                  "required": [
-                    "bar_nominal_area"
-                  ]
-                }
-              ]
-            }
+            "oneOf": [
+              {
+                "required": [
+                  "bar_designation"
+                ]
+              },
+              {
+                "required": [
+                  "bar_nominal_diameter"
+                ]
+              },
+              {
+                "required": [
+                  "bar_nominal_area"
+                ]
+              }
+            ]
           },
           {
             "if": {
@@ -554,8 +546,8 @@
         "Component identity, material and host geometry references, and provenance belong in the records of the consuming database. Verify cover during cross-record validation against the host solid."
       ],
       "section_resolution": [
-        "With bar_designation, both supplied nominal values must match the authoritative designation entry. Use those values directly without imposing circular area consistency.",
-        "With no designation, derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Persist only submitted parameters. resolved_parameters contains the computational section and applicable defaults and must not replace the submission.",
+        "With bar_designation, retrieve the nominal diameter and the nominal area independently from the authoritative designation entry. Reject an unknown designation and any submitted nominal dimension, even when it equals the entry. Use the tabulated values directly without imposing circular area consistency.",
+        "With no designation, submit exactly one nominal dimension. Derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Reject both dimensions together, even when consistent. Resolved nominal dimensions must be finite and positive. Persist only submitted parameters. resolved_parameters contains the computational section and applicable defaults and must not replace the submission.",
         "In the rules below D is the resolved bar_nominal_diameter and R is the supplied bend_radius when present.",
         "Resolve bar_designation by key in libraries/reinforcements/bar_designations.json. Use D for the nominal solid and the tabulated area for nominal volume."
       ],
@@ -667,11 +659,11 @@
           "type": "string",
           "minLength": 1,
           "required": false,
-          "description": "Controlled designation of a standard bar. When supplied, populate both nominal dimensions from the referenced designation entry."
+          "description": "Controlled designation of a standard bar, given by its entry key in libraries/reinforcements/bar_designations.json. Submit exactly one of bar_designation, bar_nominal_diameter and bar_nominal_area. A designation alone defines the section: validation retrieves the nominal diameter and nominal area independently from the authoritative entry into resolved_parameters. Explicit nominal dimensions submitted with a designation are rejected, even when they equal the entry."
         },
         {
           "name": "bar_nominal_diameter",
-          "description": "Nominal diameter of one bar. For a standard designation use the authoritative library value. For a custom bar supply this field or bar_nominal_area, exactly one.",
+          "description": "Nominal diameter of one non-standardized bar. Submit exactly one of bar_designation, bar_nominal_diameter and bar_nominal_area. Validation calculates the nominal area as pi * bar_nominal_diameter^2 / 4 in resolved_parameters. Do not submit with bar_designation or bar_nominal_area. For a standard bar, resolved_parameters contains the tabulated diameter.",
           "required": false,
           "type": "number",
           "unit": "mm",
@@ -679,7 +671,7 @@
         },
         {
           "name": "bar_nominal_area",
-          "description": "Nominal area of one bar. For a standard designation use the authoritative library value. For a custom bar supply this field or bar_nominal_diameter, exactly one.",
+          "description": "Nominal area of one non-standardized bar. Submit exactly one of bar_designation, bar_nominal_diameter and bar_nominal_area. Validation calculates the equivalent nominal diameter as sqrt(4 * bar_nominal_area / pi) in resolved_parameters. Do not submit with bar_designation or bar_nominal_diameter. For a standard bar, resolved_parameters contains the tabulated area.",
           "required": false,
           "type": "number",
           "unit": "mm2",
@@ -772,31 +764,23 @@
       "parameter_constraints": {
         "allOf": [
           {
-            "if": {
-              "required": [
-                "bar_designation"
-              ]
-            },
-            "then": {
-              "required": [
-                "bar_nominal_diameter",
-                "bar_nominal_area"
-              ]
-            },
-            "else": {
-              "oneOf": [
-                {
-                  "required": [
-                    "bar_nominal_diameter"
-                  ]
-                },
-                {
-                  "required": [
-                    "bar_nominal_area"
-                  ]
-                }
-              ]
-            }
+            "oneOf": [
+              {
+                "required": [
+                  "bar_designation"
+                ]
+              },
+              {
+                "required": [
+                  "bar_nominal_diameter"
+                ]
+              },
+              {
+                "required": [
+                  "bar_nominal_area"
+                ]
+              }
+            ]
           },
           {
             "if": {
@@ -961,8 +945,8 @@
         "Follow the hook from Pi along Pi+R*((1-cos(phi))*gi+sin(phi)*v) for 0<=phi<=3*pi/4. As viewed from +n toward the plane, leg 1 turns clockwise and leg 2 counterclockwise. From the outgoing tangency extend Lh along (gi-v)/sqrt(2) to the flat end. Sweep sections of diameter D normal to the centerline."
       ],
       "section_resolution": [
-        "With bar_designation, both supplied nominal values must match the authoritative designation entry. Use those values directly without imposing circular area consistency.",
-        "With no designation, derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Persist only submitted parameters. resolved_parameters contains the computational section and applicable defaults and must not replace the submission.",
+        "With bar_designation, retrieve the nominal diameter and the nominal area independently from the authoritative designation entry. Reject an unknown designation and any submitted nominal dimension, even when it equals the entry. Use the tabulated values directly without imposing circular area consistency.",
+        "With no designation, submit exactly one nominal dimension. Derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Reject both dimensions together, even when consistent. Resolved nominal dimensions must be finite and positive. Persist only submitted parameters. resolved_parameters contains the computational section and applicable defaults and must not replace the submission.",
         "Use resolved nominal diameter D for geometry, and resolved nominal area for nominal section properties.",
         "Resolve bar_designation by entry key in libraries/reinforcements/bar_designations.json. D is the nominal diameter for geometry and A the nominal area for material volume. Never replace a tabulated area with a circular approximation."
       ],
@@ -1115,11 +1099,11 @@
           "type": "string",
           "minLength": 1,
           "required": false,
-          "description": "Controlled designation of a standard bar. When supplied, populate both nominal dimensions from the referenced designation entry."
+          "description": "Controlled designation of a standard bar, given by its entry key in libraries/reinforcements/bar_designations.json. Submit exactly one of bar_designation, bar_nominal_diameter and bar_nominal_area. A designation alone defines the section: validation retrieves the nominal diameter and nominal area independently from the authoritative entry into resolved_parameters. Explicit nominal dimensions submitted with a designation are rejected, even when they equal the entry."
         },
         {
           "name": "bar_nominal_diameter",
-          "description": "Nominal diameter of one bar. For a standard designation use the authoritative library value. For a custom bar supply this field or bar_nominal_area, exactly one.",
+          "description": "Nominal diameter of one non-standardized bar. Submit exactly one of bar_designation, bar_nominal_diameter and bar_nominal_area. Validation calculates the nominal area as pi * bar_nominal_diameter^2 / 4 in resolved_parameters. Do not submit with bar_designation or bar_nominal_area. For a standard bar, resolved_parameters contains the tabulated diameter.",
           "required": false,
           "type": "number",
           "unit": "mm",
@@ -1127,7 +1111,7 @@
         },
         {
           "name": "bar_nominal_area",
-          "description": "Nominal area of one bar. For a standard designation use the authoritative library value. For a custom bar supply this field or bar_nominal_diameter, exactly one.",
+          "description": "Nominal area of one non-standardized bar. Submit exactly one of bar_designation, bar_nominal_diameter and bar_nominal_area. Validation calculates the equivalent nominal diameter as sqrt(4 * bar_nominal_area / pi) in resolved_parameters. Do not submit with bar_designation or bar_nominal_diameter. For a standard bar, resolved_parameters contains the tabulated area.",
           "required": false,
           "type": "number",
           "unit": "mm2",
@@ -1246,31 +1230,23 @@
         },
         "allOf": [
           {
-            "if": {
-              "required": [
-                "bar_designation"
-              ]
-            },
-            "then": {
-              "required": [
-                "bar_nominal_diameter",
-                "bar_nominal_area"
-              ]
-            },
-            "else": {
-              "oneOf": [
-                {
-                  "required": [
-                    "bar_nominal_diameter"
-                  ]
-                },
-                {
-                  "required": [
-                    "bar_nominal_area"
-                  ]
-                }
-              ]
-            }
+            "oneOf": [
+              {
+                "required": [
+                  "bar_designation"
+                ]
+              },
+              {
+                "required": [
+                  "bar_nominal_diameter"
+                ]
+              },
+              {
+                "required": [
+                  "bar_nominal_area"
+                ]
+              }
+            ]
           },
           {
             "if": {
@@ -1380,8 +1356,8 @@
         "For unit direction e=u or v, at centerline X with unit tangent t the section limits are e dot X plus or minus (D/2)*sqrt(1-(e dot t)^2). Subtract the global minimum lower limit from the global maximum upper limit over all segments and arcs. Include endpoints and interior extrema."
       ],
       "section_resolution": [
-        "With bar_designation, both supplied nominal values must match the authoritative designation entry. Use those values directly without imposing circular area consistency.",
-        "With no designation, derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Persist only submitted parameters. resolved_parameters contains the computational section and applicable defaults and must not replace the submission.",
+        "With bar_designation, retrieve the nominal diameter and the nominal area independently from the authoritative designation entry. Reject an unknown designation and any submitted nominal dimension, even when it equals the entry. Use the tabulated values directly without imposing circular area consistency.",
+        "With no designation, submit exactly one nominal dimension. Derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Reject both dimensions together, even when consistent. Resolved nominal dimensions must be finite and positive. Persist only submitted parameters. resolved_parameters contains the computational section and applicable defaults and must not replace the submission.",
         "Use resolved nominal diameter D for geometry, and resolved nominal area for nominal section properties.",
         "Resolve bar_designation by entry key in libraries/reinforcements/bar_designations.json. D is the nominal diameter for geometry and A the nominal area for material volume. Never replace a tabulated area with a circular approximation."
       ],
