@@ -13,6 +13,8 @@ import {
 } from "../scripts/reinforcement_library_validation.mjs";
 
 const library = readReinforcementLibrary();
+// The authoritative designation vocabulary; tests never fabricate standardized bar properties.
+const vocabulary = JSON.parse(readFileSync(new URL("../libraries/reinforcements/bar_designations.json", import.meta.url), "utf8")).entries;
 const entry = library.reinforcements.longitudinal_bar_layer;
 function validate(input, options) {
   return validateReinforcementInstance(library, entry.reinforcement_type_id, entry.version, input, options);
@@ -89,16 +91,18 @@ test("custom diameter and area are mutually exclusive", () => {
   reject(validate({ ...bar, bar_nominal_area: 25 * Math.PI }), "schema");
 });
 
-test("standard designation requires matching catalog diameter and area", () => {
-  const input = { ...bar, bar_designation: "synthetic_designation", bar_nominal_area: 79 };
-  const registry = new Map([[input.bar_designation, { bar_nominal_area: 79, bar_nominal_diameter: 10 }]]);
-  const options = { barDesignations: registry };
-  reject(validate(input), "unresolved_designation");
-  reject(validate({ ...input, bar_nominal_area: 80 }, options), "designation_mismatch");
-  reject(validate(omit(input, "bar_nominal_area"), options), "schema");
-  const output = derived(input, options);
-  assert.equal(output.total_nominal_area, 79);
-  assert.equal(output.reinforcement_geometric_volume, 2500 * Math.PI);
+test("a standard designation alone defines the section, also with an injected vocabulary", () => {
+  const designated = { ...omit(bar, "bar_nominal_diameter"), bar_designation: "astm_a615_a615m_2016_3" };
+  const { bar_nominal_diameter: D, bar_nominal_area: A } = vocabulary.astm_a615_a615m_2016_3;
+  const output = derived(designated);
+  assert.equal(output.total_nominal_area, A);
+  assert.equal(output.reinforcement_geometric_volume, 100 * (Math.PI / 4 * D ** 2));
+  // An injected authoritative Map replaces the default vocabulary.
+  const options = { barDesignations: new Map([["astm_a615_a615m_2016_3", vocabulary.astm_a615_a615m_2016_3]]) };
+  assert.deepEqual(derived(designated, options), output);
+  reject(validate({ ...designated, bar_designation: "astm_a615_a615m_2016_4" }, options), "unresolved_designation");
+  reject(validate({ ...designated, bar_nominal_diameter: D }, options), "schema");
+  reject(validate({ ...designated, bar_nominal_area: A }, options), "schema");
 });
 
 for (const [name, input] of [
@@ -389,14 +393,15 @@ for (const f of [closed, openU, crossTie]) {
 }
 
 test("all entries use tabulated area and swept circular area independently", () => {
-  const section = { bar_designation: "astm_a615_a615m_2016_4", bar_nominal_diameter: 12.7, bar_nominal_area: 129 };
+  const section = { bar_designation: "astm_a615_a615m_2016_4" };
   for (const [type,p] of [[entry,layer], [stirrup,rect], [stirrup,u], [tieType,tie]]) {
-    const input = { ...p, ...section, ...(p === u ? {base_width:100} : {}) };
+    const input = { ...omit(p, "bar_nominal_diameter"), ...section, ...(p === u ? {base_width:100} : {}) };
     const d = accept(checkSet(input, type));
     const length = type === entry ? p.bar_count * d.developed_bar_length : d.total_developed_length;
     near(d.reinforcement_nominal_volume, 129 * length);
     near(d.reinforcement_geometric_volume, Math.PI * 6.35**2 * length);
-    reject(checkSet({ ...input, bar_nominal_area: 128 }, type), "designation_mismatch");
+    reject(checkSet({ ...input, bar_nominal_area: 129 }, type), "schema");
+    reject(checkSet({ ...input, bar_nominal_area: 128 }, type), "schema");
   }
 });
 
@@ -513,8 +518,7 @@ function checkTieOutputs(p, D, A) {
 }
 
 test("all ten crosstie outputs with a designated section or only an area", () => {
-  checkTieOutputs({ ...tie, bar_designation:"astm_a615_a615m_2016_4",
-    bar_nominal_diameter:12.7, bar_nominal_area:129 }, 12.7, 129);
+  checkTieOutputs({ ...omit(tie, "bar_nominal_diameter"), bar_designation:"astm_a615_a615m_2016_4" }, 12.7, 129);
   checkTieOutputs({ ...omit(tie, "bar_nominal_diameter"), bar_nominal_area:16*Math.PI }, 8, 16*Math.PI);
 });
 
@@ -581,4 +585,208 @@ test("diagnostics identify extreme inputs and both ends of a collision", () => {
   const result = checkSet(returnTie(180, 28, 27), tieType);
   reject(result, "tail_overlap");
   assert.match(result.errors.find(e => e.code === "tail_overlap").message, /end_1.*end_2/);
+});
+
+// CIVITA-ADR-EDB-0008: exclusive cross-section input (CS-01) and section resolution (CS-02).
+const SECTION_KEYS = ["bar_designation", "bar_nominal_diameter", "bar_nominal_area"];
+const designated = "astm_a615_a615m_2016_4";
+const tabulated = vocabulary[designated];
+// The matrix uses the tabulated values, so redundant inputs agree with the vocabulary.
+const sectionValues = {
+  bar_designation: designated,
+  bar_nominal_diameter: tabulated.bar_nominal_diameter,
+  bar_nominal_area: tabulated.bar_nominal_area,
+};
+const withoutSection = p => Object.fromEntries(Object.entries(p).filter(([key]) => !SECTION_KEYS.includes(key)));
+const sectionCases = [
+  ["longitudinal_bar_layer", entry, withoutSection(layer)],
+  ["stirrup_set closed_rectangular", stirrup, withoutSection(rect)],
+  ["stirrup_set open_u", stirrup, { ...withoutSection(u), base_width: 100 }],
+  ["crosstie_set", tieType, withoutSection(tie)],
+];
+const combinations = [0, 1, 2, 3, 4, 5, 6, 7].map(mask => SECTION_KEYS.filter((key, bit) => mask & (1 << bit)));
+const sectionOf = keys => Object.fromEntries(keys.map(key => [key, sectionValues[key]]));
+const isOneOfFailure = result => result.errors.some(error => error.code === "schema" && /oneOf/.test(error.message));
+
+function deepFreeze(value) {
+  if (value && typeof value === "object") Object.values(value).forEach(deepFreeze);
+  return Object.freeze(value);
+}
+
+for (const [label, type, base] of sectionCases) {
+  test(label + " accepts exactly one of the eight section input combinations", () => {
+    assert.equal(combinations.length, 8);
+    for (const keys of combinations) {
+      const result = checkSet({ ...base, ...sectionOf(keys) }, type);
+      if (keys.length === 1) {
+        accept(result);
+      } else {
+        assert.equal(result.valid, false, keys.join("+") || "none");
+        assert.ok(isOneOfFailure(result), JSON.stringify(result.errors));
+      }
+    }
+  });
+
+  test(label + " enforces the section rule in the validator independently of the catalog constraint", () => {
+    const copy = structuredClone(library);
+    const definition = Object.values(copy.reinforcements).find(e => e.reinforcement_type_id === type.reinforcement_type_id);
+    assert.deepEqual(definition.parameter_constraints.allOf[0],
+      { oneOf: SECTION_KEYS.map(key => ({ required: [key] })) });
+    definition.parameter_constraints.allOf.splice(0, 1);
+    for (const keys of combinations) {
+      const result = validateReinforcementInstance(copy, type.reinforcement_type_id, type.version,
+        { ...base, ...sectionOf(keys) });
+      if (keys.length === 1) accept(result);
+      else reject(result, "section_input");
+    }
+  });
+
+  test(label + " resolves each section source and preserves the submission", () => {
+    const sources = [
+      ["bar_designation", { bar_designation: designated }, tabulated.bar_nominal_diameter, tabulated.bar_nominal_area],
+      ["bar_nominal_diameter", { bar_nominal_diameter: 12.7 }, 12.7, Math.PI / 4 * 12.7 ** 2],
+      ["bar_nominal_area", { bar_nominal_area: 129 }, Math.sqrt(4 * 129 / Math.PI), 129],
+    ];
+    const outputs = {};
+    for (const [source, section, D, A] of sources) {
+      const input = deepFreeze(structuredClone({ ...base, ...section }));
+      const snapshot = structuredClone(input);
+      const result = checkSet(input, type);
+      const values = accept(result);
+      const resolved = result.resolved_parameters;
+      // Submitted parameters are unchanged and receive no resolved dimensions.
+      assert.deepEqual(input, snapshot);
+      assert.deepEqual(Object.keys(input).filter(key => SECTION_KEYS.includes(key)), [source]);
+      // Resolved parameters hold the submission, the chosen input and both nominal dimensions.
+      assert.equal(resolved[source], section[source]);
+      if (source === "bar_designation") {
+        assert.equal(resolved.bar_nominal_diameter, tabulated.bar_nominal_diameter);
+        assert.equal(resolved.bar_nominal_area, tabulated.bar_nominal_area);
+      } else {
+        near(resolved.bar_nominal_diameter, D);
+        near(resolved.bar_nominal_area, A);
+      }
+      for (const [key, value] of Object.entries(input)) {
+        if (value && typeof value === "object") {
+          assert.notEqual(resolved[key], value, key + " is aliased");
+          assert.deepEqual(resolved[key], value, key);
+        }
+      }
+      // Volumes use the resolved area and the circular area of the resolved diameter.
+      const length = type === entry ? input.bar_count * values.developed_bar_length : values.total_developed_length;
+      near(values.reinforcement_nominal_volume, length * resolved.bar_nominal_area);
+      near(values.reinforcement_geometric_volume, length * Math.PI / 4 * resolved.bar_nominal_diameter ** 2);
+      outputs[source] = values;
+    }
+    // A designation and an explicit diameter of the same D describe identical geometry.
+    const areaDependent = ["total_nominal_area", "reinforcement_nominal_volume"];
+    const geometry = values => Object.fromEntries(Object.entries(values).filter(([key]) => !areaDependent.includes(key)));
+    assert.deepEqual(geometry(outputs.bar_designation), geometry(outputs.bar_nominal_diameter));
+    // The tabulated area of this designation exceeds the circular area of its diameter.
+    assert.ok(outputs.bar_designation.reinforcement_nominal_volume > outputs.bar_designation.reinforcement_geometric_volume);
+    // An explicit area equal to the circular area of D reproduces every output of the explicit diameter.
+    const circular = accept(checkSet({ ...base, bar_nominal_area: Math.PI / 4 * 12.7 ** 2 }, type));
+    for (const [key, value] of Object.entries(outputs.bar_nominal_diameter)) near(circular[key], value);
+    near(circular.reinforcement_nominal_volume, circular.reinforcement_geometric_volume);
+  });
+}
+
+test("every authoritative designation resolves to exactly its tabulated diameter and area", () => {
+  const single = withoutSection(bar);
+  const entries = Object.entries(vocabulary);
+  assert.ok(entries.length > 1);
+  for (const [key, { bar_nominal_diameter: D, bar_nominal_area: A }] of entries) {
+    assert.ok(Number.isFinite(D) && D > 0 && Number.isFinite(A) && A > 0, key);
+    const result = validate({ ...single, bar_designation: key });
+    accept(result);
+    assert.equal(result.resolved_parameters.bar_nominal_diameter, D, key);
+    assert.equal(result.resolved_parameters.bar_nominal_area, A, key);
+    assert.equal(result.derived_parameters.total_nominal_area, A, key);
+    assert.equal(result.derived_parameters.reinforcement_nominal_volume, 100 * A, key);
+    assert.equal(result.derived_parameters.reinforcement_geometric_volume, 100 * (Math.PI / 4 * D ** 2), key);
+  }
+  // Independently tabulated values are not forced onto the circular relationship.
+  assert.notEqual(tabulated.bar_nominal_area, Math.PI / 4 * tabulated.bar_nominal_diameter ** 2);
+});
+
+test("unknown, display-only and inherited designations are rejected", () => {
+  const single = withoutSection(bar);
+  for (const designation of ["unknown_bar", "#4", tabulated.designation, "ASTM_A615_A615M_2016_4",
+    "__proto__", "constructor", "toString", " " + designated]) {
+    reject(validate({ ...single, bar_designation: designation }), "unresolved_designation");
+  }
+  reject(validate({ ...single, bar_designation: "" }), "schema");
+});
+
+test("explicit nominal dimensions with a designation are rejected even when they match", () => {
+  for (const [, type, base] of sectionCases) {
+    for (const extra of [
+      { bar_nominal_diameter: tabulated.bar_nominal_diameter },
+      { bar_nominal_area: tabulated.bar_nominal_area },
+      { bar_nominal_diameter: tabulated.bar_nominal_diameter, bar_nominal_area: tabulated.bar_nominal_area },
+      { bar_nominal_diameter: 12, bar_nominal_area: 129 },
+    ]) {
+      const result = checkSet({ ...base, bar_designation: designated, ...extra }, type);
+      assert.equal(result.valid, false);
+      assert.ok(isOneOfFailure(result), JSON.stringify(result.errors));
+    }
+  }
+});
+
+test("non-standardized sections take exactly one positive finite nominal dimension", () => {
+  const single = withoutSection(bar);
+  const diameterOnly = validate({ ...single, bar_nominal_diameter: 16 });
+  accept(diameterOnly);
+  assert.equal(diameterOnly.resolved_parameters.bar_nominal_area, Math.PI / 4 * 16 ** 2);
+  const areaOnly = validate({ ...single, bar_nominal_area: 201 });
+  accept(areaOnly);
+  near(areaOnly.resolved_parameters.bar_nominal_diameter, Math.sqrt(4 * 201 / Math.PI));
+  // Both dimensions are rejected, including mathematically consistent values.
+  for (const area of [Math.PI / 4 * 16 ** 2, 201]) {
+    assert.ok(isOneOfFailure(validate({ ...single, bar_nominal_diameter: 16, bar_nominal_area: area })));
+  }
+  assert.ok(isOneOfFailure(validate(single)));
+  for (const key of ["bar_nominal_diameter", "bar_nominal_area"]) {
+    for (const value of [0, -0, -1, -Number.MIN_VALUE, NaN, Infinity, -Infinity, "10", null, true, [10], { value: 10 }]) {
+      reject(validate({ ...single, [key]: value }), "schema");
+    }
+  }
+  for (const value of [12, null, true, ["#4"], { key: designated }]) {
+    reject(validate({ ...single, bar_designation: value }), "schema");
+  }
+});
+
+test("overflow and underflow of the resolved section are rejected", () => {
+  const single = withoutSection(bar);
+  // The circular area overflows to Infinity or underflows to zero.
+  reject(validate({ ...single, bar_nominal_diameter: 1e200 }), "section_range");
+  reject(validate({ ...single, bar_nominal_diameter: 1e-170 }), "section_range");
+  // The smallest positive area still yields a positive finite diameter.
+  accept(validate({ ...single, bar_nominal_area: Number.MIN_VALUE }));
+  // A finite section whose volume overflows fails the derived checks.
+  reject(validate({ ...single, bar_nominal_area: Number.MAX_VALUE }), "nonfinite_derived");
+  // An explicit undefined property counts as submitted for the exclusive section rule.
+  reject(validate({ ...single, bar_nominal_diameter: 10, bar_nominal_area: undefined }), "section_input");
+});
+
+test("a malformed designation vocabulary is a dependency error, not a validation result", () => {
+  const input = { ...withoutSection(bar), bar_designation: designated };
+  assert.throws(() => validate(input, { barDesignations: { [designated]: tabulated } }), TypeError);
+  const incomplete = new Map([[designated, omit(tabulated, "bar_nominal_area")]]);
+  assert.throws(() => validate(input, { barDesignations: incomplete }), /lacks a finite positive/);
+  const nonpositive = new Map([[designated, { ...tabulated, bar_nominal_diameter: 0 }]]);
+  assert.throws(() => validate(input, { barDesignations: nonpositive }), /lacks a finite positive/);
+});
+
+test("idealization indicators are preserved for designated and area-only sections", () => {
+  const mitered = omit({ ...withoutSection(bends), bend_location: "start" }, "bend_radius");
+  for (const section of [{ bar_designation: "astm_a615_a615m_2016_3" }, { bar_nominal_area: 71 }, { bar_nominal_diameter: 9.5 }]) {
+    const result = validate({ ...mitered, ...section });
+    accept(result);
+    assert.deepEqual(result.idealized_derived_parameters,
+      ["developed_bar_length", "reinforcement_nominal_volume", "reinforcement_geometric_volume"]);
+  }
+  const rounded = validate({ ...withoutSection(bends), bar_designation: "astm_a615_a615m_2016_3" });
+  accept(rounded);
+  assert.deepEqual(rounded.idealized_derived_parameters, []);
 });

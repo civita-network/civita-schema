@@ -184,21 +184,52 @@ const standardBars = new Map(Object.entries(
   readJson(REPOSITORY_ROOT, LIBRARY_DIR + "/bar_designations.json").entries
 ));
 
+const SECTION_INPUTS = ["bar_designation", "bar_nominal_diameter", "bar_nominal_area"];
+const positiveFinite = value => typeof value === "number" && Number.isFinite(value) && value > 0;
+
+/**
+ * The single nominal section resolver shared by every reinforcement type (CIVITA-ADR-EDB-0008).
+ * Exactly one of bar_designation, bar_nominal_diameter and bar_nominal_area is submitted.
+ * A designation supplies both tabulated dimensions independently; an explicit dimension
+ * determines the other through the circular section. Returns { diameter, area, source }, or
+ * undefined after recording validation errors. A malformed designation vocabulary is a
+ * dependency error and throws instead of failing the submitted parameters.
+ */
 function resolveBarSection(parameters, barDesignations, errors) {
-  const { bar_designation: designation, bar_nominal_diameter: diameter, bar_nominal_area: area } = parameters;
-  if (designation !== undefined) {
-    const entry = (barDesignations ?? standardBars).get(designation);
-    if (!entry) {
-      errors.push(issue("unresolved_designation", "/bar_designation", "No authoritative entry for " + designation));
-    } else if (diameter !== entry.bar_nominal_diameter || area !== entry.bar_nominal_area) {
-      errors.push(issue("designation_mismatch", "/bar_designation", "Nominal diameter and area must match the designation entry"));
-    }
-    return { diameter, area };
+  const supplied = SECTION_INPUTS.filter(key => Object.hasOwn(parameters, key));
+  if (supplied.length !== 1) {
+    errors.push(issue("section_input", supplied.length ? "/" + supplied[1] : "",
+      "Submit exactly one of " + SECTION_INPUTS.join(", ") +
+      (supplied.length ? "; received " + supplied.join(", ") : "; received none")));
+    return undefined;
   }
-  return {
-    diameter: diameter ?? Math.sqrt(area) * (2 / Math.sqrt(Math.PI)),
-    area: area ?? Math.PI / 4 * diameter ** 2,
-  };
+  const [source] = supplied;
+  if (source === "bar_designation") {
+    const vocabulary = barDesignations ?? standardBars;
+    if (typeof vocabulary?.get !== "function") {
+      throw new TypeError("options.barDesignations must be a Map keyed by designation");
+    }
+    const designation = parameters.bar_designation;
+    const entry = vocabulary.get(designation);
+    if (entry === undefined) {
+      errors.push(issue("unresolved_designation", "/bar_designation", "No authoritative entry for " + designation));
+      return undefined;
+    }
+    const { bar_nominal_diameter: diameter, bar_nominal_area: area } = entry ?? {};
+    if (!positiveFinite(diameter) || !positiveFinite(area)) {
+      throw new TypeError("Bar designation entry " + JSON.stringify(designation) +
+        " lacks a finite positive bar_nominal_diameter and bar_nominal_area");
+    }
+    return { diameter, area, source };
+  }
+  const value = parameters[source];
+  const diameter = source === "bar_nominal_diameter" ? value : Math.sqrt(value) * (2 / Math.sqrt(Math.PI));
+  const area = source === "bar_nominal_area" ? value : Math.PI / 4 * value ** 2;
+  if (!positiveFinite(diameter) || !positiveFinite(area)) {
+    errors.push(issue("section_range", "/" + source, "Resolved nominal dimensions must be finite and positive"));
+    return undefined;
+  }
+  return { diameter, area, source };
 }
 
 function longitudinalGeometry(parameters, diameter, area, errors) {
@@ -238,14 +269,12 @@ function longitudinalGeometry(parameters, diameter, area, errors) {
 
 function validateComponent(name, parameters, { barDesignations } = {}) {
   const errors = [];
-  const { diameter, area } = resolveBarSection(parameters, barDesignations, errors);
-  if (!Number.isFinite(diameter) || diameter <= 0 || !Number.isFinite(area) || area <= 0) {
-    errors.push(issue("section_range", "/bar_nominal_diameter", "Resolved nominal dimensions must be finite and positive"));
-  }
-  if (errors.length) return { valid: false, errors };
+  const section = resolveBarSection(parameters, barDesignations, errors);
+  if (!section) return { valid: false, errors };
+  const { diameter, area, source } = section;
   const layer = name === "longitudinal_bar_layer";
   const derived = layer ? longitudinalGeometry(parameters, diameter, area, errors)
-    : transverseGeometry(parameters, diameter, errors);
+    : transverseGeometry(parameters, diameter, errors, source);
   if (!derived || errors.length) return { valid: false, errors };
   const total = layer ? parameters.bar_count * derived.developed_bar_length : derived.total_developed_length;
   derived.reinforcement_nominal_volume = total * area;
@@ -254,7 +283,7 @@ function validateComponent(name, parameters, { barDesignations } = {}) {
     if (!Number.isFinite(value)) errors.push(issue("nonfinite_derived", "/" + key, "Derived value is not finite"));
   }
   if (errors.length) return { valid: false, errors };
-  // Isolate computational defaults and nested end/interval data from the submitted record.
+  // Isolate computational defaults, the resolved section and nested end/interval data from the submitted record.
   const resolved = { ...structuredClone(parameters), bar_nominal_diameter: diameter, bar_nominal_area: area };
   if (layer) resolved.unbonded_segments ??= [];
   else if (parameters.profile !== "open_u") resolved.in_plane_angle ??= 0;

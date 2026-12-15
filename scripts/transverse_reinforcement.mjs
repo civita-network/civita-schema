@@ -188,7 +188,9 @@ function stirrupGeometry(p, R, r, B, tol, error) {
   };
 }
 
-export function transverseGeometry(p, D, errors) {
+// D is the nominal diameter from the shared section resolver; sectionField names the submitted
+// section input that determined it, for error paths only.
+export function transverseGeometry(p, D, errors, sectionField = "bar_nominal_diameter") {
   const B = p.longitudinal_bar_nominal_diameter,
     r = D / 2,
     R = r + B / 2;
@@ -200,7 +202,7 @@ export function transverseGeometry(p, D, errors) {
   if (!(R > r && Number.isFinite(R)))
     return error("section_range", "longitudinal_bar_nominal_diameter", "Unresolvable radius");
   const dimensions = [
-    [p.bar_nominal_diameter === undefined ? "bar_nominal_area" : "bar_nominal_diameter", D],
+    [sectionField, D],
     ["longitudinal_bar_nominal_diameter", B],
     ["width", p.width], ["height", p.height], ["base_width", p.base_width],
     ["leg_length", p.leg_length], ["length", p.length], ["hook_tail_length", p.hook_tail_length],
