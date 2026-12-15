@@ -20,7 +20,7 @@
     "reinforcement_type_references": "Consumers resolve the exact reinforcement_type_id and reinforcement_type_version. The database component records the geometry, material and independent inputs.",
     "reference_system_convention": "Resolve the coordinate system of the geometry referenced by the component. A reference figure may use a prism as an illustrative host.",
     "figure_path_base": "Repository root. Resolve the figures and the definition at the same immutable revision.",
-    "versioning_policy": "Draft definitions may be corrected before release. Changes that affect the interpretation of a released parametrization require a new type version. Record the full library Git commit SHA once in dataset or submission metadata for draft-dependent records."
+    "versioning_policy": "Draft definitions may be corrected before release. Changes that affect the interpretation of a released parametrization require a new type version. For each component persist only submitted parameters. Keep computed defaults and derived results out of the submitted inputs. Record the full library Git commit SHA once in dataset or submission metadata for draft-dependent records."
   },
   "reinforcements": {
     "longitudinal_bar_layer": {
@@ -555,7 +555,7 @@
       ],
       "section_resolution": [
         "With bar_designation, both supplied nominal values must match the authoritative designation entry. Use those values directly without imposing circular area consistency.",
-        "With no designation, derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Store only the supplied value.",
+        "With no designation, derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Persist only submitted parameters. resolved_parameters contains the computational section and applicable defaults and must not replace the submission.",
         "In the rules below D is the resolved bar_nominal_diameter and R is the supplied bend_radius when present.",
         "Resolve bar_designation by key in libraries/reinforcements/bar_designations.json. Use D for the nominal solid and the tabulated area for nominal volume."
       ],
@@ -945,8 +945,8 @@
       },
       "validation_conventions": "Validate only declared fields with Draft 2020-12 and the catalog instance rules. Resolve D and A from the nominal section. Reject nonfinite inputs or results. N denotes piece_count and p denotes piece_spacing. For N=1 omit p. Validate intrinsic geometry independently of the specimen. For signed gap g, use tau=max(1e-8 mm, 1e-6 * D). Treat abs(g)<=tau as contact, g < -tau as penetration. Permit incidental contact within a piece and reject penetration. Apply strict spacing inequalities without tolerance. Use flat terminal disks normal to the centerline. The local extents overall_width, overall_height and overall_thickness are measured along u, v and n respectively. Rotation preserves these extents.",
       "reconstruction": [
-        "Let n be the unit vector along the positive host spacing_direction. Translate piece i from the first piece by i * piece_spacing along n for i=0 through piece_count-1. A single piece needs no translation.",
-        "Closed rectangular profile. The origin of each piece is the center of the nominal rectangle midway between the two hook planes. For n along x, y or z, respectively, use (u0,v0)=(y,z),(z,x) or (x,y). With angle alpha in degrees, u=cos(alpha)u0+sin(alpha)v0 and v=-sin(alpha)u0+cos(alpha)v0.",
+        "Let n be the unit vector along the positive host spacing_direction. O denotes the host origin. P_1 has coordinates (start_x, start_y, start_z). For piece i=1 through piece_count use P_i=P_1+(i-1)*piece_spacing*n. For one piece use P_1 directly.",
+        "Closed rectangular profile. The reference point P_i of each piece is the center of the nominal rectangle midway between the two hook planes. For n along x, y or z, respectively, use (u0,v0)=(y,z),(z,x) or (x,y). With angle alpha in degrees, u=cos(alpha)u0+sin(alpha)v0 and v=-sin(alpha)u0+cos(alpha)v0.",
         "Let su and sv be the width and height signs of closure_corner. Use U=su*u and V=sv*v. A point with coordinates (a,h,delta) is at the piece origin plus a*U+h*V+delta*n. Reflections leave the offset signs unchanged. W=width, H=height, B=longitudinal_bar_nominal_diameter, R=(B+D)/2, Lh=hook_tail_length.",
         "In this reflected frame the closure is at (+W/2,+H/2). The four longitudinal axes parallel to n pass through (±(W/2-R),±(H/2-R)). The three ordinary corners use projected 90-degree arcs of radius R about these axes tangent to adjacent sides. The fourth axis is common to both hooks.",
         "Relative to the closure axis, use projected radii R(cos(phi)U+sin(phi)V). From the width side traverse phi from 90 to -45 degrees at delta=-D/2. From the height side traverse 0 to 135 degrees at delta=+D/2. Both outgoing tangents are -(U+V)/sqrt(2). Extend each by Lh. The tails are parallel to the inward angle bisector. The shared projected arc from 0 to 90 degrees has centerline separation D.",
@@ -956,13 +956,13 @@
         "Sweep circular disks of diameter D normal to the centerline. Use flat free ends. At each of the four slope junctions extend and trim both sweeps at the plane through the junction normal to the sum of incoming and outgoing unit tangents oriented along the bar. Retain the respective closed halves and their common watertight interface. Ignore ribs. Treat the two hooks as distinct portions of the same bar.",
         "Open U only. The U reference point is the midpoint between its virtual base corners. Let v point along opening_direction and u=v cross n be the ordered base direction. The first leg starts at the negative u end and the second leg starts at the positive u end. Both legs extend toward v.",
         "Open U only. Use W=base_width, H=leg_length, D=resolved stirrup diameter, B=longitudinal_bar_nominal_diameter, R=(D+B)/2 and Lh=hook_tail_length. All centerline points lie in the nominal plane of the piece. Both hooks are mandatory and each wraps around a different longitudinal bar. There is no closure ramp or out-of-plane displacement. All four bends wrap around longitudinal bars of diameter B with centerline radius R.",
-        "At base midpoint O let C1=O-W*u/2, C2=O+W*u/2, g1=u and g2=-u. Connect the base tangencies Ci+R*gi by a straight segment of length W-2R. The 90-degree base arcs are centered at Bi=Ci+R*(gi+v) on the two lower longitudinal bar axes parallel to n. They end at Ci+R*v.",
+        "At base midpoint P=P_i let C1=P-W*u/2, C2=P+W*u/2, g1=u and g2=-u. Connect the base tangencies Ci+R*gi by a straight segment of length W-2R. The 90-degree base arcs are centered at Bi=Ci+R*(gi+v) on the two lower longitudinal bar axes parallel to n. They end at Ci+R*v.",
         "For each leg the incoming tangency is Pi=Ci+(H-R)*v. The hook center Hi=Pi+R*gi lies on the longitudinal bar axis parallel to n. The crown Hi+R*v is at distance H along v from the base centerline. Each straight leg between tangencies has length H-2R.",
         "Follow the hook from Pi along Pi+R*((1-cos(phi))*gi+sin(phi)*v) for 0<=phi<=3*pi/4. As viewed from +n toward the plane, leg 1 turns clockwise and leg 2 counterclockwise. From the outgoing tangency extend Lh along (gi-v)/sqrt(2) to the flat end. Sweep sections of diameter D normal to the centerline."
       ],
       "section_resolution": [
         "With bar_designation, both supplied nominal values must match the authoritative designation entry. Use those values directly without imposing circular area consistency.",
-        "With no designation, derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Store only the supplied value.",
+        "With no designation, derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Persist only submitted parameters. resolved_parameters contains the computational section and applicable defaults and must not replace the submission.",
         "Use resolved nominal diameter D for geometry, and resolved nominal area for nominal section properties.",
         "Resolve bar_designation by entry key in libraries/reinforcements/bar_designations.json. D is the nominal diameter for geometry and A the nominal area for material volume. Never replace a tabulated area with a circular approximation."
       ],
@@ -1370,18 +1370,18 @@
       },
       "validation_conventions": "Validate only declared fields with Draft 2020-12 and the catalog instance rules. Resolve D and A from the nominal section. Reject nonfinite inputs or results. N denotes piece_count and p denotes piece_spacing. For N=1 omit p. Validate intrinsic geometry independently of the specimen. For signed gap g, use tau=max(1e-8 mm, 1e-6 * D). Treat abs(g)<=tau as contact, g < -tau as penetration. Permit incidental contact within a piece and reject penetration. Apply strict spacing inequalities without tolerance. Use flat terminal disks normal to the centerline. The local extents overall_width, overall_height and overall_thickness are measured along u, v and n respectively. Rotation preserves these extents.",
       "reconstruction": [
-        "Let n be the unit vector along the positive host spacing_direction. Translate piece i from the first piece by i * piece_spacing along n for i=0 through piece_count-1. A single piece needs no translation.",
+        "Let n be the unit vector along the positive host spacing_direction. O denotes the host origin. P_1 has coordinates (start_x, start_y, start_z). For piece i=1 through piece_count use P_i=P_1+(i-1)*piece_spacing*n. For one piece use P_1 directly.",
         "Let u0 be the unit vector of signed length_direction, perpendicular to n. Set alpha to in_plane_angle (default zero) in radians after conversion from degrees. Define u=cos(alpha)u0+sin(alpha)(n cross u0) and v=n cross u. All pieces have identical orientation.",
-        "Let L=length, B=longitudinal_bar_nominal_diameter and R=(D+B)/2. The origin O of each piece is midway between the projections of the outermost bend centerline points onto the extended main straight centerline. With t1=-u and t2=u, the projected points are O+(L/2)ti. The incoming tangencies are Ti=O+(L/2-R)ti. Join T1 to T2 by a straight segment of length L-2R.",
+        "Let L=length, B=longitudinal_bar_nominal_diameter and R=(D+B)/2. For a fixed piece write P for its reference point P_i. In the hook equations i indexes ends 1 and 2. P is midway between the projections of the outermost bend centerline points onto the extended main straight centerline. With t1=-u and t2=u, the projected points are P+(L/2)ti. The incoming tangencies are Ti=P+(L/2-R)ti. Join T1 to T2 by a straight segment of length L-2R.",
         "Follow each hook from Ti toward its free tip. Set si=+1 for counterclockwise and -1 for clockwise, viewed from +n looking along -n. Let wi=si(n cross ti). The longitudinal bar axis through Ci=Ti+R wi is parallel to n.",
         "With theta_i=pi*end_i.hook_angle/180, use Xi(phi)=Ti+R[sin(phi)ti+(1-cos(phi))wi] for 0<=phi<=theta_i. The outgoing unit tangent is ai=cos(theta_i)ti+sin(theta_i)wi. The straight tail is Xi(theta_i)+s ai for 0<=s<=Li=end_i.hook_tail_length.",
-        "All permitted arcs include phi=pi/2. Their outermost centerline points along ti are Xi(pi/2)=O+(L/2)ti+R wi. Project onto the main line before measuring length, even when the hooks turn to opposite sides. Do not use the chord between those points or the overall solid width.",
+        "All permitted arcs include phi=pi/2. Their outermost centerline points along ti are Xi(pi/2)=P+(L/2)ti+R wi. Project onto the main line before measuring length, even when the hooks turn to opposite sides. Do not use the chord between those points or the overall solid width.",
         "Traverse tail 1 and arc 1 in reverse, then the straight segment, arc 2 and tail 2. Sweep disks of diameter D normal to the continuous centerline with flat terminal sections. No out-of-plane offsets. Ignore ribs.",
         "For unit direction e=u or v, at centerline X with unit tangent t the section limits are e dot X plus or minus (D/2)*sqrt(1-(e dot t)^2). Subtract the global minimum lower limit from the global maximum upper limit over all segments and arcs. Include endpoints and interior extrema."
       ],
       "section_resolution": [
         "With bar_designation, both supplied nominal values must match the authoritative designation entry. Use those values directly without imposing circular area consistency.",
-        "With no designation, derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Store only the supplied value.",
+        "With no designation, derive the missing nominal diameter as sqrt(4 * bar_nominal_area / pi) or the missing nominal area as pi * bar_nominal_diameter^2 / 4. Persist only submitted parameters. resolved_parameters contains the computational section and applicable defaults and must not replace the submission.",
         "Use resolved nominal diameter D for geometry, and resolved nominal area for nominal section properties.",
         "Resolve bar_designation by entry key in libraries/reinforcements/bar_designations.json. D is the nominal diameter for geometry and A the nominal area for material volume. Never replace a tabulated area with a circular approximation."
       ],
@@ -1450,8 +1450,7 @@
         "At specimen validation: For each end verify the actual longitudinal bar diameter B and axis through Ci parallel to n, with axial coverage across all pieces. Exclude these separate bars from cross-tie volume."
       ],
       "draft_review_notes": [
-        "Reconstruct historic tangencies before converting earlier draft dimensions and origins. Check the common diameter and both end details explicitly.",
-        "The instance API requires separate semantic implementation."
+        "Reconstruct historic tangencies before converting earlier draft dimensions and origins. Check the common diameter and both end details explicitly."
       ]
     }
   },

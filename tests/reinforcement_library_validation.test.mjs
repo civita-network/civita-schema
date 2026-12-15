@@ -1,3 +1,4 @@
+import { verifyFigures } from "../scripts/reinforcement_figure_integrity.mjs";
 import { closedInterference } from "../scripts/stirrup_closure.mjs";
 import { readFileSync } from "node:fs";
 import crossTie from "./fixtures/crosstie_set.json" with { type: "json" };
@@ -279,7 +280,7 @@ test("crossties have a dedicated type and independent end details", () => {
     omit(tie, "piece_spacing")]) reject(checkSet(input, type), "schema");
 });
 
-test("crosstie schema permits independent hook choices at both ends", () => {
+test("all ten outputs for 36 independent hook configurations and invalid end inputs", () => {
   const type = library.reinforcements.crosstie_set;
   const tie = crossTie.parameters;
   const choices = [90, 135, 180].flatMap(hook_angle =>
@@ -287,8 +288,8 @@ test("crosstie schema permits independent hook choices at both ends", () => {
 
   for (const first of choices) {
     for (const second of choices) {
-      accept(checkSet({ ...tie, end_1: { ...tie.end_1, ...first },
-        end_2: { ...tie.end_2, ...second } }, type));
+      checkTieOutputs({ ...tie, end_1: { ...tie.end_1, ...first },
+        end_2: { ...tie.end_2, ...second } }, 6, 9*Math.PI);
     }
   }
   for (const end of ["end_1", "end_2"]) {
@@ -456,4 +457,128 @@ test("crosstie nominal axes depend on both turns and flat 180 degree returns may
   accept(run({ end_1, end_2 }));
   reject(run({ end_1, end_2:{...end_2, hook_tail_length:27.01} }), "tail_overlap");
   reject(run({ end_1:{...end_1, hook_tail_length:65}, end_2 }), "hook_interference");
+});
+
+test("all seven source revisions bind both rendered formats to reviewed bytes", () => {
+  assert.equal(verifyFigures(), 7);
+  for (const [suffix, expected] of [
+    ["generated/crosstie_set.pdf", "pdf"], ["generated/crosstie_set.svg", "svg"],
+    ["tikz/crosstie_set.tex", "source"], ["tikz/build_crosstie_paths.py", "source"],
+    ["tikz/civita_geometry_style.tex", "source"], ["fixtures/crosstie_set.json", "source"],
+  ]) {
+    const changed = path => {
+      const file = readFileSync(new URL("../" + path, import.meta.url));
+      return path.endsWith(suffix) ? Buffer.concat([file, Buffer.from(" ")]) : file;
+    };
+    assert.throws(() => verifyFigures(changed), new RegExp("crosstie_set/" + expected + "_sha256"));
+  }
+});
+
+test("computed defaults and nested objects are isolated from the submission", () => {
+  for (const [type,p] of [[entry,bar], [stirrup,rect], [stirrup,u], [tieType,tie]]) {
+    const input = omit(structuredClone(p), "in_plane_angle");
+    const untouched = structuredClone(input);
+    const result = checkSet(input, type);
+    accept(result);
+    const resolved = result.resolved_parameters;
+    assert.ok(resolved.bar_nominal_area > 0);
+    if (type === tieType || p === rect) assert.equal(resolved.in_plane_angle, 0);
+    if (type === tieType) resolved.end_1.hook_tail_length = 500;
+    assert.deepEqual(input, untouched);
+  }
+});
+
+// Independent closed forms for short tails within the bend crowns in u.
+// In v a 135° tip extends L/sqrt(2) beyond its outgoing tangency, with
+// a further r/sqrt(2) from the tip rim. Mirror the heights for opposite sides.
+function checkTieOutputs(p, D, A) {
+  const R = (D + p.longitudinal_bar_nominal_diameter) / 2;
+  const reach = ({hook_angle: angle, hook_tail_length: L}) =>
+    angle === 90 ? R + L : angle === 180 ? 2 * R + D/2 : R + (R + D/2 + L) / Math.SQRT2;
+  const a = reach(p.end_1), b = reach(p.end_2);
+  const height = p.end_1.hook_turn === p.end_2.hook_turn ? a + b : Math.max(a, b) + D/2;
+  const straight = p.length - 2*R;
+  const length = straight + Math.PI * R * (p.end_1.hook_angle + p.end_2.hook_angle)/180
+    + p.end_1.hook_tail_length + p.end_2.hook_tail_length;
+  const total = length * p.piece_count;
+  const expected = {
+    hook_radius:R, straight_length:straight, overall_width:p.length+D, overall_height:height,
+    overall_thickness:D, developed_piece_length:length, total_developed_length:total,
+    set_extent:(p.piece_count-1)*p.piece_spacing+D, reinforcement_nominal_volume:total*A,
+    reinforcement_geometric_volume:total*Math.PI*D*D/4,
+  };
+  const actual = accept(checkSet(p, tieType));
+  assert.deepEqual(Object.keys(actual).sort(), Object.keys(expected).sort());
+  for (const key of Object.keys(expected)) near(actual[key], expected[key]);
+}
+
+test("all ten crosstie outputs with a designated section or only an area", () => {
+  checkTieOutputs({ ...tie, bar_designation:"astm_a615_a615m_2016_4",
+    bar_nominal_diameter:12.7, bar_nominal_area:129 }, 12.7, 129);
+  checkTieOutputs({ ...omit(tie, "bar_nominal_diameter"), bar_nominal_area:16*Math.PI }, 8, 16*Math.PI);
+});
+
+const returnTie = (angle, left, right, scale = 1) => ({
+  ...tie, length:72*scale, bar_nominal_diameter:6*scale, longitudinal_bar_nominal_diameter:12*scale,
+  end_1:{ ...tie.end_1, hook_angle:180, hook_tail_length:left*scale },
+  end_2:{ ...tie.end_2, hook_angle:angle, hook_tail_length:right*scale },
+});
+
+for (const scale of [1, 0.0001]) {
+  const tau = Math.max(1e-8, 6e-6 * scale);
+  test("flat tip, side, rim and nominal cylinder limits with tolerance " + tau, () => {
+    for (const factor of [-1.01, -1, -0.99, 0, 0.99, 1, 1.01]) {
+      const gap = factor * tau;
+      const offset = gap / scale;
+      // The 180° tail starts at (-27,18). The 90° tail starts at (36,9).
+      // At r=3, the side is at x=33 and the horizontal rim at y=15.
+      const cases = [
+        [returnTie(180, 27, 27-offset, scale), "tail_overlap"],
+        [returnTie(90, 60-offset, 17, scale), "tail_overlap"],
+        [returnTie(90, 100, 6-offset, scale), "tail_overlap"],
+        [{ ...returnTie(90, 1, 1, scale), length:30*scale+gap }, "longitudinal_overlap"],
+      ];
+      for (const [p, code] of cases) {
+        const result = checkSet(p, tieType);
+        if (factor < -1) reject(result, code);
+        else accept(result);
+      }
+    }
+  });
+}
+
+test("a return tangent to the opposite bar clears a short tail and can govern width", () => {
+  const p = returnTie(90, 100, 2);
+  // Rim y=15 just touches the other longitudinal disk at y=9+6.
+  // The leftmost crown is x=-39. The rightmost tip is x=-27+100.
+  near(accept(checkSet(p, tieType)).overall_width, 112);
+  p.end_2.hook_turn = "clockwise";
+  near(accept(checkSet(p, tieType)).overall_width, 112);
+});
+
+test("strict pitch and positive straight length admit the next representable values", () => {
+  function nextUp(x) {
+    const value = new Float64Array([x]);
+    new BigUint64Array(value.buffer)[0]++;
+    return value[0];
+  }
+  const p = returnTie(180, 10, 10);
+  p.end_2.hook_turn = "clockwise";
+  reject(checkSet({ ...p, piece_spacing:6 }, tieType), "piece_spacing");
+  reject(checkSet({ ...p, length:18 }, tieType), "straight_length");
+  const values = accept(checkSet({ ...p, length:nextUp(18), piece_spacing:nextUp(6) }, tieType));
+  assert.ok(values.straight_length > 0);
+});
+
+test("diagnostics identify extreme inputs and both ends of a collision", () => {
+  for (const key of ["end_1", "end_2"]) {
+    const p = {...tie, [key]:{...tie[key], hook_tail_length:1e300}};
+    const result = checkSet(p, tieType);
+    reject(result, "resolution");
+    assert.equal(result.errors[0].path, "/" + key + "/hook_tail_length");
+    assert.ok(result.errors[0].message.includes(key + ".hook_tail_length"));
+  }
+  const result = checkSet(returnTie(180, 28, 27), tieType);
+  reject(result, "tail_overlap");
+  assert.match(result.errors.find(e => e.code === "tail_overlap").message, /end_1.*end_2/);
 });

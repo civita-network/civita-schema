@@ -254,7 +254,8 @@ function validateComponent(name, parameters, { barDesignations } = {}) {
     if (!Number.isFinite(value)) errors.push(issue("nonfinite_derived", "/" + key, "Derived value is not finite"));
   }
   if (errors.length) return { valid: false, errors };
-  const resolved = { ...parameters, bar_nominal_diameter: diameter, bar_nominal_area: area };
+  // Isolate computational defaults and nested end/interval data from the submitted record.
+  const resolved = { ...structuredClone(parameters), bar_nominal_diameter: diameter, bar_nominal_area: area };
   if (layer) resolved.unbonded_segments ??= [];
   else if (parameters.profile !== "open_u") resolved.in_plane_angle ??= 0;
   const idealized = layer && parameters.rebar_bent && parameters.bend_radius === undefined;

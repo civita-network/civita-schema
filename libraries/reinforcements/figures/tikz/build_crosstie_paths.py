@@ -175,7 +175,7 @@ def axes(projection, names):
             )
     return lines + [
         (
-            r"\CivitaOrigin{origin}{east}"
+            r"\CivitaOrigin[yshift=-2pt]{origin}{north}"
             if names == "xyz"
             else r"\CivitaOrigin{origin}{north east}"
         )
@@ -195,7 +195,11 @@ def panel(title, row, column, lines):
 def dim(a, b, level, name, vertical=False, placement="left=1pt,rotate=90,anchor=south"):
     t = [named("dim-a", a), named("dim-b", b)]
     param = rf"{{\CivitaParameter{{{name}}}}}"
-    if vertical:
+    if name == "piece_spacing":
+        # Place the wide pitch label above its short dimension line.
+        t += [rf"\draw[civita/dimension extension] {coord(pt)} -- {coord((pt[0],level))};" for pt in (a,b)]
+        t.append(rf"\draw[civita/dimension] {coord((a[0],level))} -- {coord((b[0],level))} node[civita/label,midway,above=1pt] " + param + ";")
+    elif vertical:
         t.append(
             rf"\CivitaVerticalDimension{{dim-a}}{{dim-b}}{{{level}}}{{{placement}}}"
             + param
@@ -205,7 +209,7 @@ def dim(a, b, level, name, vertical=False, placement="left=1pt,rotate=90,anchor=
     return t
 
 
-def panel_3d(samples, reference):
+def panel_3d(samples):
     def project(x, y, z):
         return (116 - 0.48 * x + 0.46 * y, 62 - 0.135 * (x + y) + 0.58 * z)
 
@@ -234,9 +238,7 @@ def panel_3d(samples, reference):
                 lines.append(
                     path(end_disk(endpoint, station, project), "civita/tip", True)
                 )
-        lines.append(
-            rf"\fill[CivitaBar] {coord(project(station,*reference))} circle[radius=.85pt];"
-        )
+    # Indicate P1 on the orthographic projections where it is visible.
     return panel(
         "(a) 3D View",
         1,
@@ -298,6 +300,7 @@ def panel_side(samples, reference, which):
         )
     p = points(STATIONS[0], reference[which])
     lines.append(rf"\fill[CivitaBar] {coord(p)} circle[radius=1.3pt];")
+    lines.append(rf"\node[civita/label,anchor=west,xshift=3pt] at {coord(p)} {{$P_1$}};")
     lines += dim(
         points(0, 0),
         p,
@@ -310,7 +313,7 @@ def panel_side(samples, reference, which):
         lines += dim(points(0, 0), p, 29, "start_x")
         top = max(point[which] + R * abs(left(t)[which]) for point, t in samples)
         lines += dim(
-            points(STATIONS[0], top), points(STATIONS[1], top), 145, "piece_spacing"
+            points(STATIONS[0], top), points(STATIONS[1], top), 138, "piece_spacing"
         )
         lines.append(
             label((122, 15), "spacing_direction = x", extra=",text=CivitaAxes")
@@ -420,11 +423,21 @@ def panel_end(samples, reference, vertices, marks):
         lines.append(path([d1, d2], "tail"))
         place = add(mul(add(d1, d2), 0.5), mul(normal, 5))
         lines.append(rf"\node[detail] at {coord(place)} {{$L_{i+1}$}};")
+    # The left bend spans the lower-left quadrant. Its radial arrow
+    # terminates on the hook centerline. The diameter spans the right disk.
+    c1, c2 = (points(*m[3]) for m in marks)
+    radius_tip = add(c1, mul(unit((-1, -1)), S * RB))
+    diameter = (B * S / 2, 0)
     lines += [
         r"\node[detail,font=\sffamily\fontsize{6.5}{7}\selectfont] at (113.5,145) {$B=$ \CivitaParameter{longitudinal_bar_nominal_diameter} \qquad $R=(D+B)/2$};",
-        r"\node[civita/label] at (113.5,108) {$B$};",
-        rf"\draw[civita/extension] (113.5,103) -- {coord(points(*marks[0][3]))};",
-        rf"\draw[civita/extension] (113.5,103) -- {coord(points(*marks[1][3]))};",
+        r"\node[detail,text=CivitaAxes] at (168,162) {viewed from $+n=+x$};",
+        r"\draw[civita/axis] (33,111) -- (48,111) node[right,detail,text=CivitaAxes] {$u$};",
+        r"\draw[civita/axis] (33,111) -- (33,126) node[above,detail,text=CivitaAxes] {$v$};",
+        rf"\draw[draw=CivitaDimension,line width=.45pt,-{{Latex[length=2.6pt,width=2pt]}}] {coord(c1)} -- {coord(radius_tip)};",
+        rf"\draw[civita/extension] {coord(c1)} -- ++(8,8) node[above,detail] {{$R$}};",
+        rf"\draw[tail] {coord(sub(c2, diameter))} -- {coord(add(c2, diameter))};",
+        rf"\draw[civita/extension] {coord(c2)} -- ++(-10,6) node[left,detail] {{$B$}};",
+        rf"\node[detail,anchor=north,yshift=-3pt] at {coord(points(*reference))} {{$P_1$}};",
         r"\node[detail] at (41,84) {\CivitaParameter{end_1}};",
         r"\node[detail,text=CivitaAxes] at (41,74) {$90^\circ$};",
         r"\node[detail,text=CivitaAxes] at (41,65) {clockwise};",
@@ -472,7 +485,7 @@ def generate():
         "\n".join(
             [
                 preamble,
-                panel_3d(samples, reference),
+                panel_3d(samples),
                 panel_side(samples, reference, 0),
                 panel_side(samples, reference, 1),
                 panel_end(samples, reference, vertices, marks),

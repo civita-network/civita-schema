@@ -29,6 +29,20 @@ python3 -B build_crosstie_paths.py
 
 Compile the affected main files with `pdflatex -halt-on-error -no-shell-escape`, convert each PDF with `pdftocairo -svg` and place both files in `figures/generated/`. Inspect the four panels for visibility, label placement and consistency with the fixture.
 
+### Published figure integrity
+
+The [integrity manifest](figures/integrity.json) binds each reviewed PDF and SVG to a content revision of its drawing inputs. The source SHA-256 covers the sorted repository paths and individual SHA-256 digests of the main TikZ file, declared supporting sources, shared style and JSON fixture. Text inputs use LF line endings. The published files are checked byte for byte. Resolve all three hashes at the same library commit.
+
+Run `npm run validate:reinforcement` to check the manifest and catalog. The separate regeneration check rebuilds the generated sources. Neither operation overwrites a drawing or approves a visual change. After rebuilding and visually reviewing both formats, update only the affected records from the repository root, for example with
+
+```sh
+node scripts/reinforcement_figure_integrity.mjs --record crosstie_set
+npm run validate:reinforcement
+npm run check:reinforcement-figures
+```
+
+Supply the main file names without extensions. A shared input change requires reviewing each affected figure. Keep sources, rendered files and the reviewed manifest together in the same revision. A digest detects subsequent changes but cannot establish that the reviewed drawing was correct.
+
 ## JSON specifications
 
 - [Reinforcement Library](reinforcement_library.json) defines `longitudinal_bar_layer`, `stirrup_set`, and `crosstie_set`.
@@ -48,6 +62,20 @@ The [synthetic example](../../tests/fixtures/crosstie_set.json) corresponds to t
 
 Both hooks use the same centerline radius R = (D + B)/2, where D is the crosstie diameter and B is `longitudinal_bar_nominal_diameter` for both engaged bars. In the example, `length` is 72 mm and `straight_length` is 54 mm. Each end specifies a 90°, 135° or 180° angle, turn viewed from the positive spacing axis while tracing toward the tip, and positive straight tail length. The two longitudinal bars belong to the layout and contribute no volume to this component.
 
+The host origin is $O$. The first piece reference point $P_1$ has coordinates `start_x`, `start_y`, `start_z`. For a repeated set, $P_i=P_1+(i-1)p\mathbf n$ with one-based indexing. Panel (d) looks from $+\mathbf n=+x$ along $-x$. The example has $\mathbf u=+y$ and $\mathbf v=+z$.
+
+### Why two crosstie clearance checks follow from the construction
+
+Let $r=D/2$, $b=B/2$, $R=r+b$. At one end let $T$ be the incoming tangency, $t$ the outward unit tangent and $w$ the unit direction from $T$ toward its bend center $C=T+Rw$. For a permitted angle $\theta$ the outward radial unit vector at the outgoing tangency is $m=\sin(\theta)t-\cos(\theta)w$. Every point $X$ of the finite straight tail satisfies
+
+$$
+m\cdot(X-C)\ge R-r=b
+$$
+
+because the tail runs perpendicular to $m$. The other bend center $C'$ is displaced from $C$ by $-s t$ for same-side hooks or $-s t-2Rw$ for opposite-side hooks, with $s=L-2R>0$. Hence $m\cdot(C'-C)\le0$ since $\sin(\theta)\ge0$ and $\cos(\theta)\le0$. The entire opposite longitudinal disk lies at or below $b$ in this projection. Tangency is possible.
+
+For the main straight, write a point as $X=T-a t+q w$ in the midplane, where $0\le a\le s$ and $|q|\le r$. Then $m\cdot(X-C)=-a\sin(\theta)+(R-q)\cos(\theta)\le0$. The midplane contains the widest sections of these planar sweeps. This proves clearance from the main straight and nonpenetration of the opposite cylinder for all permitted turns and tail lengths. Opposing bends and tails still require explicit checks. Revisit these bounds if angles, section geometry or the common radius convention change.
+
 ### Earlier draft inputs
 
 Check the reference convention before migrating any record. The draft ID and version alone cannot distinguish the conventions.
@@ -58,7 +86,9 @@ Check the reference convention before migrating any record. The draft ID and ver
 
 ### Updating the drawing
 
-The Python generator illustrates the fixed 90° and 135° example. It uses Python 3.10+ and the standard library. From `figures/tikz/`, run `python3 build_crosstie_paths.py --check` to compare the illustrated inputs with the fixture and the generated TikZ with the tracked source without writing files. After an intentional change, regenerate the TikZ, PDF and SVG as described above, rerun the check and inspect all four views. Check the centerline projections, hook arrows, tail tangencies and labels against the updated fixture. The source check does not render the PDF or SVG.
+The generator illustrates three pieces along +x with length along +y, zero rotation, a clockwise 90° first hook and a counterclockwise 135° second hook. It reads an explicit diameter, pitch and angle from the reference example. The illustrative host is fixed at 146 × 104 × 110 mm. The dimension lines, local frame, view limits and annotation offsets assume this example. Other valid component records, including single pieces and area-only inputs, may require a different drawing setup. Inspect text clearance and bounds after changing any dimensions, even when generation succeeds.
+
+The generator uses Python 3.10+ and the standard library. From `figures/tikz/`, run `python3 -B build_crosstie_paths.py --check` to compare the illustrated inputs with the fixture and the generated TikZ with the tracked source without writing files. After an intentional change, regenerate the TikZ, PDF and SVG as described above, rerun the check and inspect all four views. Check the centerline projections, hook arrows, tail tangencies and labels against the updated fixture. The source check does not render the PDF or SVG.
 
 ## Validation
 
@@ -78,6 +108,8 @@ Call `validateReinforcementInstance(library, typeId, version, parameters, option
 - Stirrup and crosstie checks use four and two nominal longitudinal cylinders respectively. Tangency follows from concentric radii and tangent straight runs. Planar checks use finite rectangles and circular sectors. Closed stirrups use a numerical surface search with extended sweeps clipped at four tangent bisectors. A resolution error fails validation.
 - For signed clearance `g` in mm, contact includes both boundaries of `±max(1e-8, 1e-6 D)`. Contact within one piece is permitted. Repeated pieces require pitch strictly greater than 2D for closed stirrups and D otherwise, including longitudinal layers.
 - Both volumes use total developed length. Multiply by nominal area for `reinforcement_nominal_volume` and by πD²/4 for `reinforcement_geometric_volume`. Exclude nominal reference cylinders.
+
+Persist only the submitted component parameters. The API returns an independent `resolved_parameters` object for computation, including applicable defaults and the complete nominal section. Keep this object and derived values separate from the original submission.
 
 A component pass covers intrinsic checks only. Specimen assembly must check material and geometry links, containment including voids, cover, actual engaged bars and interactions with other components.
 
