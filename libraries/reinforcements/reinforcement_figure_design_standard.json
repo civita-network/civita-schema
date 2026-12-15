@@ -178,7 +178,7 @@
     "bends": "Dimension bar_length between the reference ends, bend_length from the longitudinal centerline to the bent tip, and bend_radius to the centerline arc. Show the sign of bend_direction.",
     "bond": "When shown, locate the unbonded interval from the reference start along bar_direction. Draw the interval on the straight longitudinal portion.",
     "cover": "When illustrated in a layout, measure clear cover between reinforcement and concrete surfaces.",
-    "stirrups_and_crossties": "Locate the first nominal reference point. Dimension piece_spacing along the spacing axis. Measure the closed profile between opposite side centerlines and open_u leg_length from the base centerline to the hook crown centerline along opening_direction. For a crosstie, dimension length between the projected outermost bend centerline points along the rotated length_direction. Mark their projected midpoint on the straight centerline. Identify the common longitudinal diameter B and crosstie diameter D, show R=(D+B)/2, and distinguish the two end angles, turn senses and tail dimensions. Measure the straight tail from outgoing tangency to the free tip. In the closed end view, x denotes offset from the nominal plane and d denotes bar_nominal_diameter."
+    "stirrups_and_crossties": "Reserve O for the host origin. Use P_i for the reference point of piece i, starting at P_1. Dimension piece_spacing along the spacing axis. Measure the closed profile between opposite side centerlines and open_u leg_length from the base centerline to the hook crown centerline along opening_direction. For a crosstie, dimension length between the projected outermost bend centerline points along the rotated length_direction. Mark their projected midpoint on the straight centerline. Label P_1, show u and v and specify the view from +n. Dimension B across one longitudinal bar and R from its center to the hook centerline. Identify the crosstie diameter D, show R=(D+B)/2, and distinguish the two end angles, turn senses and tail dimensions. Measure the straight tail from outgoing tangency to the free tip. In the closed end view, x denotes offset from the nominal plane and d denotes bar_nominal_diameter."
   },
   "graphical_style": {
     "shared_style": "Reuse CIVITA geometry figure typography, axis arrows, and dimensioning conventions.",
@@ -204,7 +204,7 @@
     }
   },
   "validation_rules": {
-    "structural": "Check all referenced source and output files, including supporting sources and the shared style.",
+    "structural": "Check all referenced source and output files, including supporting sources and the shared style. Verify the SHA-256 association between source revisions and published PDF and SVG files.",
     "visual": "Check every panel against the declared configuration, axes, reference points and parameter meanings. Check labels, extension lines, readability, and PDF/SVG agreement."
   },
   "validation_evidence": {

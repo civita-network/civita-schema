@@ -21,16 +21,25 @@ function tail(start, t, length, r) {
   return { center, support, corners, distance, axes: [t, normal] };
 }
 
+// Subtraction of projected lengths can round exact -tol contact down.
+// Bound coordinate roundoff only in contact tests, never in the strict
+// length or pitch inequalities.
+function penetrates(distance, required, tol, scale) {
+  return distance < required - tol - 4 * Number.EPSILON * scale;
+}
+
 function overlap(a, b, tol) {
   const delta = difference(a.center, b.center);
-  return [...a.axes, ...b.axes].every(
-    (axis) => abs(dot(delta, axis)) < a.support(axis) + b.support(axis) - tol,
-  );
+  return [...a.axes, ...b.axes].every(axis => {
+    const required = a.support(axis) + b.support(axis);
+    const scale = required + abs(dot(a.center, axis)) + abs(dot(b.center, axis));
+    return penetrates(abs(dot(delta, axis)), required, tol, scale);
+  });
 }
 
 // A hook and its nominal cylinder fill the angular sector from the axis to
 // the outer radius. Clip a return rectangle to that wedge before measuring
-// radial distance. The bar itself is checked separately, over all angles.
+// radial distance. Disk clearance follows from the crosstie tangent bound or the stirrup disk tests.
 function entersBend(rect, center, start, end, outer, tol) {
   let poly = rect.corners.map((p) => difference(p, center));
   [poly[2], poly[3]] = [poly[3], poly[2]];
@@ -69,28 +78,28 @@ function tieGeometry(p, R, r, B, tol, error) {
     return { center, line, side, up, direction, run: R * end.hook_angle * (PI / 180) + end.hook_tail_length };
   });
   const [a, b] = hooks;
-  if (hypot(...difference(a.center, b.center)) < B - tol)
-    error("longitudinal_overlap", "length", "Nominal longitudinal cylinders intersect");
+  if (penetrates(hypot(...difference(a.center, b.center)), B, tol, p.length))
+    error("longitudinal_overlap", "length", "The axes implied by length and both hook turns are closer than longitudinal_bar_nominal_diameter");
   // The two arcs lie beyond opposite central tangencies. A returning tail
   // can reach the other hook, or the other tail, even for disjoint cylinders.
-  if (overlap(a.line, b.line, tol)) error("tail_overlap", "end_2", "Hook tails intersect");
-  const main = tail([-straight / 2, 0], [1, 0], straight, r);
+  // Every outgoing ray stays beyond the supporting tangent of its bend.
+  // Both the main straight and the other nominal disk are in the inward
+  // half-plane of that tangent shifted inward by r (see library README).
+  // The opposite hook extends outside its disk and must still be checked.
+  if (overlap(a.line, b.line, tol))
+    error("tail_overlap", "end_2", "The tails of end_1 and end_2 overlap. Check both hook_tail_length values, turns, angles and length.");
   for (const [i, hook] of hooks.entries()) {
     const other = hooks[1 - i];
-    if (hook.line.distance(other.center) < B / 2 - tol)
-      error("longitudinal_interference", "end_" + (i + 1), "Tail enters the opposite longitudinal cylinder");
-    if (
-      overlap(hook.line, main, tol) ||
-      entersBend(
-        hook.line,
-        other.center,
-        [other.side, 0],
-        other.direction.map((x) => -x),
-        R + r,
-        tol,
-      )
-    )
-      error("hook_interference", "end_" + (i + 1), "Tail intersects another part of the crosstie");
+    if (entersBend(
+      hook.line,
+      other.center,
+      [other.side, 0],
+      other.direction.map((x) => -x),
+      R + r,
+      tol,
+    ))
+      error("hook_interference", "end_" + (i + 1),
+        `The tail of end_${i+1} intersects the bend of end_${2-i}. Check length and both hook geometries.`);
   }
   // The crown extrema are at 90°. The remaining extrema occur on the
   // incoming sections or on the outgoing tangency and tip rims.
@@ -190,19 +199,22 @@ export function transverseGeometry(p, D, errors) {
   }
   if (!(R > r && Number.isFinite(R)))
     return error("section_range", "longitudinal_bar_nominal_diameter", "Unresolvable radius");
-  const scale = max(
-    D,
-    B,
-    p.width ?? p.base_width ?? p.length,
-    p.height ?? p.leg_length ?? 0,
-    p.hook_tail_length ?? max(p.end_1?.hook_tail_length, p.end_2?.hook_tail_length),
-  );
+  const dimensions = [
+    [p.bar_nominal_diameter === undefined ? "bar_nominal_area" : "bar_nominal_diameter", D],
+    ["longitudinal_bar_nominal_diameter", B],
+    ["width", p.width], ["height", p.height], ["base_width", p.base_width],
+    ["leg_length", p.leg_length], ["length", p.length], ["hook_tail_length", p.hook_tail_length],
+    ["end_1/hook_tail_length", p.end_1?.hook_tail_length],
+    ["end_2/hook_tail_length", p.end_2?.hook_tail_length],
+  ];
+  const [field, scale] = dimensions.reduce((a, b) => b[1] > a[1] ? b : a);
   if (scale * Number.EPSILON > tol / 16)
-    return error("resolution", "bar_nominal_diameter", "Insufficient precision for contact classification");
+    return error("resolution", field,
+      `${field.replace("/", ".")} is too large relative to the contact tolerance for the resolved bar diameter.`);
   // Identical planar pieces occupy D. Closed pieces span ±D/2 plus the
   // section radius. The strict envelope test separates every pair at once.
   if (p.piece_count > 1 && p.piece_spacing <= thickness)
-    return error("piece_spacing", "piece_spacing", "Spacing must strictly exceed piece thickness");
+    return error("piece_spacing", "piece_spacing", "piece_spacing must strictly exceed the overall_thickness of one piece");
   const result = (p.profile ? stirrupGeometry : tieGeometry)(p, R, r, B, tol, error);
   if (!result || errors.length) return;
   return {

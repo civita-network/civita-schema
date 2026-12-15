@@ -1,0 +1,37 @@
+{
+  "crosstie_set": {
+    "source_sha256": "20c848ff9b7007b4b4f24567dba22ea33efaa3b63d0f87a61ac72cb5ca7ebcc4",
+    "pdf_sha256": "48e0bb4b1c548d5566fae5a9dd96a4bf1e0f84f4134ad81236640ef0cc4baf22",
+    "svg_sha256": "bb57567883f5558ab60da9f239a13b60d7dee7bfbe4acf670eda505778754f7a"
+  },
+  "longitudinal_bar_layer_bent_layer": {
+    "source_sha256": "f8c97e4ceaeaff092470c0a8315c93cf734863e43bd71ff63f06b15487923841",
+    "pdf_sha256": "508d6dccac805b0458b016c5f6837586b19592973d8ef57b1d9d6eb12a23ff18",
+    "svg_sha256": "0aeca5ba3fbbd917422889ccbf96bf98c2f3553487bf68464647d5b529c452c6"
+  },
+  "longitudinal_bar_layer_single_bend_layer": {
+    "source_sha256": "0d2425bc3736126227efd1e10ec068acc0a74bb9f5818385223f52d30515a071",
+    "pdf_sha256": "6c7ff9bcd1ac705f5816010e07db7a4a198ba793277652acfddca9c6c1ef5414",
+    "svg_sha256": "e627c0afcad088c78d18ac0b283df9c16e74f0381dd87a6707a06385e8ba9d94"
+  },
+  "longitudinal_bar_layer_single_straight": {
+    "source_sha256": "7ff3cc4c866c8474a9e7d9621f258ff43af0755a1e0fb420e020a69eb81ce17f",
+    "pdf_sha256": "b3810203c757f16199c7a01e951b553ea199a619fec70f2ca8be6017fb892e92",
+    "svg_sha256": "61071f68b06cfde5529ad4ad707878df91d23f7a4248a2da9f7296993a25639b"
+  },
+  "longitudinal_bar_layer_straight_layer": {
+    "source_sha256": "b32df37f76d7589926b2a6bcc727dfccea4a793335875b1eb5dcea2402f9598d",
+    "pdf_sha256": "ce717669358b803eedb34c2f7267c38d6ed32c94d2b331efd4ca842736690bb9",
+    "svg_sha256": "5e13e9d6e665b81a27be460dd8d25ae5413703e5df5905c74dbd9b0391768e94"
+  },
+  "stirrup_set_closed_rectangular": {
+    "source_sha256": "47fbd0ad2cc5245b6981da5e3622b244cb5d196c7488df555b85804a31238c82",
+    "pdf_sha256": "64dccf9fedefe6e6bf2425f7da48154cff701d2c1285a770393a2c692d4bee42",
+    "svg_sha256": "5b2d40fff1dec4bff530bb2761f52924c2649e480e316a3b9b0339076055bbf3"
+  },
+  "stirrup_set_open_u": {
+    "source_sha256": "89403721aaf1bec18180919ea1069014462e83f0d7e16e1fdd761ea5a856e5f5",
+    "pdf_sha256": "857413b6fd27968728b73c4d158c84188e452a7d32662175f51089d882201bc4",
+    "svg_sha256": "e4a6f12ca97a8bf61e8c1bdd37c568d053f9b76948844f9a4f7d2a1a837495e1"
+  }
+}
