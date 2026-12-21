@@ -1,0 +1,109 @@
+% GLOB-GEO0008 v1.0.0. O is centered under the web
+% at x=0. Extrusion +x, width +y, depth +z. Synthetic dimensions in mm.
+% SOURCE_DATE_EPOCH=0 pdflatex -halt-on-error -no-shell-escape i_section_prism.tex
+% pdftocairo -svg i_section_prism.pdf i_section_prism.svg
+\documentclass[border=1pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{tikz}
+\input{civita_geometry_style.tex}
+\pdfinfoomitdate=1
+\def\Len{132} % length
+\def\Dep{72} % depth
+\def\Web{14} % web_thickness
+\def\Top{48} % top_flange_width
+\def\Bot{64} % bottom_flange_width
+\def\TT{10} % top_flange_thickness at edge
+\def\BT{13} % bottom_flange_thickness at edge
+\def\TH{11} % top_transition_height
+\def\BH{14} % bottom_transition_height
+\foreach \val in {\Len,\Dep,\Web,\Top,\Bot,\TT,\BT}{
+  \ifdim\val pt>0pt\else\PackageError{section}{Nonpositive dimension}{}\fi}
+\foreach \val in {\TH,\BH}{
+  \ifdim\val pt<0pt\PackageError{section}{Negative transition}{}\fi}
+\foreach \val in {\Top,\Bot}{
+  \ifdim\val pt>\Web pt\else\PackageError{section}{Insufficient flange width}{}\fi}
+\pgfmathsetmacro{\Low}{\BT+\BH}
+\pgfmathsetmacro{\High}{\Dep-\TT-\TH}
+\ifdim\High pt>\Low pt\else\PackageError{section}{No clear web}{}\fi
+\def\Ortho{.91}
+\pgfmathsetmacro{\IsoH}{.72/sqrt(2)}
+\pgfmathsetmacro{\IsoD}{.72/sqrt(6)}
+\newcommand{\Points}{
+  \coordinate (O) at (0,0,0);
+  \foreach \endname/\xx in {a/0,b/\Len}{
+    \foreach \i/\yy/\zz in {
+      1/-\Bot/0,2/\Bot/0,3/\Bot/\BT,4/\Web/\Low,5/\Web/\High,
+      6/\Top/{\Dep-\TT},7/\Top/\Dep,8/-\Top/\Dep,9/-\Top/{\Dep-\TT},
+      10/-\Web/\High,11/-\Web/\Low,12/-\Bot/\BT}{
+      \coordinate (\endname\i) at (\xx,{\yy/2},\zz);
+    }
+  }
+}
+\newcommand{\Outline}[1]{(#11)--(#12)--(#13)--(#14)--(#15)--(#16)--
+  (#17)--(#18)--(#19)--(#110)--(#111)--(#112)--cycle}
+\begin{document}
+\begin{tikzpicture}[civita/figure]
+\CivitaCanvas
+% From +x,+y,+z. Paint the lower flange first, then web and upper flange.
+\begin{CivitaPanel}{1}{1}{(a) 3D View}
+\begin{scope}[shift={(122,60)},x={(-\IsoH pt,-\IsoD pt)},y={(\IsoH pt,-\IsoD pt)},z={(0pt,2*\IsoD pt)}]
+  \Points
+  \foreach \i/\j/\shade in {12/11/front,2/3/side,3/4/front,4/5/side,6/7/side,7/8/front}{
+    \draw[civita/\shade,civita/edge] (a\i)--(b\i)--(b\j)--(a\j)--cycle;
+  }
+  \draw[civita/end,civita/edge] \Outline{b};
+  \CivitaAxis{O}{42,0,0}{east}{x}
+  \CivitaAxis{O}{0,58,0}{west}{y}
+  \CivitaAxis{O}{0,0,83}{south}{z}
+  \CivitaOrigin{O}{north}
+\end{scope}
+\end{CivitaPanel}
+% Down -z. Lower flange projects beyond the upper flange. Web is hidden.
+\begin{CivitaPanel}{1}{2}{(b) x-y View}
+\begin{scope}[shift={(26,63)},x={(\Ortho pt,0pt)},y={(0pt,\Ortho pt)},z={(0pt,0pt)}]
+  \Points
+  \draw[civita/edge] (a1)--(b1)--(b2)--(a2)--cycle;
+  \foreach \i in {7,8} \draw[civita/edge] (a\i)--(b\i);
+  \foreach \i in {4,11} \draw[civita/hidden] (a\i)--(b\i);
+  \CivitaAxis{O}{34,0,0}{west}{x}
+  \CivitaAxis{O}{0,44,0}{south}{y}
+  \CivitaOrigin{O}{east}
+\end{scope}
+\CivitaHorizontalDimension{a1}{b1}{21}{\CivitaParameter{length}}
+\draw[civita/dimension] (79,0 |- a11)--(79,0 |- a4)
+ node[midway,right=2pt,civita/label]{\CivitaParameter{web_thickness}};
+\end{CivitaPanel}
+% Along +y. Four longitudinal creases delimit the two transitions.
+\begin{CivitaPanel}{2}{1}{(c) x-z View}
+\begin{scope}[shift={(26,27)},x={(\Ortho pt,0pt)},y={(0pt,0pt)},z={(0pt,\Ortho pt)}]
+  \Points
+  \draw[civita/edge] (a2)--(b2)--(b7)--(a7)--cycle;
+  \foreach \i in {3,4,5,6} \draw[civita/edge] (a\i)--(b\i);
+  \CivitaAxis{O}{42,0,0}{north}{x}
+  \CivitaAxis{O}{0,0,87}{west}{z}
+  \CivitaOrigin{O}{north}
+\end{scope}
+\CivitaVerticalDimension{a6}{a7}{20}{rotate=90,above=1pt,xshift=-26pt}{\CivitaParameter{top_flange_thickness}}
+\CivitaVerticalDimension{b2}{b3}{153}{rotate=90,below=9pt,xshift=26pt}{\CivitaParameter{bottom_flange_thickness}}
+\CivitaVerticalDimension{b2}{b7}{160}{rotate=90,above=1pt}{\CivitaParameter{depth}}
+\end{CivitaPanel}
+% Along -x. End profile is unobstructed. Measure each slope vertically.
+\begin{CivitaPanel}{2}{2}{(d) y-z View}
+\begin{scope}[shift={(90,30)},x={(0pt,0pt)},y={(\Ortho pt,0pt)},z={(0pt,\Ortho pt)}]
+  \Points
+  \draw[civita/edge] \Outline{a};
+  \CivitaAxis{O}{0,45,0}{west}{y}
+  \CivitaAxis{O}{0,0,60}{west}{z}
+  \CivitaOrigin{O}{north}
+\end{scope}
+\CivitaHorizontalDimension{a1}{a2}{19}{\CivitaParameter{bottom_flange_width}}
+\coordinate (level) at (0,105);
+\foreach \i in {7,8} \draw[civita/dimension extension] (a\i)--(a\i |- level);
+\draw[civita/dimension] (a8 |- level)--(a7 |- level)
+ node[midway,above=1pt,civita/label]{\CivitaParameter{top_flange_width}};
+\CivitaVerticalDimension{a10}{a9}{42}{rotate=90,above=1pt,xshift=-20pt}{\CivitaParameter{top_transition_height}}
+\CivitaVerticalDimension{a3}{a4}{139}{rotate=90,below=1pt,xshift=14pt}{\CivitaParameter{bottom_transition_height}}
+\end{CivitaPanel}
+\end{tikzpicture}
+\end{document}

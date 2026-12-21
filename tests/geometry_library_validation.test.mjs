@@ -35,6 +35,17 @@ const semanticCodes = (library) => validateLibrarySemantics(library).errors.map(
 
 // Scientifically admissible reference instances, one per geometry type.
 const REFERENCE_INSTANCES = {
+  i_section_prism: {
+    length: 132,
+    depth: 72,
+    web_thickness: 14,
+    top_flange_width: 48,
+    top_flange_thickness: 10,
+    bottom_flange_width: 64,
+    bottom_flange_thickness: 13,
+    top_transition_height: 11,
+    bottom_transition_height: 14
+  },
   prism: { length: 400, thickness: 100, depth: 100 },
   cube: { length: 150 },
   cylinder: { length: 200, diameter: 100 },
@@ -618,6 +629,66 @@ describe("command-line interface", () => {
       assert.ok(cli.stdout.includes(`${dependency}: MODULE_NOT_FOUND`), cli.stdout);
       assert.match(cli.stdout, /\[PASSED\] semantic/);
       assert.match(cli.stdout, /\[PASSED\] figures/);
+    });
+  }
+});
+
+describe("I-section prism (synthetic dimensions in mm)", () => {
+  const name = "i_section_prism";
+  const sample = REFERENCE_INSTANCES[name];
+  const profile = geometry(name).reference_system.profile_convention;
+
+  test("resolves the exact type and rejects invalid dimensions and computed inputs", () => {
+    assert.ok(validateGeometryInstance(LIBRARY, "GLOB-GEO0008", "1.0.0", sample).valid);
+    assert.ok(!validateGeometryInstance(LIBRARY, "GLOB-GEO0001", "1.0.0", sample).valid);
+    const reject = (changes, code) => assert.ok(codes(check(name, withParams(name, changes))).includes(code));
+    for (const key of Object.keys(sample)) {
+      reject({ [key]: -1 }, "bound_violation");
+      if (!key.endsWith("transition_height")) reject({ [key]: 0 }, "bound_violation");
+    }
+    reject({ area: 1 }, "unknown_parameter");
+    for (const key of ["top_flange_width", "bottom_flange_width"]) {
+      for (const width of [14, 13]) reject({ [key]: width }, "constraint_violation");
+    }
+    for (const depth of [48, 47]) reject({ depth }, "constraint_violation");
+  });
+
+  // Signed double area. Include collinear contacts in the nonadjacent edge check.
+  const turn = ([x,y], [u,v], [a,b]) => (u-x)*(b-y) - (v-y)*(a-x);
+  function intersects(a, b, c, d) {
+    return [0, 1].every(i => Math.max(a[i], b[i]) >= Math.min(c[i], d[i])
+      && Math.max(c[i], d[i]) >= Math.min(a[i], b[i]))
+      && turn(a,b,c)*turn(a,b,d) <= 0 && turn(c,d,a)*turn(c,d,b) <= 0;
+  }
+
+  for (const [ht, hb, top, bottom] of [[11,14,48,64], [0,0,48,64], [0,14,64,48], [11,0,48,48]]) {
+    test(`profile with transition heights ${ht}, ${hb}`, () => {
+      const p = withParams(name, { top_transition_height: ht, bottom_transition_height: hb,
+        top_flange_width: top, bottom_flange_width: bottom });
+      assert.ok(check(name, p).valid);
+      assert.equal(profile.plane, "y-z");
+      assert.deepEqual(profile.extrusion, { axis: "x", direction: "positive", from: 0, distance: "length" });
+      const value = x => typeof x === "number" ? x : evaluateExpression(parseExpression(x), p);
+      assert.equal(value(profile.extrusion.distance), 132);
+      const points = profile.vertices_yz.map(pair => pair.map(value));
+      const right = [[bottom/2,0], [bottom/2,13], [7,13+hb], [7,62-ht], [top/2,62], [top/2,72]];
+      const left = right.map(([y,z]) => [-y,z]).reverse();
+      assert.deepEqual(points, [left.pop(), ...right, ...left]);
+      const edges = points.map((a,i) => [a, points[(i+1) % points.length]]);
+      let twiceArea = 0;
+      for (const [i, [a,b]] of edges.entries()) {
+        twiceArea += turn([0,0], a, b);
+        for (let j = i+2; j < edges.length; j++) {
+          if (i === 0 && j === edges.length-1) continue;
+          assert.ok(!intersects(a,b,...edges[j]));
+        }
+      }
+      assert.ok(twiceArea > 0);
+      // Small integer and half-integer products are exactly representable here.
+      const rectangular = top*10 + bottom*13 + 14*49;
+      assert.deepEqual(check(name, p).derived_parameters, { clear_web_height: 49 - ht - hb, cross_sectional_area: twiceArea / 2 });
+      assert.equal(twiceArea/2, rectangular + (top-14)*ht/2 + (bottom-14)*hb/2);
+      assert.equal(twiceArea/2, top*10 + bottom*13 + 14*(49-ht-hb) + (top+14)*ht/2 + (bottom+14)*hb/2);
     });
   }
 });
