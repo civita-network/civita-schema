@@ -646,7 +646,7 @@ describe("I-section prism (synthetic dimensions in mm)", () => {
       reject({ [key]: -1 }, "bound_violation");
       if (!key.endsWith("transition_height")) reject({ [key]: 0 }, "bound_violation");
     }
-    for (const key of ["clear_web_height", "area", "cross_sectional_area"]) reject({ [key]: 1 }, "unknown_parameter");
+    reject({ area: 1 }, "unknown_parameter");
     for (const key of ["top_flange_width", "bottom_flange_width"]) {
       for (const width of [14, 13]) reject({ [key]: width }, "constraint_violation");
     }
@@ -686,6 +686,7 @@ describe("I-section prism (synthetic dimensions in mm)", () => {
       assert.ok(twiceArea > 0);
       // Small integer and half-integer products are exactly representable here.
       const rectangular = top*10 + bottom*13 + 14*49;
+      assert.deepEqual(check(name, p).derived_parameters, { clear_web_height: 49 - ht - hb, cross_sectional_area: twiceArea / 2 });
       assert.equal(twiceArea/2, rectangular + (top-14)*ht/2 + (bottom-14)*hb/2);
       assert.equal(twiceArea/2, top*10 + bottom*13 + 14*(49-ht-hb) + (top+14)*ht/2 + (bottom+14)*hb/2);
     });

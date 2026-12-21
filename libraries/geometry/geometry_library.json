@@ -658,6 +658,24 @@
           "minimum": 0
         }
       ],
+      "derived_parameters": [
+        {
+          "name": "clear_web_height",
+          "type": "number",
+          "unit": "mm",
+          "description": "Vertical distance between the bottom and top transitions along the straight web.",
+          "expression": "depth - (top_flange_thickness + bottom_flange_thickness + top_transition_height + bottom_transition_height)",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "cross_sectional_area",
+          "type": "number",
+          "unit": "mm2",
+          "description": "Area of the complete I-shaped section in the y-z plane, including both transitions.",
+          "expression": "top_flange_width * top_flange_thickness + bottom_flange_width * bottom_flange_thickness + web_thickness * (depth - top_flange_thickness - bottom_flange_thickness) + 0.5 * (top_flange_width - web_thickness) * top_transition_height + 0.5 * (bottom_flange_width - web_thickness) * bottom_transition_height",
+          "exclusiveMinimum": 0
+        }
+      ],
       "geometric_constraints": [
         {
           "left": "top_flange_width",

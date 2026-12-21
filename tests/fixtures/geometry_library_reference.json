@@ -372,7 +372,20 @@
           "minimum": 0
         }
       ],
-      "derived_parameters": [],
+      "derived_parameters": [
+        {
+          "name": "clear_web_height",
+          "unit": "mm",
+          "expression": "depth - (top_flange_thickness + bottom_flange_thickness + top_transition_height + bottom_transition_height)",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "cross_sectional_area",
+          "unit": "mm2",
+          "expression": "top_flange_width * top_flange_thickness + bottom_flange_width * bottom_flange_thickness + web_thickness * (depth - top_flange_thickness - bottom_flange_thickness) + 0.5 * (top_flange_width - web_thickness) * top_transition_height + 0.5 * (bottom_flange_width - web_thickness) * bottom_transition_height",
+          "exclusiveMinimum": 0
+        }
+      ],
       "geometric_constraints": [
         "top_flange_width > web_thickness",
         "bottom_flange_width > web_thickness",
