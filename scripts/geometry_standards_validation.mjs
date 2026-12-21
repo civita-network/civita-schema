@@ -17,7 +17,8 @@
 //                                       Library itself has been validated
 //   composeStandardGeometryParameters   standard acquisition mode: the complete
 //                                       parameters object from a term and the
-//                                       contributor-supplied values
+//                                       contributor-supplied values, validated
+//                                       like a stored record
 //   validateGeometryRecordSemantics     one geometry record, generic or
 //                                       standard
 //
@@ -55,10 +56,13 @@ const isPlainObject = (value) => value !== null && typeof value === "object" && 
 const isNumericalType = (type) => type === "number" || type === "integer";
 
 /**
- * Original units with exact conversion factors to canonical units, as decimal
- * strings. The inch (25.4 mm) and the foot (304.8 mm) are exact by the 1959
- * international yard and pound agreement (NIST Special Publication 811,
- * Appendix B); the SI prefixes are exact by definition.
+ * Units in which original dimensions may be published, each with the
+ * canonical unit of the Geometry Library to which it converts and the exact
+ * conversion factor as a decimal string. The inch (25.4 mm) and the foot
+ * (304.8 mm) are exact by the 1959 international yard and pound agreement
+ * (NIST Special Publication 811, Appendix B); the SI prefixes are exact by
+ * definition. Supporting another unit or quantity adds an entry here; the
+ * vocabulary conventions do not change.
  */
 export const ORIGINAL_UNIT_CONVERSIONS = Object.freeze({
   mm: Object.freeze({ canonical_unit: "mm", factor: "1" }),
@@ -258,22 +262,40 @@ export function resolveGeometryStandard(standards, term) {
  * expected is the decimal string the stored value must equal.
  */
 function evaluateStandardParameters(entry, definition, where, report) {
-  const conversion = ORIGINAL_UNIT_CONVERSIONS[entry.original_unit];
-  if (!conversion) {
-    report("unsupported_original_unit", `${where}/original_unit`, `original unit ${JSON.stringify(entry.original_unit)} has no documented exact conversion (supported: ${Object.keys(ORIGINAL_UNIT_CONVERSIONS).join(", ")})`);
-  }
-  const dimensions = {};
+  // Original values, their units, and their exact values in canonical units.
+  const original = {};
+  const units = {};
+  const canonical = {};
+  const canonicalUnits = {};
   for (const [symbol, dimension] of Object.entries(entry.original_dimensions ?? {})) {
+    const at = `${where}/original_dimensions/${symbol}`;
     const value = isPlainObject(dimension) && DECIMAL_PATTERN.test(dimension.value ?? "") ? decimalToRational(dimension.value) : null;
-    if (!value) report("invalid_original_dimension", `${where}/original_dimensions/${symbol}`, "value must be a nonnegative decimal string");
-    else dimensions[symbol] = value;
+    if (!value) { report("invalid_original_dimension", at, "value must be a nonnegative decimal string"); continue; }
+    original[symbol] = value;
+    units[symbol] = dimension.unit;
+    const conversion = Object.hasOwn(ORIGINAL_UNIT_CONVERSIONS, dimension.unit) ? ORIGINAL_UNIT_CONVERSIONS[dimension.unit] : null;
+    if (!conversion) {
+      report("unsupported_original_unit", `${at}/unit`, `unit ${JSON.stringify(dimension.unit)} has no documented exact conversion (supported: ${Object.keys(ORIGINAL_UNIT_CONVERSIONS).join(", ")})`);
+      continue;
+    }
+    canonical[symbol] = multiply(value, decimalToRational(conversion.factor));
+    canonicalUnits[symbol] = conversion.canonical_unit;
   }
 
+  // Source conditions compare published values, so their dimensions share one unit.
   for (const [index, condition] of (entry.source_conditions ?? []).entries()) {
     const at = `${where}/source_conditions/${index}`;
     try {
-      const left = evaluateExpressionExact(parseExpression(condition.left), dimensions, condition.left);
-      const right = evaluateExpressionExact(parseExpression(condition.right), dimensions, condition.right);
+      const leftTree = parseExpression(condition.left);
+      const rightTree = parseExpression(condition.right);
+      const used = [...new Set([...expressionIdentifiers(leftTree), ...expressionIdentifiers(rightTree)])].filter((n) => Object.hasOwn(units, n));
+      const conditionUnits = [...new Set(used.map((n) => units[n]))];
+      if (conditionUnits.length > 1) {
+        report("mixed_condition_units", at, `${condition.left} ${condition.operator} ${condition.right} combines dimensions in ${conditionUnits.join(" and ")}; a source condition compares published values in one unit`);
+        continue;
+      }
+      const left = evaluateExpressionExact(leftTree, original, condition.left);
+      const right = evaluateExpressionExact(rightTree, original, condition.right);
       if (!compareExact(left, condition.operator, right)) {
         report("source_condition_violation", at, `${condition.left} ${condition.operator} ${condition.right} does not hold for the original dimensions`);
       }
@@ -299,10 +321,6 @@ function evaluateStandardParameters(entry, definition, where, report) {
       report("unsupported_parameter_type", at, `"${name}" is a ${parameter.type} parameter; only numerical parameters can be mapped from dimensions`);
       continue;
     }
-    if (conversion && parameter && conversion.canonical_unit !== parameter.unit) {
-      report("unit_mismatch", at, `${entry.original_unit} converts to ${conversion.canonical_unit}, but "${name}" uses ${JSON.stringify(parameter.unit)}`);
-      continue;
-    }
     if (!MAPPINGS.has(mapping.mapping)) continue; // structural
     let tree;
     try {
@@ -320,10 +338,17 @@ function evaluateStandardParameters(entry, definition, where, report) {
       if (tree.type !== "identifier") report("invalid_direct_mapping", at, "a direct mapping must name exactly one original dimension");
       if (mapping.canonical_rounding !== undefined) report("invalid_direct_mapping", at, "a direct mapping is converted exactly and admits no canonical_rounding");
     }
-    if (!conversion) continue;
+    const symbols = expressionIdentifiers(tree);
+    if (!symbols.every((symbol) => Object.hasOwn(canonical, symbol))) continue; // reported above
+    const mismatched = parameter ? symbols.filter((symbol) => canonicalUnits[symbol] !== parameter.unit) : [];
+    if (mismatched.length) {
+      report("unit_mismatch", at, `"${name}" uses ${JSON.stringify(parameter.unit)}, but ${mismatched.map((symbol) => `${symbol} (${units[symbol]}) converts to ${canonicalUnits[symbol]}`).join(", ")}`);
+      continue;
+    }
+    const canonicalUnit = parameter?.unit ?? canonicalUnits[symbols[0]];
     let exact;
     try {
-      exact = multiply(evaluateExpressionExact(tree, dimensions, mapping.expression), decimalToRational(conversion.factor));
+      exact = evaluateExpressionExact(tree, canonical, mapping.expression);
     } catch (error) {
       report("expression_evaluation", at, error.message);
       continue;
@@ -333,7 +358,7 @@ function evaluateStandardParameters(entry, definition, where, report) {
     if (places === undefined) {
       expected = rationalToDecimal(exact);
       if (expected === null) {
-        report("inexact_conversion", at, `the exact value of ${mapping.expression} in ${conversion.canonical_unit} has no terminating decimal expansion; document canonical_rounding`);
+        report("inexact_conversion", at, `the exact value of ${mapping.expression} in ${canonicalUnit} has no terminating decimal expansion; document canonical_rounding`);
         continue;
       }
     } else {
@@ -342,7 +367,7 @@ function evaluateStandardParameters(entry, definition, where, report) {
     }
     const stored = numberToRational(mapping.value);
     if (!stored || compareRational(stored, decimalToRational(expected)) !== 0) {
-      report("value_mismatch", at, `value ${JSON.stringify(mapping.value)} differs from ${mapping.expression} = ${expected} ${conversion.canonical_unit}${places === undefined ? " (exact conversion)" : ` (rounded half away from zero to ${places} decimal places)`}`);
+      report("value_mismatch", at, `value ${JSON.stringify(mapping.value)} differs from ${mapping.expression} = ${expected} ${canonicalUnit}${places === undefined ? " (exact conversion)" : ` (rounded half away from zero to ${places} decimal places)`}`);
       continue;
     }
     values[name] = { exact, expected, value: mapping.value };
@@ -464,9 +489,19 @@ export async function validateGeometryResources(library, standards, { root = REP
  * Standard acquisition mode. Combine the standard-defined parameters of a term
  * with the contributor-supplied values into the complete parameters object of
  * a canonical geometry record, ordered as in the generic definition.
+ *
+ * The contributor values are first checked against the term: each contributor
+ * parameter must be supplied, and nothing else may be supplied, in particular
+ * no standard-defined parameter. The composed fields are then validated with
+ * validateGeometryRecordSemantics, the same check applied to a stored record,
+ * which applies the generic definition: required parameters, types, finite
+ * values, bounds, and geometric constraints, including constraints that couple
+ * contributor-supplied and standard-defined parameters. valid is true only if
+ * the composed record would pass that check.
+ *
  * Returns { valid, errors, record_fields: { standard_geometry, geometry_type_id,
- * geometry_type_version, parameters } }. Nothing is validated against the
- * generic definition here; validate the resulting record.
+ * geometry_type_version, parameters }, derived_parameters }. record_fields is
+ * absent only when the term or its generic geometry cannot be resolved.
  */
 export function composeStandardGeometryParameters(standards, library, term, contributorValues = {}) {
   const errors = [];
@@ -481,6 +516,10 @@ export function composeStandardGeometryParameters(standards, library, term, cont
     fail("unresolved_geometry_type", `${term} references ${entry.geometry_type_id} ${entry.geometry_type_version}, which is not in the Geometry Library`);
     return { valid: false, errors };
   }
+  if (contributorValues !== undefined && contributorValues !== null && !isPlainObject(contributorValues)) {
+    fail("invalid_contributor_values", `contributor values must be an object of parameter values, not ${Array.isArray(contributorValues) ? "an array" : typeof contributorValues}`);
+    contributorValues = {};
+  }
   const contributors = entry.contributor_parameters ?? [];
   for (const name of Object.keys(contributorValues ?? {})) {
     if (Object.hasOwn(entry.standard_parameters, name)) fail("standard_parameter_override", `${term} defines "${name}"; it cannot be supplied by the contributor`, { parameter: name });
@@ -494,10 +533,16 @@ export function composeStandardGeometryParameters(standards, library, term, cont
     if (Object.hasOwn(entry.standard_parameters, name)) parameters[name] = entry.standard_parameters[name].value;
     else if (contributors.includes(name) && Object.hasOwn(contributorValues ?? {}, name)) parameters[name] = contributorValues[name];
   }
+  const recordFields = { standard_geometry: term, geometry_type_id: entry.geometry_type_id, geometry_type_version: entry.geometry_type_version, parameters };
+  // Missing contributor parameters are reported above; do not report them twice.
+  const reported = new Set(errors.map((error) => error.parameter).filter(Boolean));
+  const record = validateGeometryRecordSemantics(library, standards, recordFields);
+  errors.push(...record.errors.filter((error) => !(error.code === "missing_required_parameter" && reported.has(error.parameter))));
   return {
     valid: errors.length === 0,
     errors,
-    record_fields: { standard_geometry: term, geometry_type_id: entry.geometry_type_id, geometry_type_version: entry.geometry_type_version, parameters },
+    record_fields: recordFields,
+    derived_parameters: record.derived_parameters,
   };
 }
 

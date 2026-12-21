@@ -10,7 +10,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import {
   REPOSITORY_ROOT,
@@ -179,9 +179,9 @@ describe("vocabulary integrity", () => {
       assert.ok(source, term);
       for (const field of ["designation_organization", "publisher", "reference", "edition", "locator", "url", "retrieved"]) assert.ok(source[field], `${term} ${field}`);
       assert.match(source.edition, /Nov 11/);
-      assert.equal(entry.original_unit, "in");
       assert.deepEqual(Object.keys(entry.original_dimensions), SYMBOLS, term);
       for (const [symbol, dimension] of Object.entries(entry.original_dimensions)) {
+        assert.equal(dimension.unit, "in", `${term} ${symbol}`);
         assert.equal(Number(dimension.value), dims(term)[symbol], `${term} ${symbol}`);
         assert.match(dimension.locator, /^Appendix B-(7|9),/, `${term} ${symbol}`);
       }
@@ -269,7 +269,26 @@ describe("vocabulary semantic rejections", () => {
     assert.ok(mutate((e, copy) => { copy.sources.spare_source = clone(copy.sources[e.source_id]); }).includes("unused_source"));
   });
   test("an unsupported original unit is rejected", () => {
-    assert.ok(mutate((e) => { e.original_unit = "furlong"; }).includes("unsupported_original_unit"));
+    assert.ok(mutate((e) => { e.original_dimensions.D3.unit = "furlong"; }).includes("unsupported_original_unit"));
+  });
+  test("a dimension that converts to another canonical unit than its parameter is rejected", () => {
+    const copy = clone(library);
+    copy.geometries.i_section_prism.parameters.find((p) => p.name === "depth").unit = "m";
+    assert.ok(codes(validateGeometryStandardsSemantics(standards, copy)).includes("unit_mismatch"));
+  });
+  test("a source condition compares dimensions published in one unit", () => {
+    assert.ok(mutate((e) => { e.original_dimensions.B4.unit = "mm"; e.original_dimensions.B4.value = "101.6"; }).includes("mixed_condition_units"));
+  });
+  test("dimensions in another unit are converted exactly before evaluation", () => {
+    const result = mutate((e) => {
+      for (const symbol of SYMBOLS) {
+        const dimension = e.original_dimensions[symbol];
+        dimension.value = String(inchesToMm(dimension.value));
+        dimension.unit = "mm";
+      }
+      e.source_conditions = [];
+    });
+    assert.deepEqual(result, []);
   });
   test("terms must not be numeric identifiers", async () => {
     const copy = clone(standards);
@@ -432,6 +451,132 @@ describe("geometry record validation", () => {
   test("the composed parameters object is complete and ordered as the generic definition", () => {
     const { parameters } = standardRecord("aashto_pci_bt_54");
     assert.deepEqual(Object.keys(parameters), library.geometries.i_section_prism.parameters.map((p) => p.name));
+  });
+});
+
+describe("acquisition validation (GS-AUDIT-01)", () => {
+  const compose = (term, values) => composeStandardGeometryParameters(standards, library, term, values);
+  const record = (fields) => validateGeometryRecordSemantics(library, standards, { geometry_id: "GEO0001", source_id: "SRC0001", ...fields });
+
+  test("contributor-supplied lengths are validated like a stored record", () => {
+    const cases = [
+      [10000, true, []], [0.5, true, []], [0, false, ["bound_violation"]], [-1, false, ["bound_violation"]],
+      ["10000", false, ["type_mismatch"]], [null, false, ["type_mismatch"]], [true, false, ["type_mismatch"]],
+      [Infinity, false, ["nonfinite_number"]], [-Infinity, false, ["nonfinite_number"]], [NaN, false, ["nonfinite_number"]],
+    ];
+    for (const term of Object.keys(EXPECTED_TERMS)) {
+      for (const [length, valid, expected] of cases) {
+        const result = compose(term, { length });
+        assert.equal(result.valid, valid, `${term} length=${String(length)}: ${JSON.stringify(result.errors)}`);
+        assert.deepEqual(codes(result), expected, `${term} length=${String(length)}`);
+        assert.equal(record(result.record_fields).valid, valid, `${term} length=${String(length)}: record validator disagrees`);
+      }
+    }
+  });
+  test("a valid composition reports the generic derived parameters", () => {
+    const result = compose("aashto_pci_type_i", { length: 10000 });
+    assert.equal(result.valid, true);
+    assert.ok(Math.abs(result.derived_parameters.cross_sectional_area - 276 * 645.16) < 1e-6);
+  });
+  test("missing, unexpected, overriding, and derived contributor parameters are rejected once each", () => {
+    assert.deepEqual(codes(compose("aashto_pci_type_i", {})), ["missing_contributor_parameter"]);
+    assert.deepEqual(codes(compose("aashto_pci_type_i", undefined)), ["missing_contributor_parameter"]);
+    assert.deepEqual(codes(compose("aashto_pci_type_i", { length: 10000, deck_width: 2000 })), ["unexpected_parameter"]);
+    assert.deepEqual(codes(compose("aashto_pci_type_i", { length: 10000, cross_sectional_area: 1 })), ["unexpected_parameter"]);
+    for (const value of [711.2, 762]) assert.deepEqual(codes(compose("aashto_pci_type_i", { length: 10000, depth: value })), ["standard_parameter_override"], String(value));
+    assert.deepEqual(codes(compose("aashto_pci_type_v", { length: 10000, top_transition_height: 118.035 })), ["standard_parameter_override"]);
+    assert.deepEqual(codes(compose("aashto_pci_type_i", [10000])), ["invalid_contributor_values", "missing_contributor_parameter"]);
+  });
+  test("the Experimental Database contract: valid compositions are records that validate", () => {
+    for (const term of Object.keys(EXPECTED_TERMS)) {
+      const result = compose(term, { length: 12000 });
+      assert.equal(result.valid, true, term);
+      assert.equal(record(result.record_fields).valid, true, term);
+    }
+  });
+});
+
+describe("extensibility with synthetic test-only entries (GS-AUDIT-06)", () => {
+  const fixture = JSON.parse(readFileSync(path.join(REPOSITORY_ROOT, "tests", "fixtures", "synthetic_geometry_standards.json"), "utf8"));
+  const synthetic = {
+    metadata: { ...standards.metadata, id: "civita.test.synthetic_geometry_standards", title: "Synthetic Geometry Standards (test only)" },
+    conventions: standards.conventions,
+    sources: fixture.sources,
+    entries: fixture.entries,
+  };
+  const compose = (term, values) => composeStandardGeometryParameters(synthetic, library, term, values);
+
+  test("general conventions carry no source-, unit-, geometry-, or method-specific assumption", () => {
+    assert.equal(Object.hasOwn(standards, "units"), false);
+    assert.equal(Object.hasOwn(standards, "supporting_references"), false);
+    assert.deepEqual(Object.keys(standards), ["metadata", "conventions", "sources", "entries"]);
+    const text = JSON.stringify(standards.conventions);
+    for (const pattern of [/original_length|canonical_length/u, /1 in =|\(in\)|"in"/u, /inch/iu, /25\.4/u, /AASHTO/u, /PCI/u, /flange/iu, /i_section/iu, /h_t_eq|A_exc/u, /area_preserving/u, /\bmm\b/u, /decimal_places\b.*\b3\b/u]) {
+      assert.doesNotMatch(text, pattern, String(pattern));
+    }
+  });
+  test("source-specific information is held by the sources", () => {
+    for (const source of Object.values(standards.sources)) {
+      assert.ok(source.verification_references.length >= 1);
+      for (const reference of source.verification_references) assert.ok(reference.reference && reference.use);
+    }
+  });
+  test("the area-preserving formula is stated in the approximate entries only", () => {
+    for (const [term, entry] of Object.entries(standards.entries)) {
+      for (const [name, mapping] of Object.entries(entry.standard_parameters)) {
+        if (mapping.mapping === "direct") assert.equal(mapping.description, undefined, `${term} ${name}`);
+        else assert.match(mapping.description, /A_exc_t = sum_j h_j \* \(\(w_j_start \+ w_j_end\) \/ 2 - t_w\).*h_t_eq = 2 \* A_exc_t \/ \(b_t - t_w\)/u, `${term} ${name}`);
+      }
+      const hasFormula = Object.values(entry.standard_parameters).some((m) => m.mapping === "area_preserving_equivalent");
+      assert.equal(hasFormula, entry.representation === "approximate", term);
+    }
+  });
+  test("a non-direct mapping without a method description is rejected structurally", async () => {
+    const copy = clone(standards);
+    delete copy.entries.aashto_pci_type_v.standard_parameters.top_transition_height.description;
+    assert.equal((await validateGeometryResources(library, copy)).valid, false);
+  });
+  test("synthetic entries validate with the production conventions unchanged", async () => {
+    const result = await validateGeometryResources(library, synthetic);
+    assert.equal(result.valid, true, JSON.stringify(result.errors));
+    assert.deepEqual(synthetic.conventions, standards.conventions);
+    assert.deepEqual(Object.values(synthetic.entries).map((e) => e.geometry_type_id), ["GLOB-GEO0003", "GLOB-GEO0004", "GLOB-GEO0001"]);
+    assert.deepEqual(Object.values(synthetic.entries).map((e) => e.contributor_parameters), [[], ["notch_offset", "notch_depth", "notch_width"], ["length"]]);
+    assert.deepEqual([...new Set(Object.values(synthetic.entries).flatMap((e) => Object.values(e.original_dimensions).map((d) => d.unit)))], ["mm", "cm", "in"]);
+  });
+  test("a standard without contributor parameters composes from no input", () => {
+    const result = compose("synthetic_cylinder_150_300", {});
+    assert.equal(result.valid, true, JSON.stringify(result.errors));
+    assert.deepEqual(result.record_fields.parameters, { length: 300, diameter: 150 });
+    assert.deepEqual(codes(compose("synthetic_cylinder_150_300", { length: 600 })), ["standard_parameter_override"]);
+  });
+  test("several coupled contributor parameters are validated with the standard values", () => {
+    const ok = compose("synthetic_notched_beam_15", { notch_offset: 0, notch_depth: 25, notch_width: 5 });
+    assert.equal(ok.valid, true, JSON.stringify(ok.errors));
+    assert.deepEqual(ok.record_fields.parameters, { length: 550, thickness: 150, depth: 150, notch_offset: 0, notch_depth: 25, notch_width: 5 });
+    // notch_depth < depth couples a contributor parameter with a standard-defined one.
+    assert.ok(codes(compose("synthetic_notched_beam_15", { notch_offset: 0, notch_depth: 150, notch_width: 5 })).includes("constraint_violation"));
+    // notch_depth > 0.5 * notch_width couples two contributor parameters.
+    assert.ok(codes(compose("synthetic_notched_beam_15", { notch_offset: 0, notch_depth: 2, notch_width: 5 })).includes("constraint_violation"));
+    // notch_offset + 0.5 * notch_width < 0.5 * length couples contributor parameters with the standard length.
+    assert.ok(codes(compose("synthetic_notched_beam_15", { notch_offset: 274, notch_depth: 25, notch_width: 5 })).includes("constraint_violation"));
+    assert.deepEqual(codes(compose("synthetic_notched_beam_15", { notch_offset: 0, notch_depth: 25 })), ["missing_contributor_parameter"]);
+    assert.deepEqual(codes(compose("synthetic_notched_beam_15", { notch_offset: 0, notch_depth: "25", notch_width: 5 })), ["type_mismatch"]);
+    for (const result of [compose("synthetic_notched_beam_15", { notch_offset: 0, notch_depth: 150, notch_width: 5 }), ok]) {
+      assert.equal(validateGeometryRecordSemantics(library, synthetic, result.record_fields).valid, result.valid);
+    }
+  });
+  test("dimensions published in different units convert exactly", () => {
+    const result = compose("synthetic_slab_strip_mixed_units", { length: 3000 });
+    assert.equal(result.valid, true, JSON.stringify(result.errors));
+    assert.deepEqual(result.record_fields.parameters, { length: 3000, thickness: 101.6, depth: 600 });
+    const copy = clone(synthetic);
+    copy.entries.synthetic_notched_beam_15.standard_parameters.length.value = 55;
+    assert.ok(codes(validateGeometryStandardsSemantics(copy, library)).includes("value_mismatch"));
+  });
+  test("the synthetic entries are not in the production vocabulary", () => {
+    for (const term of Object.keys(fixture.entries)) assert.equal(Object.hasOwn(standards.entries, term), false, term);
+    for (const id of Object.keys(fixture.sources)) assert.equal(Object.hasOwn(standards.sources, id), false, id);
   });
 });
 

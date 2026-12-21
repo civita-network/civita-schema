@@ -1,0 +1,89 @@
+{
+  "$comment": "Synthetic, test-only Geometry Standards sources and entries (CIVITA-ADR-EDB-0013). The organizations, designations, and dimensions are invented. They exercise original units other than the inch, generic geometries other than i_section_prism, different contributor parameters, and exact representations without any I-section approximation. Tests combine them with the general conventions of libraries/geometry/geometry_standards.json unchanged. Never add them to the production vocabulary or the CIVITA Browser.",
+  "sources": {
+    "synthetic_national_specimen_standard_2030": {
+      "designation_organization": "Synthetic National Standards Body (test fixture)",
+      "publisher": "Synthetic National Standards Body (test fixture)",
+      "reference": "Synthetic standard for concrete test specimens (test fixture)",
+      "edition": "2030 edition",
+      "locator": "Clause 4 and Table 1",
+      "url": "https://example.org/synthetic-specimen-standard-2030",
+      "retrieved": "2026-12-21",
+      "notes": "Invented for automated tests. Dimensions are published in millimetres and centimetres."
+    },
+    "synthetic_regional_catalogue_2031": {
+      "designation_organization": "Synthetic Regional Precast Association (test fixture)",
+      "publisher": "Synthetic Regional Precast Association (test fixture)",
+      "reference": "Synthetic catalogue of precast members (test fixture)",
+      "edition": "2031 revision",
+      "locator": "Sheet 3",
+      "url": "https://example.org/synthetic-precast-catalogue-2031",
+      "retrieved": "2026-12-21",
+      "notes": "Invented for automated tests. One sheet mixes millimetre and inch dimensions."
+    }
+  },
+  "entries": {
+    "synthetic_cylinder_150_300": {
+      "designation": "SYN-C150",
+      "description": "Synthetic cylinder of 150 mm diameter and 300 mm length; every parameter is standard-defined.",
+      "source_id": "synthetic_national_specimen_standard_2030",
+      "geometry_type_id": "GLOB-GEO0003",
+      "geometry_type_version": "1.0.0",
+      "representation": "exact",
+      "original_dimensions": {
+        "D": { "value": "150", "unit": "mm", "description": "Diameter.", "locator": "Table 1, row C150, column d" },
+        "H": { "value": "300", "unit": "mm", "description": "Length.", "locator": "Table 1, row C150, column h" }
+      },
+      "source_conditions": [
+        { "left": "H", "operator": "=", "right": "2 * D", "description": "The specimen length is twice its diameter." }
+      ],
+      "standard_parameters": {
+        "length": { "mapping": "direct", "expression": "H", "value": 300 },
+        "diameter": { "mapping": "direct", "expression": "D", "value": 150 }
+      },
+      "contributor_parameters": [],
+      "published_properties": {
+        "volume": { "value": "5.3", "unit": "dm3", "locator": "Table 1, row C150, column V", "note": "Rounded by the source." }
+      },
+      "limitations": []
+    },
+    "synthetic_notched_beam_15": {
+      "designation": "SYN-NB15",
+      "description": "Synthetic notched beam with standard outer dimensions in centimetres; the notch is supplied by the contributor.",
+      "source_id": "synthetic_national_specimen_standard_2030",
+      "geometry_type_id": "GLOB-GEO0004",
+      "geometry_type_version": "1.0.0",
+      "representation": "exact",
+      "original_dimensions": {
+        "L": { "value": "55", "unit": "cm", "description": "Length.", "locator": "Clause 4.2" },
+        "B": { "value": "15", "unit": "cm", "description": "Thickness.", "locator": "Clause 4.2" },
+        "H": { "value": "15", "unit": "cm", "description": "Depth.", "locator": "Clause 4.2" }
+      },
+      "standard_parameters": {
+        "length": { "mapping": "direct", "expression": "L", "value": 550 },
+        "thickness": { "mapping": "direct", "expression": "B", "value": 150 },
+        "depth": { "mapping": "direct", "expression": "H", "value": 150 }
+      },
+      "contributor_parameters": ["notch_offset", "notch_depth", "notch_width"],
+      "limitations": ["The notch is not standardized; the contributor supplies its offset, depth, and width."]
+    },
+    "synthetic_slab_strip_mixed_units": {
+      "designation": "SYN-S4",
+      "description": "Synthetic prismatic strip whose sheet gives the thickness in inches and the depth in millimetres.",
+      "source_id": "synthetic_regional_catalogue_2031",
+      "geometry_type_id": "GLOB-GEO0001",
+      "geometry_type_version": "1.0.0",
+      "representation": "exact",
+      "original_dimensions": {
+        "T": { "value": "4", "unit": "in", "description": "Thickness.", "locator": "Sheet 3, dimension T" },
+        "W": { "value": "600", "unit": "mm", "description": "Depth.", "locator": "Sheet 3, dimension W" }
+      },
+      "standard_parameters": {
+        "thickness": { "mapping": "direct", "expression": "T", "value": 101.6 },
+        "depth": { "mapping": "direct", "expression": "W", "value": 600 }
+      },
+      "contributor_parameters": ["length"],
+      "limitations": []
+    }
+  }
+}
