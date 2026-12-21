@@ -818,7 +818,7 @@
       "limitations": [
         "The source top flange has two linear tapers on each side. They are represented by one linear transition spanning the full top flange projection beyond the web, with the area-preserving equivalent height top_transition_height. All other dimensions are represented exactly.",
         "Equivalence is limited to the gross cross-sectional area. No equivalence is claimed for the centroid location, moments of inertia, torsion constant, or structural response.",
-        "top_transition_height is rounded to 0.001 mm. The resulting gross area differs from the exact source area by less than 0.5 x 10^-3 mm x (top_flange_width - web_thickness) / 2.",
+        "top_transition_height is rounded to 0.001 mm. The resulting gross area differs from the exact source area by less than 0.0005 mm times (top_flange_width - web_thickness) / 2.",
         "Nominal external concrete geometry only. Prestressing strands, reinforcement, inserts, end blocks, tolerances, and composite deck elements are not represented."
       ]
     },
@@ -964,7 +964,7 @@
       "limitations": [
         "The source top flange has two linear tapers on each side. They are represented by one linear transition spanning the full top flange projection beyond the web, with the area-preserving equivalent height top_transition_height. All other dimensions are represented exactly.",
         "Equivalence is limited to the gross cross-sectional area. No equivalence is claimed for the centroid location, moments of inertia, torsion constant, or structural response.",
-        "top_transition_height is rounded to 0.001 mm. The resulting gross area differs from the exact source area by less than 0.5 x 10^-3 mm x (top_flange_width - web_thickness) / 2.",
+        "top_transition_height is rounded to 0.001 mm. The resulting gross area differs from the exact source area by less than 0.0005 mm times (top_flange_width - web_thickness) / 2.",
         "Nominal external concrete geometry only. Prestressing strands, reinforcement, inserts, end blocks, tolerances, and composite deck elements are not represented."
       ]
     },
@@ -1116,7 +1116,7 @@
       "limitations": [
         "The source top flange has two linear tapers on each side. They are represented by one linear transition spanning the full top flange projection beyond the web, with the area-preserving equivalent height top_transition_height. All other dimensions are represented exactly.",
         "Equivalence is limited to the gross cross-sectional area. No equivalence is claimed for the centroid location, moments of inertia, torsion constant, or structural response.",
-        "top_transition_height is rounded to 0.001 mm. The resulting gross area differs from the exact source area by less than 0.5 x 10^-3 mm x (top_flange_width - web_thickness) / 2.",
+        "top_transition_height is rounded to 0.001 mm. The resulting gross area differs from the exact source area by less than 0.0005 mm times (top_flange_width - web_thickness) / 2.",
         "The source drawing shows rounded corners of the bottom flange without dimensions. They are not represented.",
         "Nominal external concrete geometry only. Prestressing strands, reinforcement, inserts, end blocks, tolerances, and composite deck elements are not represented."
       ]
@@ -1269,7 +1269,7 @@
       "limitations": [
         "The source top flange has two linear tapers on each side. They are represented by one linear transition spanning the full top flange projection beyond the web, with the area-preserving equivalent height top_transition_height. All other dimensions are represented exactly.",
         "Equivalence is limited to the gross cross-sectional area. No equivalence is claimed for the centroid location, moments of inertia, torsion constant, or structural response.",
-        "top_transition_height is rounded to 0.001 mm. The resulting gross area differs from the exact source area by less than 0.5 x 10^-3 mm x (top_flange_width - web_thickness) / 2.",
+        "top_transition_height is rounded to 0.001 mm. The resulting gross area differs from the exact source area by less than 0.0005 mm times (top_flange_width - web_thickness) / 2.",
         "The source drawing shows rounded corners of the bottom flange without dimensions. They are not represented.",
         "Nominal external concrete geometry only. Prestressing strands, reinforcement, inserts, end blocks, tolerances, and composite deck elements are not represented."
       ]
@@ -1422,7 +1422,7 @@
       "limitations": [
         "The source top flange has two linear tapers on each side. They are represented by one linear transition spanning the full top flange projection beyond the web, with the area-preserving equivalent height top_transition_height. All other dimensions are represented exactly.",
         "Equivalence is limited to the gross cross-sectional area. No equivalence is claimed for the centroid location, moments of inertia, torsion constant, or structural response.",
-        "top_transition_height is rounded to 0.001 mm. The resulting gross area differs from the exact source area by less than 0.5 x 10^-3 mm x (top_flange_width - web_thickness) / 2.",
+        "top_transition_height is rounded to 0.001 mm. The resulting gross area differs from the exact source area by less than 0.0005 mm times (top_flange_width - web_thickness) / 2.",
         "The source drawing shows rounded corners of the bottom flange without dimensions. They are not represented.",
         "Nominal external concrete geometry only. Prestressing strands, reinforcement, inserts, end blocks, tolerances, and composite deck elements are not represented."
       ]
