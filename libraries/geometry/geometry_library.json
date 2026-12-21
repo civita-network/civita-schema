@@ -508,6 +508,173 @@
           "right": "0.5 * notch_width"
         }
       ]
+    },
+    "i_section_prism": {
+      "geometry_type_id": "GLOB-GEO0008",
+      "name": "i_section_prism",
+      "version": "1.0.0",
+      "display_name": "I-Section Prism",
+      "description": "Constant I-shaped section extruded along x. The top and bottom flanges have independent widths and edge thicknesses. On each side, a linear transition spans the full projection of each flange beyond the web. Either transition height may be zero. Two zero heights give rectangular flanges.",
+      "reference_system": {
+        "type": "right_handed_cartesian",
+        "figure": {
+          "path": "libraries/geometry/figures/generated/i_section_prism.svg"
+        },
+        "origin": "Midpoint O of the bottom exterior flange edge at the reference end (x = y = z = 0).",
+        "x_axis": "Positive x follows the extrusion from O to x = length.",
+        "y_axis": "Positive y runs across the width, to the right in the y-z view. Both flanges and the web are centered at y = 0.",
+        "z_axis": "Positive z runs upward from O to the top exterior face at z = depth.",
+        "profile_convention": {
+          "plane": "y-z",
+          "vertices_yz": [
+            [
+              "0 - 0.5 * bottom_flange_width",
+              0
+            ],
+            [
+              "0.5 * bottom_flange_width",
+              0
+            ],
+            [
+              "0.5 * bottom_flange_width",
+              "bottom_flange_thickness"
+            ],
+            [
+              "0.5 * web_thickness",
+              "bottom_flange_thickness + bottom_transition_height"
+            ],
+            [
+              "0.5 * web_thickness",
+              "depth - top_flange_thickness - top_transition_height"
+            ],
+            [
+              "0.5 * top_flange_width",
+              "depth - top_flange_thickness"
+            ],
+            [
+              "0.5 * top_flange_width",
+              "depth"
+            ],
+            [
+              "0 - 0.5 * top_flange_width",
+              "depth"
+            ],
+            [
+              "0 - 0.5 * top_flange_width",
+              "depth - top_flange_thickness"
+            ],
+            [
+              "0 - 0.5 * web_thickness",
+              "depth - top_flange_thickness - top_transition_height"
+            ],
+            [
+              "0 - 0.5 * web_thickness",
+              "bottom_flange_thickness + bottom_transition_height"
+            ],
+            [
+              "0 - 0.5 * bottom_flange_width",
+              "bottom_flange_thickness"
+            ]
+          ],
+          "extrusion": {
+            "axis": "x",
+            "direction": "positive",
+            "from": 0,
+            "distance": "length"
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "length",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "description": "Overall extrusion length along x.",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "depth",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "description": "Overall depth along z between the exterior flange faces.",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "web_thickness",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "description": "Width of the central web along y.",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "top_flange_width",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "description": "Overall top flange width along y.",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "top_flange_thickness",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "description": "Constant top flange thickness along z at its outer lateral edges.",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "bottom_flange_width",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "description": "Overall bottom flange width along y.",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "bottom_flange_thickness",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "description": "Constant bottom flange thickness along z at its outer lateral edges.",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "top_transition_height",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "description": "Vertical extent of the linear transition between the top flange and web. Zero gives a square shoulder.",
+          "minimum": 0
+        },
+        {
+          "name": "bottom_transition_height",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "description": "Vertical extent of the linear transition between the bottom flange and web. Zero gives a square shoulder.",
+          "minimum": 0
+        }
+      ],
+      "geometric_constraints": [
+        {
+          "left": "top_flange_width",
+          "operator": ">",
+          "right": "web_thickness"
+        },
+        {
+          "left": "bottom_flange_width",
+          "operator": ">",
+          "right": "web_thickness"
+        },
+        {
+          "left": "depth",
+          "operator": ">",
+          "right": "top_flange_thickness + bottom_flange_thickness + top_transition_height + bottom_transition_height"
+        }
+      ]
     }
   },
   "validation_conventions": {

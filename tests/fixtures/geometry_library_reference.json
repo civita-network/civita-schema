@@ -303,6 +303,82 @@
         "notch_depth > 0.5 * notch_width"
       ],
       "figure": "libraries/geometry/figures/generated/notched_cylinder.svg"
+    },
+    "i_section_prism": {
+      "geometry_type_id": "GLOB-GEO0008",
+      "version": "1.0.0",
+      "parameters": [
+        {
+          "name": "length",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "depth",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "web_thickness",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "top_flange_width",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "top_flange_thickness",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "bottom_flange_width",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "bottom_flange_thickness",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "exclusiveMinimum": 0
+        },
+        {
+          "name": "top_transition_height",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "minimum": 0
+        },
+        {
+          "name": "bottom_transition_height",
+          "required": true,
+          "type": "number",
+          "unit": "mm",
+          "minimum": 0
+        }
+      ],
+      "derived_parameters": [],
+      "geometric_constraints": [
+        "top_flange_width > web_thickness",
+        "bottom_flange_width > web_thickness",
+        "depth > top_flange_thickness + bottom_flange_thickness + top_transition_height + bottom_transition_height"
+      ],
+      "figure": "libraries/geometry/figures/generated/i_section_prism.svg"
     }
   }
 }

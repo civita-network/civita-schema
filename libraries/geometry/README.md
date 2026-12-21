@@ -78,7 +78,7 @@ Vetted working group members submit candidate Geometry packages to the [private 
 
 #### Scientific regression snapshot
 
-The tests compare the seven approved definitions with [`tests/fixtures/geometry_library_reference.json`](../../tests/fixtures/geometry_library_reference.json). Routine validation must never update this snapshot automatically. A proposed change to an approved definition requires scientific review. After approval, the snapshot may be deliberately updated under the existing CIVITA geometry-type versioning rules. The library-wide version identifies the specification as a whole and is managed separately. Published interpretations must remain reproducible from the immutable commits or releases that contain the corresponding definitions and figures.
+The tests compare the eight approved definitions with [`tests/fixtures/geometry_library_reference.json`](../../tests/fixtures/geometry_library_reference.json). Routine validation must never update this snapshot automatically. A proposed change to an approved definition requires scientific review. After approval, the snapshot may be deliberately updated under the existing CIVITA geometry-type versioning rules. The library-wide version identifies the specification as a whole and is managed separately. Published interpretations must remain reproducible from the immutable commits or releases that contain the corresponding definitions and figures.
 
 ## Standardized Geometry Library
 
@@ -86,7 +86,7 @@ The tests compare the seven approved definitions with [`tests/fixtures/geometry_
 
 CIVITA maintains two complementary geometry libraries in this repository.
 
-- The **Generic Geometry Library**, [`geometry_library.json`](geometry_library.json), defines geometry types such as `cylinder` and `dogbone`. Each type has a globally unique identifier, a version, independent parameters, a local coordinate system, and geometric constraints. The library is authoritative for parameter names, types, canonical units, bounds, and constraints. It contains seven approved types. New generic types require scientific approval.
+- The **Generic Geometry Library**, [`geometry_library.json`](geometry_library.json), defines geometry types such as `cylinder` and `dogbone`. Each type has a globally unique identifier, a version, independent parameters, a local coordinate system, and geometric constraints. The library is authoritative for parameter names, types, canonical units, bounds, and constraints. It contains eight approved types. New generic types require scientific approval.
 - The **Standardized Geometry Library**, [`standard_geometry_library.json`](standard_geometry_library.json), contains curated machine-readable representations of externally standardized geometries, such as a designated section in a published standard or a manufacturer catalog. A standardized geometry defines no new parameters. Each entry maps one external designation to exactly one generic geometry type and version and fixes some or all of its independent parameters.
 
 ### Library entries
