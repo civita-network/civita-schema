@@ -15,7 +15,6 @@ The [Experimental Database schema repository](https://github.com/civita-network/
 ## Global scientific libraries
 
 - [Generic Geometry Library](libraries/geometry/README.md#geometry-library) defines geometry types, parameters, constraints, and local coordinate systems.
-- [Standardized Geometry Library](libraries/geometry/README.md#standardized-geometry-library) maps external designations to versioned generic geometry types.
 - [Reinforcement Library](libraries/reinforcements/README.md) provides draft longitudinal bar layers, stirrups and crossties with semantic validation and reference figures.
 
 <a id="candidate-validation-without-figure-files"></a>
@@ -24,9 +23,10 @@ The [Experimental Database schema repository](https://github.com/civita-network/
 
 See the [geometry documentation](libraries/geometry/README.md), including [candidate validation](libraries/geometry/README.md#candidate-validation-without-figure-files).
 
-### Standardized Geometry Library
+## Global controlled vocabularies
 
-See the [standardized geometry documentation](libraries/geometry/README.md#standardized-geometry-library).
+- [Geometry Standards](libraries/geometry/README.md#geometry-standards-vocabulary) maps external designations, such as AASHTO and AASHTO-PCI beams, to exactly one versioned generic geometry each, with source provenance and the formulas of every standard-defined parameter.
+- [Bar Designations](libraries/reinforcements/bar_designations.json) lists source-attributed nominal reinforcing bar designations.
 
 ## License and Copyright
 

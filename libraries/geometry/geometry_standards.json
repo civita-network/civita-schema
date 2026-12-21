@@ -1,0 +1,1431 @@
+{
+  "metadata": {
+    "id": "civita.common.geometry_standards",
+    "title": "CIVITA Geometry Standards",
+    "description": "Source-attributed designations of externally standardized geometries. Each term resolves to exactly one generic geometry type and version of the CIVITA Geometry Library and determines its standard-defined parameters from the original source dimensions.",
+    "type": "vocabulary",
+    "version": "1.0.0",
+    "status": "draft",
+    "repository": "https://github.com/civita-network/civita-schema"
+  },
+  "units": {
+    "canonical_length": "mm",
+    "original_length": "in"
+  },
+  "conventions": {
+    "identifier": "Use the entry key as the standard_geometry value of a geometry record. Terms are lowercase words joined by underscores, contain no numeric record identifiers, and identify one designation in one source edition.",
+    "editions": "Each term resolves through source_id to exactly one source edition (CIVITA-ADR-EDB-0001, GEO-19). The terms without a qualifier denote the edition recorded in their source. Any other edition, even with unchanged dimensions, receives a new term formed by appending an edition qualifier to the designation term, for example aashto_pci_type_i_<qualifier>. Once formally released, the dimensions of a term are never changed.",
+    "generic_geometry": "Each term references exactly one generic geometry type and version. The Geometry Library remains authoritative for parameter names, units, bounds, constraints, and derived parameters.",
+    "acquisition": "In generic mode the contributor supplies every independent parameter and omits standard_geometry. In standard mode the contributor selects a term and supplies only its contributor_parameters; all other parameters are taken from standard_parameters. Standard-defined values cannot be overridden while the term is claimed. A geometry that differs from the standard is recorded in generic mode.",
+    "canonical_record": "A geometry record keeps one complete parameters object. Standard-defined and contributor-supplied values are not separated; the vocabulary preserves their provenance. Derived parameters are not stored.",
+    "original_dimensions": "Original dimensions are decimal strings in original_unit, exactly as published, with a source locator.",
+    "expressions": "Each standard parameter is evaluated from the original dimensions with the CIVITA expression grammar (decimal numbers, identifiers, +, -, *, /, parentheses) in exact rational arithmetic and converted exactly to the canonical unit (1 in = 25.4 mm). No code is executed.",
+    "representation": "exact: every standard parameter is a direct, exactly converted source dimension and the source conditions show that the generic geometry reproduces the published section. approximate: at least one parameter is an area-preserving equivalent and the limitations are stated.",
+    "area_preserving_equivalent": "For a top flange with linear tapers j of height h_j between widths w_j_start and w_j_end, the excess area beyond the web is A_exc_t = sum_j h_j * ((w_j_start + w_j_end) / 2 - t_w). The equivalent single transition spanning the full projection has height h_t_eq = 2 * A_exc_t / (b_t - t_w). It preserves the gross cross-sectional area only.",
+    "precision": "Direct mappings are exact. An area-preserving equivalent is rounded half up to canonical_rounding.decimal_places decimal places of the canonical unit; value is that rounded result.",
+    "source_conditions": "Exact equalities between original dimensions that justify the mapping. They are verified in exact arithmetic.",
+    "published_properties": "Published section properties are recorded for verification only. They are not parameters and impose no equivalence beyond the stated representation.",
+    "scope": "A term resolves the nominal external concrete geometry of one member. Materials, prestressing, reinforcement, composite decks, assemblies, and structural adequacy are outside its scope."
+  },
+  "sources": {
+    "pci_bdm_appendix_b_aashto_i_beams_nov_2011": {
+      "designation_organization": "AASHTO and Precast/Prestressed Concrete Institute (PCI)",
+      "publisher": "Precast/Prestressed Concrete Institute (PCI)",
+      "reference": "PCI Bridge Design Manual, Appendix B, AASHTO/PCI Standard Products: AASHTO I-Beams",
+      "edition": "Appendix B sheets B-7 and B-8, revision Nov 11",
+      "locator": "Appendix B-7 (dimension and property tables) and Appendix B-8 (section drawings)",
+      "url": "https://www.pci.org/Common/Uploaded%20files/PCI/Design_Resources/Transportation_Resources/AASHTO%20I%20Beams.pdf",
+      "index_url": "https://www.pci.org/PCI/PCI/Design_Resources/Transportation_Engineering_Resources/Bridge_Design.aspx",
+      "retrieved": "2026-12-21",
+      "sha256": "b8b5d6955224e0cf3e7f5ad2287378be8ca668aa948b6a0351002489abfe9bec",
+      "notes": "The sheets print the revision mark (Nov 11) but no edition number. PCI lists them on its Bridge Design resources page with the PCI Bridge Design Manual, 3rd Edition (MNL-133-11). CIVITA identifies the edition by the printed revision mark only."
+    },
+    "pci_bdm_appendix_b_aashto_pci_bulb_tees_nov_2011": {
+      "designation_organization": "AASHTO and Precast/Prestressed Concrete Institute (PCI)",
+      "publisher": "Precast/Prestressed Concrete Institute (PCI)",
+      "reference": "PCI Bridge Design Manual, Appendix B, AASHTO/PCI Standard Products: AASHTO-PCI Bulb-Tees",
+      "edition": "Appendix B sheets B-9 and B-10, revision Nov 11",
+      "locator": "Appendix B-9 (section drawing and property table)",
+      "url": "https://www.pci.org/Common/Uploaded%20files/PCI/Design_Resources/Transportation_Resources/AASHTO-PCI%20Bulb-Tees.pdf",
+      "index_url": "https://www.pci.org/PCI/PCI/Design_Resources/Transportation_Engineering_Resources/Bridge_Design.aspx",
+      "retrieved": "2026-12-21",
+      "sha256": "d9bf0707a877f78b9dbc01be252e182cd9a4c6443628ca5ae7d77b0141288a6b",
+      "notes": "The sheets print the revision mark (Nov 11) but no edition number. PCI lists them on its Bridge Design resources page with the PCI Bridge Design Manual, 3rd Edition (MNL-133-11). CIVITA identifies the edition by the printed revision mark only. The drawing dimensions are common to BT-54, BT-63, and BT-72; only H and Hw differ. The symbols D1 to D6 and B1 to B6 are assigned by CIVITA following the AASHTO I-Beams table."
+    }
+  },
+  "supporting_references": [
+    {
+      "reference": "Geren, K. L., and Tadros, M. K. (1994). The NU Precast/Prestressed Concrete Bridge I-Girder Series. PCI Journal, 39(3), 26-39.",
+      "url": "https://www.pci.org/Common/Uploaded%20files/PCI/Publications/PCI%20Journal/1994/May-June/The%20NU%20Precast%20Prestressed%20Concrete%20Bridge%20I-Girder%20Series.pdf",
+      "use": "Appendix A, Table A1, confirms the dimensions of the AASHTO Types I to VI and the AASHTO-PCI bulb-tees."
+    },
+    {
+      "reference": "Brice, R., and Pickings, R. (2021). Appendix: Section properties of standard precast concrete girders, to Saint-Venant Torsion Constant of Modern Precast Concrete Bridge Girders. PCI Journal, May-June 2021.",
+      "url": "https://www.pci.org/Common/Uploaded%20files/PCI/Publications/PCI%20Journal/2021/May-June/19-0034%20Brice_Appendix_MJ21.pdf",
+      "use": "Table A.1 lists the cross-sectional areas of the dimensioned sections: 276.0, 369.0, 559.5, 789.0, 1013.0, 1085.0, 659.0, 713.0, and 767.0 in2."
+    }
+  ],
+  "entries": {
+    "aashto_pci_type_i": {
+      "designation": "AASHTO Type I",
+      "description": "AASHTO standard precast, prestressed concrete I-beam Type I, 28 in deep.",
+      "source_id": "pci_bdm_appendix_b_aashto_i_beams_nov_2011",
+      "geometry_type_id": "GLOB-GEO0008",
+      "geometry_type_version": "1.0.0",
+      "representation": "exact",
+      "original_unit": "in",
+      "original_dimensions": {
+        "D1": {
+          "value": "28",
+          "description": "Overall depth.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type I row, column D1"
+        },
+        "D2": {
+          "value": "4",
+          "description": "Top flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type I row, column D2"
+        },
+        "D3": {
+          "value": "0",
+          "description": "Height of the outer top flange taper, adjacent to the flange edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type I row, column D3"
+        },
+        "D4": {
+          "value": "3",
+          "description": "Height of the inner top flange taper, adjacent to the web.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type I row, column D4"
+        },
+        "D5": {
+          "value": "5",
+          "description": "Height of the bottom flange taper, adjacent to the web.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type I row, column D5"
+        },
+        "D6": {
+          "value": "5",
+          "description": "Bottom flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type I row, column D6"
+        },
+        "B1": {
+          "value": "12",
+          "description": "Top flange width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type I row, column B1"
+        },
+        "B2": {
+          "value": "16",
+          "description": "Bottom flange width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type I row, column B2"
+        },
+        "B3": {
+          "value": "6",
+          "description": "Web width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type I row, column B3"
+        },
+        "B4": {
+          "value": "3",
+          "description": "Horizontal projection of the inner top flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type I row, column B4"
+        },
+        "B5": {
+          "value": "0",
+          "description": "Horizontal projection of the outer top flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type I row, column B5"
+        },
+        "B6": {
+          "value": "5",
+          "description": "Horizontal projection of the bottom flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type I row, column B6"
+        }
+      },
+      "source_conditions": [
+        {
+          "left": "D3",
+          "operator": "=",
+          "right": "0",
+          "description": "The top flange has a single taper."
+        },
+        {
+          "left": "B5",
+          "operator": "=",
+          "right": "0",
+          "description": "The top flange has no outer taper projection."
+        },
+        {
+          "left": "B1",
+          "operator": "=",
+          "right": "B3 + 2 * B4",
+          "description": "The top taper spans the full top flange projection beyond the web."
+        },
+        {
+          "left": "B2",
+          "operator": "=",
+          "right": "B3 + 2 * B6",
+          "description": "The bottom taper spans the full bottom flange projection beyond the web."
+        }
+      ],
+      "standard_parameters": {
+        "depth": {
+          "mapping": "direct",
+          "expression": "D1",
+          "value": 711.2
+        },
+        "web_thickness": {
+          "mapping": "direct",
+          "expression": "B3",
+          "value": 152.4
+        },
+        "top_flange_width": {
+          "mapping": "direct",
+          "expression": "B1",
+          "value": 304.8
+        },
+        "top_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D2",
+          "value": 101.6
+        },
+        "bottom_flange_width": {
+          "mapping": "direct",
+          "expression": "B2",
+          "value": 406.4
+        },
+        "bottom_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D6",
+          "value": 127
+        },
+        "top_transition_height": {
+          "mapping": "direct",
+          "expression": "D4",
+          "value": 76.2
+        },
+        "bottom_transition_height": {
+          "mapping": "direct",
+          "expression": "D5",
+          "value": 127
+        }
+      },
+      "contributor_parameters": [
+        "length"
+      ],
+      "published_properties": {
+        "cross_sectional_area": {
+          "value": "276",
+          "unit": "in2",
+          "locator": "Appendix B-7, Properties table, Type I row, column Area"
+        }
+      },
+      "limitations": [
+        "Nominal external concrete geometry only. Prestressing strands, reinforcement, inserts, end blocks, tolerances, and composite deck elements are not represented."
+      ]
+    },
+    "aashto_pci_type_ii": {
+      "designation": "AASHTO Type II",
+      "description": "AASHTO standard precast, prestressed concrete I-beam Type II, 36 in deep.",
+      "source_id": "pci_bdm_appendix_b_aashto_i_beams_nov_2011",
+      "geometry_type_id": "GLOB-GEO0008",
+      "geometry_type_version": "1.0.0",
+      "representation": "exact",
+      "original_unit": "in",
+      "original_dimensions": {
+        "D1": {
+          "value": "36",
+          "description": "Overall depth.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type II row, column D1"
+        },
+        "D2": {
+          "value": "6",
+          "description": "Top flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type II row, column D2"
+        },
+        "D3": {
+          "value": "0",
+          "description": "Height of the outer top flange taper, adjacent to the flange edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type II row, column D3"
+        },
+        "D4": {
+          "value": "3",
+          "description": "Height of the inner top flange taper, adjacent to the web.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type II row, column D4"
+        },
+        "D5": {
+          "value": "6",
+          "description": "Height of the bottom flange taper, adjacent to the web.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type II row, column D5"
+        },
+        "D6": {
+          "value": "6",
+          "description": "Bottom flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type II row, column D6"
+        },
+        "B1": {
+          "value": "12",
+          "description": "Top flange width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type II row, column B1"
+        },
+        "B2": {
+          "value": "18",
+          "description": "Bottom flange width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type II row, column B2"
+        },
+        "B3": {
+          "value": "6",
+          "description": "Web width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type II row, column B3"
+        },
+        "B4": {
+          "value": "3",
+          "description": "Horizontal projection of the inner top flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type II row, column B4"
+        },
+        "B5": {
+          "value": "0",
+          "description": "Horizontal projection of the outer top flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type II row, column B5"
+        },
+        "B6": {
+          "value": "6",
+          "description": "Horizontal projection of the bottom flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type II row, column B6"
+        }
+      },
+      "source_conditions": [
+        {
+          "left": "D3",
+          "operator": "=",
+          "right": "0",
+          "description": "The top flange has a single taper."
+        },
+        {
+          "left": "B5",
+          "operator": "=",
+          "right": "0",
+          "description": "The top flange has no outer taper projection."
+        },
+        {
+          "left": "B1",
+          "operator": "=",
+          "right": "B3 + 2 * B4",
+          "description": "The top taper spans the full top flange projection beyond the web."
+        },
+        {
+          "left": "B2",
+          "operator": "=",
+          "right": "B3 + 2 * B6",
+          "description": "The bottom taper spans the full bottom flange projection beyond the web."
+        }
+      ],
+      "standard_parameters": {
+        "depth": {
+          "mapping": "direct",
+          "expression": "D1",
+          "value": 914.4
+        },
+        "web_thickness": {
+          "mapping": "direct",
+          "expression": "B3",
+          "value": 152.4
+        },
+        "top_flange_width": {
+          "mapping": "direct",
+          "expression": "B1",
+          "value": 304.8
+        },
+        "top_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D2",
+          "value": 152.4
+        },
+        "bottom_flange_width": {
+          "mapping": "direct",
+          "expression": "B2",
+          "value": 457.2
+        },
+        "bottom_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D6",
+          "value": 152.4
+        },
+        "top_transition_height": {
+          "mapping": "direct",
+          "expression": "D4",
+          "value": 76.2
+        },
+        "bottom_transition_height": {
+          "mapping": "direct",
+          "expression": "D5",
+          "value": 152.4
+        }
+      },
+      "contributor_parameters": [
+        "length"
+      ],
+      "published_properties": {
+        "cross_sectional_area": {
+          "value": "369",
+          "unit": "in2",
+          "locator": "Appendix B-7, Properties table, Type II row, column Area"
+        }
+      },
+      "limitations": [
+        "Nominal external concrete geometry only. Prestressing strands, reinforcement, inserts, end blocks, tolerances, and composite deck elements are not represented."
+      ]
+    },
+    "aashto_pci_type_iii": {
+      "designation": "AASHTO Type III",
+      "description": "AASHTO standard precast, prestressed concrete I-beam Type III, 45 in deep.",
+      "source_id": "pci_bdm_appendix_b_aashto_i_beams_nov_2011",
+      "geometry_type_id": "GLOB-GEO0008",
+      "geometry_type_version": "1.0.0",
+      "representation": "exact",
+      "original_unit": "in",
+      "original_dimensions": {
+        "D1": {
+          "value": "45",
+          "description": "Overall depth.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type III row, column D1"
+        },
+        "D2": {
+          "value": "7",
+          "description": "Top flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type III row, column D2"
+        },
+        "D3": {
+          "value": "0",
+          "description": "Height of the outer top flange taper, adjacent to the flange edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type III row, column D3"
+        },
+        "D4": {
+          "value": "4.5",
+          "description": "Height of the inner top flange taper, adjacent to the web.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type III row, column D4"
+        },
+        "D5": {
+          "value": "7.5",
+          "description": "Height of the bottom flange taper, adjacent to the web.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type III row, column D5"
+        },
+        "D6": {
+          "value": "7",
+          "description": "Bottom flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type III row, column D6"
+        },
+        "B1": {
+          "value": "16",
+          "description": "Top flange width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type III row, column B1"
+        },
+        "B2": {
+          "value": "22",
+          "description": "Bottom flange width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type III row, column B2"
+        },
+        "B3": {
+          "value": "7",
+          "description": "Web width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type III row, column B3"
+        },
+        "B4": {
+          "value": "4.5",
+          "description": "Horizontal projection of the inner top flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type III row, column B4"
+        },
+        "B5": {
+          "value": "0",
+          "description": "Horizontal projection of the outer top flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type III row, column B5"
+        },
+        "B6": {
+          "value": "7.5",
+          "description": "Horizontal projection of the bottom flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type III row, column B6"
+        }
+      },
+      "source_conditions": [
+        {
+          "left": "D3",
+          "operator": "=",
+          "right": "0",
+          "description": "The top flange has a single taper."
+        },
+        {
+          "left": "B5",
+          "operator": "=",
+          "right": "0",
+          "description": "The top flange has no outer taper projection."
+        },
+        {
+          "left": "B1",
+          "operator": "=",
+          "right": "B3 + 2 * B4",
+          "description": "The top taper spans the full top flange projection beyond the web."
+        },
+        {
+          "left": "B2",
+          "operator": "=",
+          "right": "B3 + 2 * B6",
+          "description": "The bottom taper spans the full bottom flange projection beyond the web."
+        }
+      ],
+      "standard_parameters": {
+        "depth": {
+          "mapping": "direct",
+          "expression": "D1",
+          "value": 1143
+        },
+        "web_thickness": {
+          "mapping": "direct",
+          "expression": "B3",
+          "value": 177.8
+        },
+        "top_flange_width": {
+          "mapping": "direct",
+          "expression": "B1",
+          "value": 406.4
+        },
+        "top_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D2",
+          "value": 177.8
+        },
+        "bottom_flange_width": {
+          "mapping": "direct",
+          "expression": "B2",
+          "value": 558.8
+        },
+        "bottom_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D6",
+          "value": 177.8
+        },
+        "top_transition_height": {
+          "mapping": "direct",
+          "expression": "D4",
+          "value": 114.3
+        },
+        "bottom_transition_height": {
+          "mapping": "direct",
+          "expression": "D5",
+          "value": 190.5
+        }
+      },
+      "contributor_parameters": [
+        "length"
+      ],
+      "published_properties": {
+        "cross_sectional_area": {
+          "value": "560",
+          "unit": "in2",
+          "locator": "Appendix B-7, Properties table, Type III row, column Area",
+          "note": "The published area is rounded. The area of the dimensioned section is 559.5 in2, as tabulated by Brice and Pickings (2021)."
+        }
+      },
+      "limitations": [
+        "Nominal external concrete geometry only. Prestressing strands, reinforcement, inserts, end blocks, tolerances, and composite deck elements are not represented."
+      ]
+    },
+    "aashto_pci_type_iv": {
+      "designation": "AASHTO Type IV",
+      "description": "AASHTO standard precast, prestressed concrete I-beam Type IV, 54 in deep.",
+      "source_id": "pci_bdm_appendix_b_aashto_i_beams_nov_2011",
+      "geometry_type_id": "GLOB-GEO0008",
+      "geometry_type_version": "1.0.0",
+      "representation": "exact",
+      "original_unit": "in",
+      "original_dimensions": {
+        "D1": {
+          "value": "54",
+          "description": "Overall depth.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type IV row, column D1"
+        },
+        "D2": {
+          "value": "8",
+          "description": "Top flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type IV row, column D2"
+        },
+        "D3": {
+          "value": "0",
+          "description": "Height of the outer top flange taper, adjacent to the flange edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type IV row, column D3"
+        },
+        "D4": {
+          "value": "6",
+          "description": "Height of the inner top flange taper, adjacent to the web.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type IV row, column D4"
+        },
+        "D5": {
+          "value": "9",
+          "description": "Height of the bottom flange taper, adjacent to the web.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type IV row, column D5"
+        },
+        "D6": {
+          "value": "8",
+          "description": "Bottom flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type IV row, column D6"
+        },
+        "B1": {
+          "value": "20",
+          "description": "Top flange width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type IV row, column B1"
+        },
+        "B2": {
+          "value": "26",
+          "description": "Bottom flange width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type IV row, column B2"
+        },
+        "B3": {
+          "value": "8",
+          "description": "Web width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type IV row, column B3"
+        },
+        "B4": {
+          "value": "6",
+          "description": "Horizontal projection of the inner top flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type IV row, column B4"
+        },
+        "B5": {
+          "value": "0",
+          "description": "Horizontal projection of the outer top flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type IV row, column B5"
+        },
+        "B6": {
+          "value": "9",
+          "description": "Horizontal projection of the bottom flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type IV row, column B6"
+        }
+      },
+      "source_conditions": [
+        {
+          "left": "D3",
+          "operator": "=",
+          "right": "0",
+          "description": "The top flange has a single taper."
+        },
+        {
+          "left": "B5",
+          "operator": "=",
+          "right": "0",
+          "description": "The top flange has no outer taper projection."
+        },
+        {
+          "left": "B1",
+          "operator": "=",
+          "right": "B3 + 2 * B4",
+          "description": "The top taper spans the full top flange projection beyond the web."
+        },
+        {
+          "left": "B2",
+          "operator": "=",
+          "right": "B3 + 2 * B6",
+          "description": "The bottom taper spans the full bottom flange projection beyond the web."
+        }
+      ],
+      "standard_parameters": {
+        "depth": {
+          "mapping": "direct",
+          "expression": "D1",
+          "value": 1371.6
+        },
+        "web_thickness": {
+          "mapping": "direct",
+          "expression": "B3",
+          "value": 203.2
+        },
+        "top_flange_width": {
+          "mapping": "direct",
+          "expression": "B1",
+          "value": 508
+        },
+        "top_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D2",
+          "value": 203.2
+        },
+        "bottom_flange_width": {
+          "mapping": "direct",
+          "expression": "B2",
+          "value": 660.4
+        },
+        "bottom_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D6",
+          "value": 203.2
+        },
+        "top_transition_height": {
+          "mapping": "direct",
+          "expression": "D4",
+          "value": 152.4
+        },
+        "bottom_transition_height": {
+          "mapping": "direct",
+          "expression": "D5",
+          "value": 228.6
+        }
+      },
+      "contributor_parameters": [
+        "length"
+      ],
+      "published_properties": {
+        "cross_sectional_area": {
+          "value": "789",
+          "unit": "in2",
+          "locator": "Appendix B-7, Properties table, Type IV row, column Area",
+          "note": "Geren and Tadros (1994), Table A1, list 786 in2. The dimensioned section, PCI, and Brice and Pickings (2021) give 789 in2."
+        }
+      },
+      "limitations": [
+        "Nominal external concrete geometry only. Prestressing strands, reinforcement, inserts, end blocks, tolerances, and composite deck elements are not represented."
+      ]
+    },
+    "aashto_pci_type_v": {
+      "designation": "AASHTO Type V",
+      "description": "AASHTO standard precast, prestressed concrete I-beam Type V, 63 in deep.",
+      "source_id": "pci_bdm_appendix_b_aashto_i_beams_nov_2011",
+      "geometry_type_id": "GLOB-GEO0008",
+      "geometry_type_version": "1.0.0",
+      "representation": "approximate",
+      "original_unit": "in",
+      "original_dimensions": {
+        "D1": {
+          "value": "63",
+          "description": "Overall depth.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type V row, column D1"
+        },
+        "D2": {
+          "value": "5",
+          "description": "Top flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type V row, column D2"
+        },
+        "D3": {
+          "value": "3",
+          "description": "Height of the outer top flange taper, adjacent to the flange edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type V row, column D3"
+        },
+        "D4": {
+          "value": "4",
+          "description": "Height of the inner top flange taper, adjacent to the web.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type V row, column D4"
+        },
+        "D5": {
+          "value": "10",
+          "description": "Height of the bottom flange taper, adjacent to the web.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type V row, column D5"
+        },
+        "D6": {
+          "value": "8",
+          "description": "Bottom flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type V row, column D6"
+        },
+        "B1": {
+          "value": "42",
+          "description": "Top flange width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type V row, column B1"
+        },
+        "B2": {
+          "value": "28",
+          "description": "Bottom flange width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type V row, column B2"
+        },
+        "B3": {
+          "value": "8",
+          "description": "Web width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type V row, column B3"
+        },
+        "B4": {
+          "value": "4",
+          "description": "Horizontal projection of the inner top flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type V row, column B4"
+        },
+        "B5": {
+          "value": "13",
+          "description": "Horizontal projection of the outer top flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type V row, column B5"
+        },
+        "B6": {
+          "value": "10",
+          "description": "Horizontal projection of the bottom flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type V row, column B6"
+        }
+      },
+      "source_conditions": [
+        {
+          "left": "B1",
+          "operator": "=",
+          "right": "B3 + 2 * B4 + 2 * B5",
+          "description": "The two top tapers together span the full top flange projection beyond the web."
+        },
+        {
+          "left": "B2",
+          "operator": "=",
+          "right": "B3 + 2 * B6",
+          "description": "The bottom taper spans the full bottom flange projection beyond the web."
+        }
+      ],
+      "standard_parameters": {
+        "depth": {
+          "mapping": "direct",
+          "expression": "D1",
+          "value": 1600.2
+        },
+        "web_thickness": {
+          "mapping": "direct",
+          "expression": "B3",
+          "value": 203.2
+        },
+        "top_flange_width": {
+          "mapping": "direct",
+          "expression": "B1",
+          "value": 1066.8
+        },
+        "top_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D2",
+          "value": 127
+        },
+        "bottom_flange_width": {
+          "mapping": "direct",
+          "expression": "B2",
+          "value": 711.2
+        },
+        "bottom_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D6",
+          "value": 203.2
+        },
+        "top_transition_height": {
+          "mapping": "area_preserving_equivalent",
+          "expression": "2 * (D3 * ((B1 + (B3 + 2 * B4)) / 2 - B3) + D4 * (((B3 + 2 * B4) + B3) / 2 - B3)) / (B1 - B3)",
+          "canonical_rounding": {
+            "decimal_places": 3
+          },
+          "value": 118.035
+        },
+        "bottom_transition_height": {
+          "mapping": "direct",
+          "expression": "D5",
+          "value": 254
+        }
+      },
+      "contributor_parameters": [
+        "length"
+      ],
+      "published_properties": {
+        "cross_sectional_area": {
+          "value": "1013",
+          "unit": "in2",
+          "locator": "Appendix B-7, Properties table, Type V row, column Area"
+        }
+      },
+      "limitations": [
+        "The source top flange has two linear tapers on each side. They are represented by one linear transition spanning the full top flange projection beyond the web, with the area-preserving equivalent height top_transition_height. All other dimensions are represented exactly.",
+        "Equivalence is limited to the gross cross-sectional area. No equivalence is claimed for the centroid location, moments of inertia, torsion constant, or structural response.",
+        "top_transition_height is rounded to 0.001 mm. The resulting gross area differs from the exact source area by less than 0.0005 mm times (top_flange_width - web_thickness) / 2.",
+        "Nominal external concrete geometry only. Prestressing strands, reinforcement, inserts, end blocks, tolerances, and composite deck elements are not represented."
+      ]
+    },
+    "aashto_pci_type_vi": {
+      "designation": "AASHTO Type VI",
+      "description": "AASHTO standard precast, prestressed concrete I-beam Type VI, 72 in deep.",
+      "source_id": "pci_bdm_appendix_b_aashto_i_beams_nov_2011",
+      "geometry_type_id": "GLOB-GEO0008",
+      "geometry_type_version": "1.0.0",
+      "representation": "approximate",
+      "original_unit": "in",
+      "original_dimensions": {
+        "D1": {
+          "value": "72",
+          "description": "Overall depth.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type VI row, column D1"
+        },
+        "D2": {
+          "value": "5",
+          "description": "Top flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type VI row, column D2"
+        },
+        "D3": {
+          "value": "3",
+          "description": "Height of the outer top flange taper, adjacent to the flange edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type VI row, column D3"
+        },
+        "D4": {
+          "value": "4",
+          "description": "Height of the inner top flange taper, adjacent to the web.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type VI row, column D4"
+        },
+        "D5": {
+          "value": "10",
+          "description": "Height of the bottom flange taper, adjacent to the web.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type VI row, column D5"
+        },
+        "D6": {
+          "value": "8",
+          "description": "Bottom flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type VI row, column D6"
+        },
+        "B1": {
+          "value": "42",
+          "description": "Top flange width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type VI row, column B1"
+        },
+        "B2": {
+          "value": "28",
+          "description": "Bottom flange width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type VI row, column B2"
+        },
+        "B3": {
+          "value": "8",
+          "description": "Web width.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type VI row, column B3"
+        },
+        "B4": {
+          "value": "4",
+          "description": "Horizontal projection of the inner top flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type VI row, column B4"
+        },
+        "B5": {
+          "value": "13",
+          "description": "Horizontal projection of the outer top flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type VI row, column B5"
+        },
+        "B6": {
+          "value": "10",
+          "description": "Horizontal projection of the bottom flange taper on each side.",
+          "locator": "Appendix B-7, Dimensions (inches) table, Type VI row, column B6"
+        }
+      },
+      "source_conditions": [
+        {
+          "left": "B1",
+          "operator": "=",
+          "right": "B3 + 2 * B4 + 2 * B5",
+          "description": "The two top tapers together span the full top flange projection beyond the web."
+        },
+        {
+          "left": "B2",
+          "operator": "=",
+          "right": "B3 + 2 * B6",
+          "description": "The bottom taper spans the full bottom flange projection beyond the web."
+        }
+      ],
+      "standard_parameters": {
+        "depth": {
+          "mapping": "direct",
+          "expression": "D1",
+          "value": 1828.8
+        },
+        "web_thickness": {
+          "mapping": "direct",
+          "expression": "B3",
+          "value": 203.2
+        },
+        "top_flange_width": {
+          "mapping": "direct",
+          "expression": "B1",
+          "value": 1066.8
+        },
+        "top_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D2",
+          "value": 127
+        },
+        "bottom_flange_width": {
+          "mapping": "direct",
+          "expression": "B2",
+          "value": 711.2
+        },
+        "bottom_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D6",
+          "value": 203.2
+        },
+        "top_transition_height": {
+          "mapping": "area_preserving_equivalent",
+          "expression": "2 * (D3 * ((B1 + (B3 + 2 * B4)) / 2 - B3) + D4 * (((B3 + 2 * B4) + B3) / 2 - B3)) / (B1 - B3)",
+          "canonical_rounding": {
+            "decimal_places": 3
+          },
+          "value": 118.035
+        },
+        "bottom_transition_height": {
+          "mapping": "direct",
+          "expression": "D5",
+          "value": 254
+        }
+      },
+      "contributor_parameters": [
+        "length"
+      ],
+      "published_properties": {
+        "cross_sectional_area": {
+          "value": "1085",
+          "unit": "in2",
+          "locator": "Appendix B-7, Properties table, Type VI row, column Area"
+        }
+      },
+      "limitations": [
+        "The source top flange has two linear tapers on each side. They are represented by one linear transition spanning the full top flange projection beyond the web, with the area-preserving equivalent height top_transition_height. All other dimensions are represented exactly.",
+        "Equivalence is limited to the gross cross-sectional area. No equivalence is claimed for the centroid location, moments of inertia, torsion constant, or structural response.",
+        "top_transition_height is rounded to 0.001 mm. The resulting gross area differs from the exact source area by less than 0.0005 mm times (top_flange_width - web_thickness) / 2.",
+        "Nominal external concrete geometry only. Prestressing strands, reinforcement, inserts, end blocks, tolerances, and composite deck elements are not represented."
+      ]
+    },
+    "aashto_pci_bt_54": {
+      "designation": "AASHTO-PCI BT-54",
+      "description": "AASHTO-PCI precast, prestressed concrete bulb-tee BT-54, 54 in deep.",
+      "source_id": "pci_bdm_appendix_b_aashto_pci_bulb_tees_nov_2011",
+      "geometry_type_id": "GLOB-GEO0008",
+      "geometry_type_version": "1.0.0",
+      "representation": "approximate",
+      "original_unit": "in",
+      "original_dimensions": {
+        "D1": {
+          "value": "54",
+          "description": "Overall depth.",
+          "locator": "Appendix B-9, Properties table, BT-54 row, column H"
+        },
+        "D2": {
+          "value": "3.5",
+          "description": "Top flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-9, section drawing, dimension 3.5\" at the top flange edge"
+        },
+        "D3": {
+          "value": "2",
+          "description": "Height of the outer top flange taper, adjacent to the flange edge.",
+          "locator": "Appendix B-9, section drawing, upper dimension 2\" below the top flange edge thickness"
+        },
+        "D4": {
+          "value": "2",
+          "description": "Height of the inner top flange taper, adjacent to the web.",
+          "locator": "Appendix B-9, section drawing, lower dimension 2\" below the top flange edge thickness"
+        },
+        "D5": {
+          "value": "4.5",
+          "description": "Height of the bottom flange taper, adjacent to the web.",
+          "locator": "Appendix B-9, section drawing, dimension 4.5\" above the bottom flange edge thickness"
+        },
+        "D6": {
+          "value": "6",
+          "description": "Bottom flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-9, section drawing, dimension 6\" at the bottom flange edge"
+        },
+        "B1": {
+          "value": "42",
+          "description": "Top flange width.",
+          "locator": "Appendix B-9, section drawing, dimension 3'-6\" across the top flange"
+        },
+        "B2": {
+          "value": "26",
+          "description": "Bottom flange width.",
+          "locator": "Appendix B-9, section drawing, dimension 2'-2\" across the bottom flange"
+        },
+        "B3": {
+          "value": "6",
+          "description": "Web width.",
+          "locator": "Appendix B-9, section drawing, dimension 6\" across the web"
+        },
+        "B4": {
+          "value": "2",
+          "description": "Horizontal projection of the inner top flange taper on each side.",
+          "locator": "Appendix B-9, section drawing, dimension 2\" between the end of the outer top taper and the web face"
+        },
+        "B5": {
+          "value": "16",
+          "description": "Horizontal projection of the outer top flange taper on each side.",
+          "locator": "Appendix B-9, section drawing, dimension 1'-4\" from the top flange edge to the end of the outer top taper"
+        },
+        "B6": {
+          "value": "10",
+          "description": "Horizontal projection of the bottom flange taper on each side.",
+          "locator": "Appendix B-9, section drawing, dimension 10\" from the bottom flange edge to the web face"
+        }
+      },
+      "source_conditions": [
+        {
+          "left": "B1",
+          "operator": "=",
+          "right": "B3 + 2 * B4 + 2 * B5",
+          "description": "The two top tapers together span the full top flange projection beyond the web."
+        },
+        {
+          "left": "B2",
+          "operator": "=",
+          "right": "B3 + 2 * B6",
+          "description": "The bottom taper spans the full bottom flange projection beyond the web."
+        },
+        {
+          "left": "D1 - D2 - D3 - D4 - D5 - D6",
+          "operator": "=",
+          "right": "36",
+          "description": "The clear web height equals the published Hw of BT-54 (Appendix B-9, Properties table)."
+        }
+      ],
+      "standard_parameters": {
+        "depth": {
+          "mapping": "direct",
+          "expression": "D1",
+          "value": 1371.6
+        },
+        "web_thickness": {
+          "mapping": "direct",
+          "expression": "B3",
+          "value": 152.4
+        },
+        "top_flange_width": {
+          "mapping": "direct",
+          "expression": "B1",
+          "value": 1066.8
+        },
+        "top_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D2",
+          "value": 88.9
+        },
+        "bottom_flange_width": {
+          "mapping": "direct",
+          "expression": "B2",
+          "value": 660.4
+        },
+        "bottom_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D6",
+          "value": 152.4
+        },
+        "top_transition_height": {
+          "mapping": "area_preserving_equivalent",
+          "expression": "2 * (D3 * ((B1 + (B3 + 2 * B4)) / 2 - B3) + D4 * (((B3 + 2 * B4) + B3) / 2 - B3)) / (B1 - B3)",
+          "canonical_rounding": {
+            "decimal_places": 3
+          },
+          "value": 62.089
+        },
+        "bottom_transition_height": {
+          "mapping": "direct",
+          "expression": "D5",
+          "value": 114.3
+        }
+      },
+      "contributor_parameters": [
+        "length"
+      ],
+      "published_properties": {
+        "cross_sectional_area": {
+          "value": "659",
+          "unit": "in2",
+          "locator": "Appendix B-9, Properties table, BT-54 row, column Area"
+        }
+      },
+      "limitations": [
+        "The source top flange has two linear tapers on each side. They are represented by one linear transition spanning the full top flange projection beyond the web, with the area-preserving equivalent height top_transition_height. All other dimensions are represented exactly.",
+        "Equivalence is limited to the gross cross-sectional area. No equivalence is claimed for the centroid location, moments of inertia, torsion constant, or structural response.",
+        "top_transition_height is rounded to 0.001 mm. The resulting gross area differs from the exact source area by less than 0.0005 mm times (top_flange_width - web_thickness) / 2.",
+        "The source drawing shows rounded corners of the bottom flange without dimensions. They are not represented.",
+        "Nominal external concrete geometry only. Prestressing strands, reinforcement, inserts, end blocks, tolerances, and composite deck elements are not represented."
+      ]
+    },
+    "aashto_pci_bt_63": {
+      "designation": "AASHTO-PCI BT-63",
+      "description": "AASHTO-PCI precast, prestressed concrete bulb-tee BT-63, 63 in deep.",
+      "source_id": "pci_bdm_appendix_b_aashto_pci_bulb_tees_nov_2011",
+      "geometry_type_id": "GLOB-GEO0008",
+      "geometry_type_version": "1.0.0",
+      "representation": "approximate",
+      "original_unit": "in",
+      "original_dimensions": {
+        "D1": {
+          "value": "63",
+          "description": "Overall depth.",
+          "locator": "Appendix B-9, Properties table, BT-63 row, column H"
+        },
+        "D2": {
+          "value": "3.5",
+          "description": "Top flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-9, section drawing, dimension 3.5\" at the top flange edge"
+        },
+        "D3": {
+          "value": "2",
+          "description": "Height of the outer top flange taper, adjacent to the flange edge.",
+          "locator": "Appendix B-9, section drawing, upper dimension 2\" below the top flange edge thickness"
+        },
+        "D4": {
+          "value": "2",
+          "description": "Height of the inner top flange taper, adjacent to the web.",
+          "locator": "Appendix B-9, section drawing, lower dimension 2\" below the top flange edge thickness"
+        },
+        "D5": {
+          "value": "4.5",
+          "description": "Height of the bottom flange taper, adjacent to the web.",
+          "locator": "Appendix B-9, section drawing, dimension 4.5\" above the bottom flange edge thickness"
+        },
+        "D6": {
+          "value": "6",
+          "description": "Bottom flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-9, section drawing, dimension 6\" at the bottom flange edge"
+        },
+        "B1": {
+          "value": "42",
+          "description": "Top flange width.",
+          "locator": "Appendix B-9, section drawing, dimension 3'-6\" across the top flange"
+        },
+        "B2": {
+          "value": "26",
+          "description": "Bottom flange width.",
+          "locator": "Appendix B-9, section drawing, dimension 2'-2\" across the bottom flange"
+        },
+        "B3": {
+          "value": "6",
+          "description": "Web width.",
+          "locator": "Appendix B-9, section drawing, dimension 6\" across the web"
+        },
+        "B4": {
+          "value": "2",
+          "description": "Horizontal projection of the inner top flange taper on each side.",
+          "locator": "Appendix B-9, section drawing, dimension 2\" between the end of the outer top taper and the web face"
+        },
+        "B5": {
+          "value": "16",
+          "description": "Horizontal projection of the outer top flange taper on each side.",
+          "locator": "Appendix B-9, section drawing, dimension 1'-4\" from the top flange edge to the end of the outer top taper"
+        },
+        "B6": {
+          "value": "10",
+          "description": "Horizontal projection of the bottom flange taper on each side.",
+          "locator": "Appendix B-9, section drawing, dimension 10\" from the bottom flange edge to the web face"
+        }
+      },
+      "source_conditions": [
+        {
+          "left": "B1",
+          "operator": "=",
+          "right": "B3 + 2 * B4 + 2 * B5",
+          "description": "The two top tapers together span the full top flange projection beyond the web."
+        },
+        {
+          "left": "B2",
+          "operator": "=",
+          "right": "B3 + 2 * B6",
+          "description": "The bottom taper spans the full bottom flange projection beyond the web."
+        },
+        {
+          "left": "D1 - D2 - D3 - D4 - D5 - D6",
+          "operator": "=",
+          "right": "45",
+          "description": "The clear web height equals the published Hw of BT-63 (Appendix B-9, Properties table)."
+        }
+      ],
+      "standard_parameters": {
+        "depth": {
+          "mapping": "direct",
+          "expression": "D1",
+          "value": 1600.2
+        },
+        "web_thickness": {
+          "mapping": "direct",
+          "expression": "B3",
+          "value": 152.4
+        },
+        "top_flange_width": {
+          "mapping": "direct",
+          "expression": "B1",
+          "value": 1066.8
+        },
+        "top_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D2",
+          "value": 88.9
+        },
+        "bottom_flange_width": {
+          "mapping": "direct",
+          "expression": "B2",
+          "value": 660.4
+        },
+        "bottom_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D6",
+          "value": 152.4
+        },
+        "top_transition_height": {
+          "mapping": "area_preserving_equivalent",
+          "expression": "2 * (D3 * ((B1 + (B3 + 2 * B4)) / 2 - B3) + D4 * (((B3 + 2 * B4) + B3) / 2 - B3)) / (B1 - B3)",
+          "canonical_rounding": {
+            "decimal_places": 3
+          },
+          "value": 62.089
+        },
+        "bottom_transition_height": {
+          "mapping": "direct",
+          "expression": "D5",
+          "value": 114.3
+        }
+      },
+      "contributor_parameters": [
+        "length"
+      ],
+      "published_properties": {
+        "cross_sectional_area": {
+          "value": "713",
+          "unit": "in2",
+          "locator": "Appendix B-9, Properties table, BT-63 row, column Area"
+        }
+      },
+      "limitations": [
+        "The source top flange has two linear tapers on each side. They are represented by one linear transition spanning the full top flange projection beyond the web, with the area-preserving equivalent height top_transition_height. All other dimensions are represented exactly.",
+        "Equivalence is limited to the gross cross-sectional area. No equivalence is claimed for the centroid location, moments of inertia, torsion constant, or structural response.",
+        "top_transition_height is rounded to 0.001 mm. The resulting gross area differs from the exact source area by less than 0.0005 mm times (top_flange_width - web_thickness) / 2.",
+        "The source drawing shows rounded corners of the bottom flange without dimensions. They are not represented.",
+        "Nominal external concrete geometry only. Prestressing strands, reinforcement, inserts, end blocks, tolerances, and composite deck elements are not represented."
+      ]
+    },
+    "aashto_pci_bt_72": {
+      "designation": "AASHTO-PCI BT-72",
+      "description": "AASHTO-PCI precast, prestressed concrete bulb-tee BT-72, 72 in deep.",
+      "source_id": "pci_bdm_appendix_b_aashto_pci_bulb_tees_nov_2011",
+      "geometry_type_id": "GLOB-GEO0008",
+      "geometry_type_version": "1.0.0",
+      "representation": "approximate",
+      "original_unit": "in",
+      "original_dimensions": {
+        "D1": {
+          "value": "72",
+          "description": "Overall depth.",
+          "locator": "Appendix B-9, Properties table, BT-72 row, column H"
+        },
+        "D2": {
+          "value": "3.5",
+          "description": "Top flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-9, section drawing, dimension 3.5\" at the top flange edge"
+        },
+        "D3": {
+          "value": "2",
+          "description": "Height of the outer top flange taper, adjacent to the flange edge.",
+          "locator": "Appendix B-9, section drawing, upper dimension 2\" below the top flange edge thickness"
+        },
+        "D4": {
+          "value": "2",
+          "description": "Height of the inner top flange taper, adjacent to the web.",
+          "locator": "Appendix B-9, section drawing, lower dimension 2\" below the top flange edge thickness"
+        },
+        "D5": {
+          "value": "4.5",
+          "description": "Height of the bottom flange taper, adjacent to the web.",
+          "locator": "Appendix B-9, section drawing, dimension 4.5\" above the bottom flange edge thickness"
+        },
+        "D6": {
+          "value": "6",
+          "description": "Bottom flange thickness at the outer lateral edge.",
+          "locator": "Appendix B-9, section drawing, dimension 6\" at the bottom flange edge"
+        },
+        "B1": {
+          "value": "42",
+          "description": "Top flange width.",
+          "locator": "Appendix B-9, section drawing, dimension 3'-6\" across the top flange"
+        },
+        "B2": {
+          "value": "26",
+          "description": "Bottom flange width.",
+          "locator": "Appendix B-9, section drawing, dimension 2'-2\" across the bottom flange"
+        },
+        "B3": {
+          "value": "6",
+          "description": "Web width.",
+          "locator": "Appendix B-9, section drawing, dimension 6\" across the web"
+        },
+        "B4": {
+          "value": "2",
+          "description": "Horizontal projection of the inner top flange taper on each side.",
+          "locator": "Appendix B-9, section drawing, dimension 2\" between the end of the outer top taper and the web face"
+        },
+        "B5": {
+          "value": "16",
+          "description": "Horizontal projection of the outer top flange taper on each side.",
+          "locator": "Appendix B-9, section drawing, dimension 1'-4\" from the top flange edge to the end of the outer top taper"
+        },
+        "B6": {
+          "value": "10",
+          "description": "Horizontal projection of the bottom flange taper on each side.",
+          "locator": "Appendix B-9, section drawing, dimension 10\" from the bottom flange edge to the web face"
+        }
+      },
+      "source_conditions": [
+        {
+          "left": "B1",
+          "operator": "=",
+          "right": "B3 + 2 * B4 + 2 * B5",
+          "description": "The two top tapers together span the full top flange projection beyond the web."
+        },
+        {
+          "left": "B2",
+          "operator": "=",
+          "right": "B3 + 2 * B6",
+          "description": "The bottom taper spans the full bottom flange projection beyond the web."
+        },
+        {
+          "left": "D1 - D2 - D3 - D4 - D5 - D6",
+          "operator": "=",
+          "right": "54",
+          "description": "The clear web height equals the published Hw of BT-72 (Appendix B-9, Properties table)."
+        }
+      ],
+      "standard_parameters": {
+        "depth": {
+          "mapping": "direct",
+          "expression": "D1",
+          "value": 1828.8
+        },
+        "web_thickness": {
+          "mapping": "direct",
+          "expression": "B3",
+          "value": 152.4
+        },
+        "top_flange_width": {
+          "mapping": "direct",
+          "expression": "B1",
+          "value": 1066.8
+        },
+        "top_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D2",
+          "value": 88.9
+        },
+        "bottom_flange_width": {
+          "mapping": "direct",
+          "expression": "B2",
+          "value": 660.4
+        },
+        "bottom_flange_thickness": {
+          "mapping": "direct",
+          "expression": "D6",
+          "value": 152.4
+        },
+        "top_transition_height": {
+          "mapping": "area_preserving_equivalent",
+          "expression": "2 * (D3 * ((B1 + (B3 + 2 * B4)) / 2 - B3) + D4 * (((B3 + 2 * B4) + B3) / 2 - B3)) / (B1 - B3)",
+          "canonical_rounding": {
+            "decimal_places": 3
+          },
+          "value": 62.089
+        },
+        "bottom_transition_height": {
+          "mapping": "direct",
+          "expression": "D5",
+          "value": 114.3
+        }
+      },
+      "contributor_parameters": [
+        "length"
+      ],
+      "published_properties": {
+        "cross_sectional_area": {
+          "value": "767",
+          "unit": "in2",
+          "locator": "Appendix B-9, Properties table, BT-72 row, column Area"
+        }
+      },
+      "limitations": [
+        "The source top flange has two linear tapers on each side. They are represented by one linear transition spanning the full top flange projection beyond the web, with the area-preserving equivalent height top_transition_height. All other dimensions are represented exactly.",
+        "Equivalence is limited to the gross cross-sectional area. No equivalence is claimed for the centroid location, moments of inertia, torsion constant, or structural response.",
+        "top_transition_height is rounded to 0.001 mm. The resulting gross area differs from the exact source area by less than 0.0005 mm times (top_flange_width - web_thickness) / 2.",
+        "The source drawing shows rounded corners of the bottom flange without dimensions. They are not represented.",
+        "Nominal external concrete geometry only. Prestressing strands, reinforcement, inserts, end blocks, tolerances, and composite deck elements are not represented."
+      ]
+    }
+  }
+}
