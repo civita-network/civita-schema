@@ -7,6 +7,7 @@
 \usepackage{lmodern}
 \usepackage{tikz}
 \input{civita_geometry_style.tex}
+\usetikzlibrary{calc}
 \pdfinfoomitdate=1
 \def\Len{132} % length
 \def\Dep{72} % depth
@@ -46,13 +47,44 @@
 \begin{tikzpicture}[civita/figure]
 \CivitaCanvas
 % From +x,+y,+z. Paint the lower flange first, then web and upper flange.
+% Visibility: P is hidden iff P+t(1,1,1), t>0, enters the solid. For this
+% extrusion the profile ray q+t(1,1) must enter the section before x+t
+% reaches \Len. Faces 2-3, 3-4, 4-5, 6-7, 7-8, 11-12 and end b face the
+% viewer; end a and faces 1-2, 5-6, 8-9, 9-10, 10-11, 12-1 face away. The
+% whole end b and edges 2, 3, 4, 6, 7, 8 are visible. Edges 1, 5, 9, 10, 11
+% are hidden. The ray from vertex 12 meets the web after the bottom
+% overhang, so edge 12 is visible only for x >= \Len-(\Bot-\Web)/2. At end
+% a, rays from the web side 4-5 above \High-(\Top-\Web)/2+\TH meet the
+% underside of the top flange.
+\pgfmathsetmacro{\TopOver}{(\Top-\Web)/2}
+\pgfmathsetmacro{\BotOver}{(\Bot-\Web)/2}
+\pgfmathsetmacro{\WebBreak}{\High-\TopOver+\TH}
+\pgfmathsetmacro{\LegBreak}{\Len-\BotOver}
+\ifdim\TH pt<\TopOver pt\else\PackageError{section}{Visibility: face 5-6}{}\fi
+\ifdim\BH pt<\BotOver pt\else\PackageError{section}{Visibility: face 11-12}{}\fi
+\ifdim\WebBreak pt>\Low pt\else\PackageError{section}{Visibility: web}{}\fi
+\ifdim\dimexpr\BT pt+\BotOver pt\relax<\High pt\else
+  \PackageError{section}{Visibility: edge 12}{}\fi
+\ifdim\dimexpr\Low pt+\TopOver pt\relax<\dimexpr\Dep pt-\TT pt\relax\else
+  \PackageError{section}{Visibility: edge 4}{}\fi
+\ifdim\LegBreak pt>0pt\else\PackageError{section}{Visibility: length}{}\fi
 \begin{CivitaPanel}{1}{1}{(a) 3D View}
 \begin{scope}[shift={(122,60)},x={(-\IsoH pt,-\IsoD pt)},y={(\IsoH pt,-\IsoD pt)},z={(0pt,2*\IsoD pt)}]
   \Points
+  \coordinate (aw) at (0,{\Web/2},\WebBreak);
+  \coordinate (c12) at (\LegBreak,{-\Bot/2},\BT);
+  % Unstroked fills, so that later fills cannot cover the dashed edges.
   \foreach \i/\j/\shade in {12/11/front,2/3/side,3/4/front,4/5/side,6/7/side,7/8/front}{
-    \draw[civita/\shade,civita/edge] (a\i)--(b\i)--(b\j)--(a\j)--cycle;
+    \path[civita/\shade] (a\i)--(b\i)--(b\j)--(a\j)--cycle;
   }
-  \draw[civita/end,civita/edge] \Outline{b};
+  \path[civita/end] \Outline{b};
+  \draw[civita/hidden] (aw)--(a5)--(a6) (a8)--(a9)--(a10)--(a11)--(a12)--(a1)--(a2);
+  \foreach \i in {1,5,9,10,11} \draw[civita/hidden] (a\i)--(b\i);
+  \draw[civita/hidden] (a12)--(c12);
+  \draw[civita/edge] (aw)--(a4)--(a3)--(a2) (a6)--(a7)--(a8);
+  \foreach \i in {2,3,4,6,7,8} \draw[civita/edge] (a\i)--(b\i);
+  \draw[civita/edge] (c12)--(b12);
+  \draw[civita/edge] \Outline{b};
   \CivitaAxis{O}{42,0,0}{east}{x}
   \CivitaAxis{O}{0,58,0}{west}{y}
   \CivitaAxis{O}{0,0,83}{south}{z}
@@ -85,8 +117,17 @@
   \CivitaOrigin{O}{north}
 \end{scope}
 \CivitaVerticalDimension{a6}{a7}{20}{rotate=90,above=1pt,xshift=-26pt}{\CivitaParameter{top_flange_thickness}}
-\CivitaVerticalDimension{b2}{b3}{153}{rotate=90,below=9pt,xshift=26pt}{\CivitaParameter{bottom_flange_thickness}}
-\CivitaVerticalDimension{b2}{b7}{160}{rotate=90,above=1pt}{\CivitaParameter{depth}}
+% Overall depth on the outer column, labeled outside. The local
+% bottom_flange_thickness takes the inner column, with a leader from its
+% midpoint to a horizontal label below the view.
+\CivitaVerticalDimension{b2}{b7}{163}{rotate=90,below=1.5pt}{\CivitaParameter{depth}}
+\draw[civita/dimension extension] (b3)--(155,0 |- b3);
+\draw[civita/dimension] (155,0 |- b2)--(155,0 |- b3);
+\coordinate (bft-level) at (0,10);
+\draw[civita/extension] ($(155,0 |- b2)!.5!(155,0 |- b3)$)
+  -- (155,0 |- bft-level) -- ([xshift=-3pt]155,0 |- bft-level);
+\node[civita/label,anchor=east] at ([xshift=-3.5pt]155,0 |- bft-level)
+  {\CivitaParameter{bottom_flange_thickness}};
 \end{CivitaPanel}
 % Along -x. End profile is unobstructed. Measure each slope vertically.
 \begin{CivitaPanel}{2}{2}{(d) y-z View}
