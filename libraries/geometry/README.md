@@ -1,4 +1,4 @@
-# Geometry libraries
+# Geometry Library and Geometry Standards
 
 ## Geometry library
 
@@ -53,12 +53,13 @@ The validator does not prove that a geometry's constraints can be satisfied toge
 
 #### Candidate validation without figure files
 
-`validateGeometryLibraries` runs structural and semantic validation of both libraries. It uses the generic and standardized library JSON files, both library schemas, `metadata.schema.json`, `scripts/geometry_library_validation.mjs`, and the dependencies in `package.json` and `package-lock.json`. With Node.js 24 LTS, run `npm ci` in the package root. To validate a standalone candidate `geometry.json`, add it to the generic library in memory using the command below. `geometry.json` may be anywhere on disk.
+`validateGeometryResources` runs structural and semantic validation of the Geometry Library and the Geometry Standards vocabulary. It uses `geometry_library.json`, `geometry_standards.json`, their schemas, `metadata.schema.json`, `scripts/geometry_library_validation.mjs`, `scripts/geometry_standards_validation.mjs`, and the dependencies in `package.json` and `package-lock.json`. With Node.js 24 LTS, run `npm ci` in the package root. To validate a standalone candidate `geometry.json`, add it to the library in memory using the command below. `geometry.json` may be anywhere on disk.
 
 ```bash
 node --input-type=module - /path/to/geometry.json <<'JS'
 import { readFileSync } from "node:fs";
-import { readJson, validateGeometryLibraries } from "./scripts/geometry_library_validation.mjs";
+import { readJson } from "./scripts/geometry_library_validation.mjs";
+import { readGeometryStandards, validateGeometryResources } from "./scripts/geometry_standards_validation.mjs";
 
 const candidate = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const library = readJson("libraries/geometry/geometry_library.json");
@@ -66,13 +67,13 @@ if (Object.hasOwn(library.geometries, candidate.name)) {
   throw new Error(`Candidate name already exists: ${candidate.name}`);
 }
 library.geometries = { ...library.geometries, [candidate.name]: candidate };
-const result = await validateGeometryLibraries(library, readJson("libraries/geometry/standard_geometry_library.json"));
+const result = await validateGeometryResources(library, readGeometryStandards().standards);
 for (const { message } of result.errors) console.error(message);
 process.exitCode = result.valid ? 0 : 1;
 JS
 ```
 
-This command validates the candidate's figure path field structurally. Figure-file verification is a separate check that requires `geometry_figure_design_standard.json`, the referenced SVGs, companion PDFs and TikZ sources, and the shared TikZ style. The full `npm run validate:geometry` command invokes `scripts/validate_geometry_library.mjs` and also needs Git and complete authoritative `origin/main` history to verify standardized entries and identifier allocation. Candidate validation is part of scientific review. Scientific approval remains a maintainer decision.
+This command validates the candidate's figure path field structurally. Figure-file verification is a separate check that requires `geometry_figure_design_standard.json`, the referenced SVGs, companion PDFs and TikZ sources, and the shared TikZ style. The full `npm run validate:geometry` command invokes `scripts/validate_geometry_library.mjs`. Candidate validation is part of scientific review. Scientific approval remains a maintainer decision.
 
 Vetted working group members submit candidate Geometry packages to the [private unified contribution archive](https://github.com/civita-network/civita-contributions). See [candidate submission guidance](../../CONTRIBUTING.md). Administrative archival is followed by separate scientific review and approval before any authoritative Geometry Library integration.
 
@@ -80,182 +81,131 @@ Vetted working group members submit candidate Geometry packages to the [private 
 
 The tests compare the eight approved definitions with [`tests/fixtures/geometry_library_reference.json`](../../tests/fixtures/geometry_library_reference.json). Routine validation must never update this snapshot automatically. A proposed change to an approved definition requires scientific review. After approval, the snapshot may be deliberately updated under the existing CIVITA geometry-type versioning rules. The library-wide version identifies the specification as a whole and is managed separately. Published interpretations must remain reproducible from the immutable commits or releases that contain the corresponding definitions and figures.
 
-## Standardized Geometry Library
+## Geometry Standards vocabulary
 
-### Generic and standardized geometries
+<a id="standardized-geometry-library"></a>
 
-CIVITA maintains two complementary geometry libraries in this repository.
+[`geometry_standards.json`](geometry_standards.json) is the global controlled vocabulary of externally standardized geometries (CIVITA-ADR-EDB-0013). It replaces the former Standardized Geometry Library, which never contained an approved entry and was removed. The ADR records which decisions of CIVITA-ADR-EDB-0001 it supersedes. Earlier revisions remain in the Git history.
 
-- The **Generic Geometry Library**, [`geometry_library.json`](geometry_library.json), defines geometry types such as `cylinder` and `dogbone`. Each type has a globally unique identifier, a version, independent parameters, a local coordinate system, and geometric constraints. The library is authoritative for parameter names, types, canonical units, bounds, and constraints. It contains eight approved types. New generic types require scientific approval.
-- The **Standardized Geometry Library**, [`standard_geometry_library.json`](standard_geometry_library.json), contains curated machine-readable representations of externally standardized geometries, such as a designated section in a published standard or a manufacturer catalog. A standardized geometry defines no new parameters. Each entry maps one external designation to exactly one generic geometry type and version and fixes some or all of its independent parameters.
+### Generic and standard geometries
 
-### Library entries
+- A **generic geometry** is a type of the [Geometry Library](geometry_library.json), such as `i_section_prism`. It defines the independent parameters, canonical units, coordinate system, constraints, and derived parameters. In **generic mode** the contributor supplies every independent parameter.
+- A **standard geometry** is one designation of an external standard or catalog, such as the AASHTO Type IV beam. It is a vocabulary term and defines no new parameters. Each term references exactly one generic geometry type and version. It determines every parameter of that geometry except its `contributor_parameters`. In **standard mode** the contributor selects the term and supplies only those parameters.
 
-Each entry in `entries` identifies one designation in one edition of one external standard or catalog.
+A standard-defined value cannot be overridden while the record claims the standard. A geometry that differs from the standard in any dimension is recorded in generic mode without `standard_geometry`. Generic mode is always available.
+
+### Entries
+
+Each entry is keyed by its term. Terms are lowercase words joined by underscores. They contain no numeric identifier.
 
 | Property | Meaning |
 | --- | --- |
-| `standard_geometry_id` | Unique CIVITA identifier, `GLOB-SGEO0001` to `GLOB-SGEO8999` (see [identifier allocation](#identifiers-and-designations)). |
-| `status` | Lifecycle state: `draft`, `released`, or `deprecated`. |
-| `issuing_organization` | Organization that issues the standard or catalog. |
-| `standard_reference` | Number or title of the standard or catalog. |
-| `edition` | Edition, year, or revision. |
-| `designation` | Official designation of the configuration. |
-| `geometry_type_id`, `geometry_type_version` | The single compatible generic geometry type and version. |
-| `nominal_parameters` | Independent generic parameters fixed by the standard. Numerical values are JSON numbers in the canonical units of the generic definition. The referenced generic parameter's type determines whether the value must be integral. Categorical values are strings. |
-| `original_dimensions` | Required for every numeric nominal parameter fixed by the standard. Each item has the fields described in [original dimensions and unit conversion](#original-dimensions-and-unit-conversion). |
-| `authoritative_reference` | Mandatory `citation` of the authoritative edition, with optional `locator` (table, figure, or section) and `url`. |
-| `approximations` | Geometric features that the generic representation omits or simplifies. An empty array asserts an exact representation. |
-| `display_name`, `notes` | Optional descriptive text. |
+| `designation`, `description` | The designation as published, and a short description. |
+| `source_id` | The source edition in `sources`, with the designation organization, publisher, reference, edition, locator, URL, retrieval date, and file checksum. |
+| `geometry_type_id`, `geometry_type_version` | The single generic geometry, which must resolve in the Geometry Library. |
+| `representation` | `exact` when every standard parameter is a direct, exactly converted source dimension and the source conditions show that the generic geometry reproduces the published section. `approximate` when at least one parameter is an equivalent; the limitations state what is preserved. |
+| `original_unit`, `original_dimensions` | The published dimensions as decimal strings with the source's precision, each with a description and a source locator. |
+| `source_conditions` | Exact relations between the original dimensions that justify the mapping, such as a taper that spans the full flange projection. |
+| `standard_parameters` | For each standard-defined generic parameter, the `mapping` (`direct` or `area_preserving_equivalent`), the `expression` in original dimensions, optional `canonical_rounding`, and the resolved canonical `value`. |
+| `contributor_parameters` | Independent parameters that the contributor supplies. `length` for the AASHTO and AASHTO-PCI beams. |
+| `published_properties` | Published section properties, recorded for verification only. |
+| `limitations` | Simplifications and scope limits of the representation. |
 
-The top-level `deprecations` array holds the administrative deprecation records, kept separate from the scientific definitions. See [deprecation records](#deprecation-records).
+Each term resolves to exactly one source edition, as GEO-19 of CIVITA-ADR-EDB-0001 requires. The current terms carry no qualifier and denote the edition recorded in their source. Any other edition receives a new term, made by appending an edition qualifier to the designation term, even if its dimensions are unchanged. Once a term is formally released, its dimensions are never changed. CIVITA-ADR-EDB-0013 records this convention.
 
-[`standard_geometry_library.schema.json`](standard_geometry_library.schema.json) (Draft 2020-12) defines the structure. The library follows these rules:
+### Evaluation, units, and precision
 
-- **One generic geometry per entry.** Each entry references exactly one generic type and version, which must resolve in the Generic Geometry Library.
-- **Documented simplifications.** A simplified generic representation is permitted when every omitted feature is listed in `approximations`.
-- **Distinct editions.** Different editions receive distinct identifiers, even when the dimensions are unchanged.
-- **No fallback categories.** The library contains no `other`, placeholder, or unidentified entries.
-- **On-demand expansion.** Entries are added when a dataset needs them. Each addition requires scientific review and explicit approval. Contributors may request a missing designation, but a request is not mandatory. A configuration without a released entry is recorded as a generic geometry with complete parameters and without a standard reference.
-
-The production library contains no entries and no deprecation records, because no standardized geometry has been scientifically approved. Synthetic entries for automated tests are kept in [`tests/fixtures/synthetic_standard_geometry_library.json`](../../tests/fixtures/synthetic_standard_geometry_library.json). They describe no real standard.
-
-### Original dimensions and unit conversion
-
-Each `original_dimensions` item records one dimension as reported by the external source.
-
-| Field | Meaning |
-| --- | --- |
-| `parameter` | The numerical nominal parameter that the dimension defines. |
-| `original_value` | Decimal string with the written precision of the source, such as `"12.30"`. It is never rounded or rewritten. |
-| `original_unit` | The unit as printed, one of the supported units below. |
-| `source_locator` | Optional. The table, figure, page, or section of the authoritative reference that contains the dimension. The entry-level `authoritative_reference` remains mandatory. |
-| `canonical_rounding` | Required only when the canonical value was deliberately rounded: `decimal_places` (a nonnegative integer) and a `justification`. |
-
-Every original value is checked against its canonical nominal value using the exact factors below. A dimensionless value with an explicit original unit of `1` uses the factor of one. Missing or unknown original units fail validation.
+The validator evaluates each `expression` with the CIVITA expression grammar of the Geometry Library: decimal literals, identifiers, `+`, `-`, `*`, `/`, and parentheses. It evaluates exactly in rational arithmetic and converts the result exactly to the canonical unit. No code is executed.
 
 | Original unit | Canonical unit | Factor | Basis |
 | --- | --- | --- | --- |
-| `1` | `1` | 1 | SI dimensionless unit |
 | `mm` | `mm` | 1 | SI |
 | `cm` | `mm` | 10 | SI prefix, exact |
 | `m` | `mm` | 1000 | SI prefix, exact |
 | `in` | `mm` | 25.4 | Exact by the 1959 international yard and pound agreement (NIST Special Publication 811, Appendix B) |
 | `ft` | `mm` | 304.8 | Exact by the same agreement |
 
-The validator separates three cases:
+A direct mapping names one dimension. Its `value` must equal the exact converted dimension, such as 28 in = 711.2 mm. An expression whose exact result has no terminating decimal expansion requires `canonical_rounding`. Its `value` is the exact result rounded half away from zero to `decimal_places`. The stored `value` therefore follows from the source and the formula and is checked, never trusted. Unnecessary rounding and any other difference are rejected.
 
-- **Exact conversion.** The product of the original decimal value and the factor is computed in exact decimal arithmetic. Without `canonical_rounding`, that exact product, read as a JSON number, must equal the canonical value. For example, `"12.30"` in gives exactly 312.42 mm.
-- **Numerical representation.** Comparing the exact product as a JSON number accounts for binary floating-point representation without a tolerance. For example, `2.3 * 25.4` evaluates to `58.419999999999995` in floating point, but the exact product 58.42 is accepted. The value `58.419999999999995` is rejected.
-- **Deliberate rounding.** A rounded canonical value requires `canonical_rounding`. The canonical value must have at most `decimal_places` decimal places. It must lie within half a unit in that decimal place of the exact product, which means it is the exact product rounded to the nearest multiple of 10<sup>−k</sup>. Documented rounding that is not actually applied is rejected.
+### Area-preserving equivalent top transition
 
-Any other difference is rejected as `conversion_mismatch`, and an unsupported unit is rejected as `unsupported_original_unit`. No stored value is changed during validation.
+The `i_section_prism` top transition is one linear segment spanning the full flange projection beyond the web. Where the published top flange has several linear tapers, CIVITA uses the approved area-preserving equivalent:
 
-### Entry lifecycle and validation contexts
+- A_exc_t = Σ h_j · ((w_j_start + w_j_end) / 2 − t_w), over the tapers j of height h_j between widths w_j_start and w_j_end;
+- h_t_eq = 2 · A_exc_t / (b_t − t_w).
 
-Records are validated in one of three explicit contexts.
+Here b_t is the top flange width and t_w the web width. The equivalent preserves the gross cross-sectional area. It makes no claim of equivalence for the centroid location, moments of inertia, torsion constant, or structural response. The heights are rounded to 0.001 mm. The resulting area differs from the exact area by less than 0.0005 mm × (b_t − t_w) / 2.
 
-| Context | Purpose | `draft` | `released` | `deprecated` |
-| --- | --- | --- | --- | --- |
-| `new_submission` | A dataset being submitted. | Reject | Accept | Reject |
-| `historical_dataset` | An existing dataset. | Reject | Accept | Accept with a warning |
-| `draft_preview` | Review of draft library entries. Not a formal submission or publication. | Accept | Accept | Accept with a warning |
+### Current entries
 
-The same complete geometric parameter and constraint validation applies in every context. Validation never changes an entry's status.
+All nine terms reference `i_section_prism` (`GLOB-GEO0008`, version `1.0.0`) and use `length` as their only contributor parameter. Dimensions are from the PCI Bridge Design Manual, Appendix B, AASHTO/PCI Standard Products, revision Nov 11. Geren and Tadros (1994) and Brice and Pickings (2021) corroborate them.
 
-### Deprecation records
+| Term | Designation | Representation | `top_transition_height` |
+| --- | --- | --- | --- |
+| `aashto_pci_type_i` | AASHTO Type I | exact | D4 = 3 in = 76.2 mm |
+| `aashto_pci_type_ii` | AASHTO Type II | exact | D4 = 3 in = 76.2 mm |
+| `aashto_pci_type_iii` | AASHTO Type III | exact | D4 = 4.5 in = 114.3 mm |
+| `aashto_pci_type_iv` | AASHTO Type IV | exact | D4 = 6 in = 152.4 mm |
+| `aashto_pci_type_v` | AASHTO Type V | approximate | 158/34 in = 118.035 mm |
+| `aashto_pci_type_vi` | AASHTO Type VI | approximate | 158/34 in = 118.035 mm |
+| `aashto_pci_bt_54` | AASHTO-PCI BT-54 | approximate | 88/36 in = 62.089 mm |
+| `aashto_pci_bt_63` | AASHTO-PCI BT-63 | approximate | 88/36 in = 62.089 mm |
+| `aashto_pci_bt_72` | AASHTO-PCI BT-72 | approximate | 88/36 in = 62.089 mm |
 
-A released entry that is withdrawn becomes `deprecated`, and its scientific definition stays identical. The administrative information is a separate record in the top-level `deprecations` array:
-
-| Field | Meaning |
-| --- | --- |
-| `standard_geometry_id` | The deprecated entry. |
-| `effective_date` | Effective deprecation date, `YYYY-MM-DD`. |
-| `reason` | Reason for deprecation. |
-| `replacement_standard_geometry_id` | Optional replacement, which must be an existing `released` entry other than the deprecated one. |
-
-Each deprecated entry has exactly one record, and only deprecated entries have records. A record cannot contain scientific definition properties. The validation warning for a deprecated entry reports its effective date, reason, and replacement.
-
-### Immutability of released definitions
-
-A released definition is immutable. The only permitted change is the status transition from `released` to `deprecated`, which keeps every other property identical. A correction or a new edition requires a new entry with a new identifier.
-
-The standard validation command enforces this in its `standard-library immutability` stage. The stage compares the working library with a **release baseline**, which is the same library file read from Git history at a baseline revision. The baseline therefore cannot be edited together with the working library. For each entry that is released or deprecated in the baseline, the stage rejects these changes:
-
-- deletion;
-- identifier reassignment;
-- replacement with another definition, or modification of any property other than `status`;
-- a status change other than `released` to `deprecated`.
-
-It also rejects a deprecated entry that was never released. Newly released entries are listed in the stage output for review. Draft entries are not protected.
-
-Fetch `origin/main` before validating. The production CLI compares against that ref and reads its first-parent library history. The `--release-baseline=<revision>` option and `CIVITA_STANDARD_GEOMETRY_BASELINE_REF` environment variable can assert the expected commit. The assertion must resolve to the same commit as the authoritative ref. GitHub Actions pins the ref in its isolated checkout to the pull request's base commit or the prior `main` commit for a push. It fetches the full history.
-
-Production validation fails when the baseline is unavailable or invalid, including in default CLI mode. An authoritative revision where the library has never existed is a valid initial baseline with zero released definitions. The Git history also detects changes to previously released definitions. A separate synthetic fixture can exercise the reserved test identifier range without invoking the production baseline check.
-
-The baseline protects released definitions only to the extent that the baseline branch itself is protected. Protected-branch settings and any release tagging are repository governance decisions outside this specification.
-
-### Identifiers and designations
-
-| Identifier range | Use |
-| --- | --- |
-| `GLOB-SGEO0000` | Prohibited. |
-| `GLOB-SGEO0001` to `GLOB-SGEO8999` | Production. |
-| `GLOB-SGEO9000` to `GLOB-SGEO9999` | Reserved exclusively for synthetic test fixtures. Rejected in the production library. |
-
-Allocate new production identifiers in ascending order, starting at `GLOB-SGEO0001` or one above the highest previously assigned identifier. The production validator reads reservations from authoritative Git history, so an identifier remains reserved after its draft is removed. Existing snapshots may contain gaps. Keep original source values and units for numeric dimensions fixed by the standard. Contributor-defined dimensions and derived values are recorded through their existing generic geometry conventions.
-
-Validate a synthetic fixture with `--synthetic-test-fixture` on the command line, or with `{ identifierRange: "synthetic_test" }` in code. In that mode its identifiers must lie in the reserved range, and the immutability stage is reported as not applicable.
-
-Placeholder designations are rejected. Before comparison, a designation is normalized: case and Unicode compatibility forms are folded, and runs of spaces, hyphens, underscores, slashes, and periods become one underscore. The rejected normalized forms are `other`, `others`, `unknown`, `unidentified`, `unspecified`, `not_specified`, `not_applicable`, `n_a`, `na`, `none`, and `generic`. Normalization is used only for this check. The stored designation is never changed, and official designations such as `Type IV` or `BT-54` are unaffected.
-
-### Versions and publication references
-
-Under the CIVITA pre-release policy, both geometry libraries and their schemas keep version `1.0.0` with status `draft` until their first formal release, which establishes the authoritative versioned baseline. Unreleased development changes do not increment these versions.
-
-During development, records may be validated against any local civita-schema checkout. A formally published dataset must identify the Generic and Standardized Geometry Library definitions it uses through immutable Git revisions or formally released versions. The location of this revision information in the canonical single-JSON dataset has not been decided. No dataset-level field is defined for it yet.
+The other standard parameters map directly: `depth` = D1, `top_flange_thickness` = D2, `bottom_transition_height` = D5, `bottom_flange_thickness` = D6, `top_flange_width` = B1, `bottom_flange_width` = B2, `web_thickness` = B3. The gross areas of the represented sections equal the published areas of the dimensioned sections: 276, 369, 559.5, 789, 1013, 1085, 659, 713, and 767 in². PCI rounds the Type III area to 560 in². Composite girders, decks, and assemblies are outside the scope of these entries.
 
 ### Geometry records
 
-Every experimental dataset is one JSON file. A geometry record embeds the complete generic `parameters` object. A record for a standardized geometry also names the library entry in `standard_geometry`. The parameters fixed by the standard and the parameters supplied by the contributor are in the same `parameters` object. In this synthetic example, `GLOB-SGEO9001` fixes `diameter` and the contributor supplies `length`:
+A geometry record keeps one complete `parameters` object. Standard-defined and contributor-supplied values are not separated, and derived parameters such as `clear_web_height` and `cross_sectional_area` are not stored. The vocabulary preserves the provenance of every standard value.
 
 ```json
 {
-  "geometry_id": "GEO0002",
+  "geometry_id": "GEO0001",
   "source_id": "SRC0001",
-  "standard_geometry": "GLOB-SGEO9001",
-  "geometry_type_id": "GLOB-GEO0003",
+  "standard_geometry": "aashto_pci_type_i",
+  "geometry_type_id": "GLOB-GEO0008",
   "geometry_type_version": "1.0.0",
-  "parameters": { "diameter": 152.4, "length": 304.8 }
+  "parameters": {
+    "length": 10000,
+    "depth": 711.2,
+    "web_thickness": 152.4,
+    "top_flange_width": 304.8,
+    "top_flange_thickness": 101.6,
+    "bottom_flange_width": 406.4,
+    "bottom_flange_thickness": 127,
+    "top_transition_height": 76.2,
+    "bottom_transition_height": 127
+  }
 }
 ```
 
-CSV uploads, Excel templates, web-form entry, and AI-assisted extraction are alternative ways to acquire data. They must all produce this canonical JSON representation. Acquisition-specific fields, such as CSV filenames, are not part of the record. For a standardized geometry, a collection tool fills in and locks the parameters fixed by the standard, asks the contributor for the remaining independent parameters, and assembles the complete `parameters` object.
+Spreadsheets, web forms, and AI-assisted extraction must all produce this canonical record. In standard mode a collection tool calls `composeStandardGeometryParameters(standards, library, term, { length })`. It fills in and locks the standard values, takes only the contributor parameters, and assembles the complete `parameters` object in the order of the generic definition.
 
-### Validate standardized geometries
+### Validation
 
-[`scripts/geometry_library_validation.mjs`](../../scripts/geometry_library_validation.mjs) is the single authoritative geometry validation implementation. Consumer repositories call it instead of reimplementing geometry rules.
+[`scripts/geometry_standards_validation.mjs`](../../scripts/geometry_standards_validation.mjs) is the single authoritative implementation for the vocabulary and for geometry records. It builds on `geometry_library_validation.mjs`. Consumer repositories, including the Experimental Database, call it and do not reimplement its rules.
 
-`validateStandardGeometryLibrarySemantics(standardLibrary, library, { identifierRange })` checks the Standardized Geometry Library against the Generic Geometry Library:
+`npm run validate:geometry` checks the vocabulary in two stages after the Geometry Library. The structural stage checks [`geometry_standards.schema.json`](geometry_standards.schema.json) and rejects duplicate keys. The semantic stage, `validateGeometryStandardsSemantics(standards, library)`, checks the following:
 
-- identifier format, allocation range, and uniqueness;
-- uniqueness of each standard, edition, and designation combination;
-- absence of placeholder designations;
-- a lifecycle status of `draft`, `released`, or `deprecated`;
-- resolution of the generic type and version;
-- the name, type, bounds, and `enum` of each nominal parameter;
-- the constraints and derived parameters that depend only on nominal values;
-- original dimensions, including their unit conversion;
-- deprecation records.
+- term naming and resolution of each source;
+- resolution of exactly one generic geometry and version;
+- that mapped parameters exist in that geometry, are numerical, and are not derived;
+- the syntax and variables of each expression, which may use only original dimensions;
+- exact evaluation, unit conversion, rounding, and the stored values;
+- the source conditions and the classification as exact or approximate;
+- that every required parameter is standard-defined or contributor-supplied, but not both;
+- the bounds, geometric constraints, and derived-parameter bounds that depend only on standard values, such as a positive `clear_web_height`.
 
-`validateGeometryRecordSemantics(library, standardLibrary, record, { context })` validates the geometry content of one record. `context` is required, and `VALIDATION_CONTEXTS` exports its three values.
+`validateGeometryRecordSemantics(library, standards, record)` validates one record:
 
 1. Without `standard_geometry`, validate `parameters` against the generic definition with `validateGeometryInstance`.
-2. With `standard_geometry`, require exact membership in the library and apply the entry lifecycle for the context.
-3. Require the entry's `geometry_type_id` and `geometry_type_version` to equal those of the record.
-4. Require every nominal parameter of the entry to appear in `parameters` with exactly the standard value. A missing value is rejected even if the generic definition declares a default. Rounded, string-encoded, or otherwise modified values are rejected. There is no tolerance.
-5. Validate the complete `parameters` object against the generic definition. This step requires the remaining independent parameters, rejects unknown and derived names, checks types and bounds, and evaluates the geometric constraints.
+2. With `standard_geometry`, require an exact term of the vocabulary. A retired `GLOB-SGEO` identifier is rejected with its own code.
+3. Require the record's `geometry_type_id` and `geometry_type_version` to equal those of the term.
+4. Require every standard parameter to appear with exactly the vocabulary value, without tolerance. Reject any other generic parameter that is not a contributor parameter.
+5. Validate the complete object against the generic definition. This step requires the contributor parameters, rejects unknown and derived names, checks types and bounds, and evaluates the constraints.
 
-The result lists blocking `errors` and nonblocking `warnings`, and identifies the `standard_defined_parameters` and `contributor_parameters`. No value in a record or library is inserted or changed. A record whose values happen to equal a standard's values does not acquire a standard reference.
+The result lists `errors` and identifies the `standard_defined_parameters` and `contributor_parameters`. No value is inserted or changed.
 
-The standard validation command adds four stages for `standard_geometry_library.json`: `standard-library parse`, `standard-library structural`, `standard-library semantic`, and `standard-library immutability`. Use `--standard-geometry-library=<path>` to check another library file.
+### Versions and publication references
+
+Under the CIVITA pre-release policy (CIVITA-ADR-0004), the vocabulary and its schema keep version `1.0.0` with status `draft` until their first formal release. Public visibility in the CIVITA Browser is not a formal release. A formally published dataset must identify the Geometry Library and vocabulary revisions it uses through immutable Git revisions or formally released versions.
