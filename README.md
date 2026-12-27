@@ -27,6 +27,7 @@ See the [geometry documentation](libraries/geometry/README.md), including [candi
 
 - [Geometry Standards](libraries/geometry/README.md#geometry-standards-vocabulary) maps external designations, such as AASHTO and AASHTO-PCI beams, to exactly one versioned generic geometry each, with source provenance and the formulas of every standard-defined parameter.
 - [Bar Designations](libraries/reinforcements/bar_designations.json) lists source-attributed nominal reinforcing bar designations.
+- [Units](libraries/units/README.md), the CIVITA-wide Units Library, is the single authoritative vocabulary of unit identifiers for all CIVITA components ([`units_types.json`](libraries/units/units_types.json), CIVITA-ADR-0017). Its initial content is the unchanged former Experimental Database units vocabulary; its scientific development continues under Workstream 08, Task 08.09.
 
 ## License and Copyright
 

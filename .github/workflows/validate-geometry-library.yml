@@ -6,6 +6,7 @@ on:
     paths:
       - libraries/geometry/**
       - libraries/reinforcements/**
+      - libraries/units/**
       - metadata.schema.json
       - scripts/**
       - tests/**
@@ -37,6 +38,7 @@ jobs:
       - run: npm run test:geometry
       - run: npm run validate:reinforcement
       - run: npm run test:reinforcement
+      - run: npm run test:units
       - name: Verify the seven reinforcement figure sources
         run: |
           python3 -m venv "$RUNNER_TEMP/figures"
