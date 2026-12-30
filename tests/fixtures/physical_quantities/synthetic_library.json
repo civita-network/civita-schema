@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "id": "civita.tests.synthetic_physical_quantities",
+    "title": "Synthetic Physical Quantities Library",
+    "description": "Synthetic test fixture of the library validator. Its identifiers, definitions, dimensions and categories are test data, not CIVITA scientific definitions.",
+    "type": "test_fixture",
+    "version": "1.0.0",
+    "status": "draft",
+    "repository": "https://github.com/civita-network/civita-schema"
+  },
+  "library_name": "physical_quantities",
+  "field_name": "quantity",
+  "naming_convention": "lowercase_underscore_separated",
+  "categories_vocabulary": "physical_quantity_categories.json",
+  "conventions": { "fixture": "Synthetic test data." },
+  "entries": [
+    { "term": "synthetic_force", "definition": "Synthetic force-like quantity.", "dimension": { "length": 1, "mass": 1, "time": -2, "electric_current": 0, "thermodynamic_temperature": 0, "amount_of_substance": 0, "luminous_intensity": 0 }, "category": "synthetic_mechanical" },
+    { "term": "synthetic_stress", "definition": "Synthetic stress-like quantity.", "dimension": { "length": -1, "mass": 1, "time": -2, "electric_current": 0, "thermodynamic_temperature": 0, "amount_of_substance": 0, "luminous_intensity": 0 }, "category": "synthetic_mechanical", "aliases": ["synthetic sigma"] },
+    { "term": "synthetic_pressure", "definition": "Synthetic quantity with the dimension of synthetic_stress but a distinct meaning.", "dimension": { "length": -1, "mass": 1, "time": -2, "electric_current": 0, "thermodynamic_temperature": 0, "amount_of_substance": 0, "luminous_intensity": 0 }, "category": "synthetic_mechanical" },
+    { "term": "synthetic_strength", "definition": "Synthetic specialization.", "dimension": { "length": -1, "mass": 1, "time": -2, "electric_current": 0, "thermodynamic_temperature": 0, "amount_of_substance": 0, "luminous_intensity": 0 }, "category": "synthetic_mechanical", "broader_quantity": "synthetic_stress", "notes": "Synthetic note." },
+    { "term": "synthetic_strain", "definition": "Synthetic dimensionless quantity.", "dimension": { "length": 0, "mass": 0, "time": 0, "electric_current": 0, "thermodynamic_temperature": 0, "amount_of_substance": 0, "luminous_intensity": 0 }, "category": "synthetic_kinematic" },
+    { "term": "synthetic_rotation", "definition": "Second synthetic dimensionless quantity, distinct from synthetic_strain.", "dimension": { "length": 0, "mass": 0, "time": 0, "electric_current": 0, "thermodynamic_temperature": 0, "amount_of_substance": 0, "luminous_intensity": 0 }, "category": "synthetic_kinematic" },
+    { "term": "synthetic_toughness", "definition": "Synthetic quantity with a half-integer exponent.", "dimension": { "length": -0.5, "mass": 1, "time": -2, "electric_current": 0, "thermodynamic_temperature": 0, "amount_of_substance": 0, "luminous_intensity": 0 }, "category": "synthetic_mechanical" }
+  ]
+}

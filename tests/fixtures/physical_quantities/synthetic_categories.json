@@ -1,0 +1,9 @@
+{
+  "vocabulary_name": "physical_quantity_categories",
+  "field_name": "category",
+  "naming_convention": "lowercase_underscore_separated",
+  "entries": [
+    { "term": "synthetic_mechanical", "definition": "Synthetic test category; not a CIVITA scientific definition." },
+    { "term": "synthetic_kinematic", "definition": "Synthetic test category; not a CIVITA scientific definition." }
+  ]
+}

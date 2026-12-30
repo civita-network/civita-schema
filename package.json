@@ -10,7 +10,9 @@
     "validate:reinforcement": "node scripts/validate_reinforcement_library.mjs",
     "test:reinforcement": "node --test tests/reinforcement_library_validation.test.mjs",
     "check:reinforcement-figures": "python3 scripts/check_reinforcement_figures.py",
-    "test:units": "node --test tests/units_library.test.mjs"
+    "test:units": "node --test tests/units_library.test.mjs",
+    "validate:physical-quantities": "node scripts/validate_physical_quantities.mjs",
+    "test:physical-quantities": "node --test tests/physical_quantities_library.test.mjs"
   },
   "devDependencies": {
     "ajv": "8.20.0",

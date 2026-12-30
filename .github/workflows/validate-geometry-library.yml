@@ -7,6 +7,7 @@ on:
       - libraries/geometry/**
       - libraries/reinforcements/**
       - libraries/units/**
+      - libraries/physical_quantities/**
       - metadata.schema.json
       - scripts/**
       - tests/**
@@ -39,6 +40,8 @@ jobs:
       - run: npm run validate:reinforcement
       - run: npm run test:reinforcement
       - run: npm run test:units
+      - run: npm run validate:physical-quantities
+      - run: npm run test:physical-quantities
       - name: Verify the seven reinforcement figure sources
         run: |
           python3 -m venv "$RUNNER_TEMP/figures"

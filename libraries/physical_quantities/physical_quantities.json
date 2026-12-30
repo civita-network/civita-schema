@@ -1,0 +1,24 @@
+{
+  "metadata": {
+    "id": "civita.global.physical_quantities",
+    "title": "CIVITA Physical Quantities Library",
+    "description": "CIVITA-wide controlled library of physical quantities, a shared Workstream 08 resource (CIVITA-ADR-EDB-0023, DAT-D05 and DAT-D14; Task 08.10). Every CIVITA component may reference its identifiers. Each entry has a unique controlled identifier, a scientific definition, an authoritative dimensional definition and a scientific category. The library adopts general physical quantities with selective specialization based on scientific meaning. No entry is adopted at this revision: the initial entries prepared from existing approved definitions (decision PQ-P01) and the categories (PQ-P02) await explicit project-leader approval. Until then no quantity identifier is admissible.",
+    "type": "library",
+    "version": "1.0.0",
+    "status": "draft",
+    "repository": "https://github.com/civita-network/civita-schema"
+  },
+  "library_name": "physical_quantities",
+  "field_name": "quantity",
+  "naming_convention": "lowercase_underscore_separated",
+  "categories_vocabulary": "physical_quantity_categories.json",
+  "conventions": {
+    "scope": "A physical quantity is identified independently of its computational type, unit, statistical descriptor and scientific interpretation (DAT-D05). Nonphysical information requires no library entry.",
+    "specialization": "General physical quantities are adopted with selective specialization based on scientific meaning. Scientifically distinct quantities keep distinct identifiers even when their physical dimensions coincide. Direction, coordinate system, measurement location, sign convention, statistical descriptor and units do not independently generate specialized physical quantities (DAT-D14).",
+    "dimension": "The authoritative dimensional definition of an entry states the exponents of the seven base quantities of the International System of Quantities (length, mass, time, electric current, thermodynamic temperature, amount of substance, luminous intensity; ISO 80000-1). Exponents are integers or half-integers. A quantity whose exponents are all zero has dimension one; distinct dimensionless quantities remain distinct entries (DAT-D05).",
+    "units": "Units are identified by the CIVITA-wide Units Library (libraries/units/units_types.json, CIVITA-ADR-0017). The Units Library defines identifiers only and states no dimensions, so the dimensional compatibility of a unit with a quantity is not evaluated until the Units Library defines unit dimensions (Task 08.09).",
+    "hierarchy": "broader_quantity optionally references a more general entry of this library. It does not establish a comprehensive hierarchical ontology.",
+    "adoption": "Only entries whose definition, dimensional definition and category are scientifically approved are admissible. Proposed entries are maintained outside this file, in the Task 08.10 records of civita-project-management, until approval."
+  },
+  "entries": []
+}

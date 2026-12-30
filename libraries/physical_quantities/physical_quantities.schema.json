@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://civita.network/schemas/libraries/physical_quantities.schema.json",
+  "title": "CIVITA Physical Quantities Library Schema",
+  "description": "Structure of the CIVITA-wide Physical Quantities Library and of its entries (CIVITA-ADR-EDB-0023, DAT-D14; Workstream 08, Task 08.10). Each entry has a unique controlled identifier, a scientific definition, an authoritative dimensional definition and a scientific category, and may have aliases, explanatory notes and a reference to a more general quantity. No comprehensive hierarchical ontology is implied.",
+  "metadata": {
+    "id": "civita.global.physical_quantities.schema",
+    "title": "CIVITA Physical Quantities Library Schema",
+    "description": "Structure of the CIVITA-wide Physical Quantities Library and of its entries (DAT-D14).",
+    "type": "library_schema",
+    "version": "1.0.0",
+    "status": "draft",
+    "repository": "https://github.com/civita-network/civita-schema"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["metadata", "library_name", "field_name", "naming_convention", "categories_vocabulary", "conventions", "entries"],
+  "properties": {
+    "metadata": { "$ref": "#/$defs/metadata" },
+    "library_name": { "const": "physical_quantities" },
+    "field_name": { "const": "quantity" },
+    "naming_convention": { "const": "lowercase_underscore_separated" },
+    "categories_vocabulary": {
+      "description": "Path, relative to this file, of the controlled vocabulary of scientific categories admissible as entry category.",
+      "const": "physical_quantity_categories.json"
+    },
+    "conventions": {
+      "type": "object",
+      "description": "Library-wide conventions stated in prose.",
+      "additionalProperties": { "type": "string", "minLength": 1 },
+      "minProperties": 1
+    },
+    "entries": {
+      "type": "array",
+      "description": "Adopted physical quantities, in authoritative order. Only entries whose definition, dimension and category are scientifically approved are admissible (DAT-D14).",
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "description", "type", "version", "status", "repository"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "type": { "type": "string", "minLength": 1 },
+        "version": { "const": "1.0.0" },
+        "status": { "const": "draft" },
+        "repository": { "type": "string", "minLength": 1 }
+      }
+    },
+    "identifier": {
+      "type": "string",
+      "description": "Lowercase, underscore-separated canonical identifier.",
+      "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+    },
+    "exponent": {
+      "type": "number",
+      "description": "Exponent of one ISQ base quantity: an integer or half-integer (for example length^(-1/2) in a stress intensity factor).",
+      "multipleOf": 0.5
+    },
+    "dimension": {
+      "type": "object",
+      "description": "Authoritative dimensional definition: the exponents of the seven base quantities of the International System of Quantities (ISO 80000-1). All exponents are stated; all-zero exponents denote a quantity of dimension one (dimensionless).",
+      "additionalProperties": false,
+      "required": ["length", "mass", "time", "electric_current", "thermodynamic_temperature", "amount_of_substance", "luminous_intensity"],
+      "properties": {
+        "length": { "$ref": "#/$defs/exponent" },
+        "mass": { "$ref": "#/$defs/exponent" },
+        "time": { "$ref": "#/$defs/exponent" },
+        "electric_current": { "$ref": "#/$defs/exponent" },
+        "thermodynamic_temperature": { "$ref": "#/$defs/exponent" },
+        "amount_of_substance": { "$ref": "#/$defs/exponent" },
+        "luminous_intensity": { "$ref": "#/$defs/exponent" }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["term", "definition", "dimension", "category"],
+      "properties": {
+        "term": { "$ref": "#/$defs/identifier", "description": "Unique controlled identifier. Scientifically distinct quantities keep distinct identifiers even when their dimensions coincide." },
+        "definition": { "type": "string", "minLength": 1, "description": "Scientific definition." },
+        "dimension": { "$ref": "#/$defs/dimension" },
+        "category": { "$ref": "#/$defs/identifier", "description": "Scientific category: a term of the categories vocabulary." },
+        "aliases": {
+          "type": "array",
+          "description": "Optional alternative names, for search and documentation only. Aliases are not admissible identifiers.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "notes": { "type": "string", "minLength": 1, "description": "Optional explanatory notes." },
+        "broader_quantity": { "$ref": "#/$defs/identifier", "description": "Optional reference to a more general quantity of this library. It does not establish a comprehensive hierarchy." }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "metadata": {
+    "id": "civita.global.physical_quantity_categories",
+    "title": "CIVITA Physical Quantity Categories",
+    "description": "Controlled vocabulary of the scientific categories of the CIVITA-wide Physical Quantities Library (CIVITA-ADR-EDB-0023, DAT-D14; Task 08.10). The approved architecture requires one scientific category per library entry but does not itself adopt the categories. No category is adopted at this revision: the initial categories are submitted for project-leader approval as decision PQ-P02 and are added here only after approval.",
+    "type": "vocabulary",
+    "version": "1.0.0",
+    "status": "draft",
+    "repository": "https://github.com/civita-network/civita-schema"
+  },
+  "vocabulary_name": "physical_quantity_categories",
+  "field_name": "category",
+  "naming_convention": "lowercase_underscore_separated",
+  "entries": []
+}
